@@ -1395,7 +1395,8 @@ export class WarTools {
       }
       case 'fs.write_file': {
         const relInput = String(input.relativePath ?? '');
-        const content = String(input.content ?? '');
+        if (typeof input.content !== 'string') throw new ToolExecutionError('INVALID_INPUT', 'content is required and must be a string.');
+        const content = input.content;
         if (!relInput) throw new ToolExecutionError('INVALID_INPUT', 'relativePath is required.');
         const { target, rel } = await resolveSandboxPath(this.config.security.fsRoot, relInput, true);
         const overwrite = input.overwrite !== false;

@@ -1202,7 +1202,9 @@ def dispatch_tool(
 
     if tool_name == "fs.write_file":
         rel_inp = str(inp.get("relativePath") or "")
-        content = str(inp.get("content") or "")
+        content = inp.get("content")
+        if not isinstance(content, str):
+            raise ToolExecutionError("INVALID_INPUT", "content is required and must be a string.")
         if not rel_inp:
             raise ToolExecutionError("INVALID_INPUT", "relativePath is required.")
         _, target, rel = _resolve_sandbox_path(security.fs_root, rel_inp, for_write=True)
