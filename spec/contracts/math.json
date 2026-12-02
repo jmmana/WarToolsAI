@@ -42,6 +42,11 @@
       "config": { "preset": "none", "enable": ["math.stats"], "security": { "maxOutputChars": 20 } },
       "input": { "values": [1, 2, 3] },
       "expect": { "ok": true, "metaTruncated": true }
-    }
+    },
+    {"id": "math.convert_unit.temperature", "tool": "math.convert_unit", "config": {"preset": "none", "enable": ["math.convert_unit"]}, "input": {"value": 100, "fromUnit": "C", "toUnit": "F"}, "expect": {"ok": true, "dataEquals": {"value": 212, "unit": "F"}}},
+    {"id": "math.convert_unit.unsupported", "tool": "math.convert_unit", "config": {"preset": "none", "enable": ["math.convert_unit"]}, "input": {"value": 1, "fromUnit": "kg", "toUnit": "m"}, "expect": {"ok": false, "errorCode": "UNSUPPORTED_UNIT"}},
+    {"id": "math.convert_unit.invalid", "tool": "math.convert_unit", "config": {"preset": "none", "enable": ["math.convert_unit"]}, "input": {"value": 1, "fromUnit": "m"}, "expect": {"ok": false, "errorCode": "INVALID_INPUT"}},
+    {"id": "math.convert_unit.output_truncated", "tool": "math.convert_unit", "config": {"preset": "none", "enable": ["math.convert_unit"], "security": {"maxOutputChars": 10}}, "input": {"value": 1, "fromUnit": "km", "toUnit": "m"}, "expect": {"ok": true, "metaTruncated": true}},
+    {"id": "math.convert_unit.disabled", "tool": "math.convert_unit", "config": {"preset": "none", "enable": []}, "input": {"value": 1, "fromUnit": "m", "toUnit": "km"}, "expect": {"ok": false, "errorCode": "TOOL_DISABLED"}}
   ]
 }
