@@ -235,26 +235,27 @@ function formatInTimezone(date: Date, timezone: string) {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
-      hour12: false,
+      hourCycle: 'h23',
     }).formatToParts(date);
 
     const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
-    const dateStr = `${get('year')}-${get('month')}-${get('day')}`;
     const hour = get('hour') === '24' ? '00' : get('hour');
+    const y = Number(get('year'));
+    const mo = Number(get('month'));
+    const d = Number(get('day'));
+    const dateStr = `${get('year')}-${get('month')}-${get('day')}`;
     const timeStr = `${hour}:${get('minute')}:${get('second')}`;
 
-    const tzOffsetParts = new Intl.DateTimeFormat('en-US', {
-      timeZone: timezone,
-      timeZoneName: 'shortOffset',
-    }).formatToParts(date);
-    const offsetRaw = tzOffsetParts.find((p) => p.type === 'timeZoneName')?.value ?? 'GMT';
+    const localAsUtc = Date.UTC(y, mo - 1, d, Number(hour), Number(get('minute')), Number(get('second')));
+    const offsetMinutes = Math.round((localAsUtc - Math.floor(date.getTime() / 1000) * 1000) / 60000);
     let offsetIso = 'Z';
-    const match = offsetRaw.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
-    if (match) {
-      offsetIso = `${match[1]}${match[2].padStart(2, '0')}:${(match[3] ?? '00').padStart(2, '0')}`;
+    if (offsetMinutes !== 0) {
+      const abs = Math.abs(offsetMinutes);
+      offsetIso = `${offsetMinutes < 0 ? '-' : '+'}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
     }
 
-    const weekday = new Intl.DateTimeFormat('en-US', { timeZone: timezone, weekday: 'long' }).format(date);
+    const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const weekday = weekdays[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()];
     return { iso: `${dateStr}T${timeStr}${offsetIso}`, date: dateStr, time: timeStr, weekday, offsetIso };
   } catch {
     throw new ToolExecutionError('INVALID_TIMEZONE', `Unknown IANA timezone "${timezone}".`);
