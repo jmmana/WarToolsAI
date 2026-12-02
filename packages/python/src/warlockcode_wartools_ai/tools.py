@@ -155,6 +155,8 @@ def _safe_fetch_text(
 
 def _resolve_sandbox_path(fs_root: str, relative_path: str = ".", for_write: bool = False) -> Tuple[str, str, str]:
     rel_input = relative_path or "."
+    if "\x00" in rel_input:
+        raise ToolExecutionError("SANDBOX_PATH_DENIED", "Null bytes are not permitted in sandbox paths.")
     if os.path.isabs(rel_input):
         raise ToolExecutionError("SANDBOX_PATH_DENIED", "Absolute paths are not permitted inside sandbox.")
 
@@ -165,7 +167,7 @@ def _resolve_sandbox_path(fs_root: str, relative_path: str = ".", for_write: boo
     initial_rel = os.path.relpath(candidate, real_root)
 
     if initial_rel.startswith("..") or os.path.isabs(initial_rel):
-        raise ToolExecutionError("SANDBOX_PATH_DENIED", f"Requested path escapes configured fsRoot ({fs_root}).")
+        raise ToolExecutionError("SANDBOX_PATH_DENIED", "Requested path escapes configured fsRoot.")
 
     check_path = candidate
     missing: List[str] = []
@@ -643,6 +645,12 @@ def dispatch_tool(
         return {"deleted": store.delete(session_id, namespace, key), "key": key}
 
     if tool_name == "kv.list":
+        if (
+            (inp.get("limit") is not None and (isinstance(inp["limit"], bool) or not isinstance(inp["limit"], (int, float))))
+            or (inp.get("namespace") is not None and not isinstance(inp["namespace"], str))
+            or (inp.get("prefix") is not None and not isinstance(inp["prefix"], str))
+        ):
+            raise ToolExecutionError("INVALID_INPUT", "namespace and prefix must be strings and limit a number.")
         namespace = str(inp.get("namespace") or "default")
         prefix = str(inp.get("prefix") or "")
         limit = max(1, min(int(inp.get("limit") or 100), 500))
@@ -656,7 +664,7 @@ def dispatch_tool(
         delta = inp.get("delta") if isinstance(inp.get("delta"), (int, float)) else 1
         namespace = str(inp.get("namespace") or "default")
         existing = store.get(session_id, namespace, key)
-        current_num = existing["value"] if existing and isinstance(existing.get("value"), (int, float)) else 0
+        current_num = existing["value"] if existing and isinstance(existing.get("value"), (int, float)) and not isinstance(existing.get("value"), bool) else 0
         next_num = _clean_number(current_num + delta)
         store.set(
             session_id,
@@ -828,8 +836,10 @@ def dispatch_tool(
         return {"valid": len(errs) == 0, "errors": errs}
 
     if tool_name == "json.diff":
-        before = inp.get("before") if isinstance(inp.get("before"), dict) else {}
-        after = inp.get("after") if isinstance(inp.get("after"), dict) else {}
+        if not isinstance(inp.get("before"), dict) or not isinstance(inp.get("after"), dict):
+            raise ToolExecutionError("INVALID_INPUT", "before and after must be JSON objects.")
+        before = inp["before"]
+        after = inp["after"]
         added: Dict[str, Any] = {}
         removed: Dict[str, Any] = {}
         modified: Dict[str, Any] = {}
@@ -924,15 +934,19 @@ def dispatch_tool(
         return {"matches": matches, "count": len(matches)}
 
     if tool_name == "text.count_tokens_approx":
-        text = str(inp.get("text") or "")
+        if not isinstance(inp.get("text"), str):
+            raise ToolExecutionError("INVALID_INPUT", "text must be a string.")
+        text = inp["text"]
         chars = len(text)
         words = len(text.strip().split()) if text.strip() else 0
         lines = len(text.splitlines()) if text else 0
         return {"approxTokens": max(1 if words > 0 else 0, math.ceil(chars / 4)), "words": words, "lines": lines, "chars": chars}
 
     if tool_name == "text.diff":
-        a = str(inp.get("original") or "").split("\n")
-        b = str(inp.get("updated") or "").split("\n")
+        if not isinstance(inp.get("original"), str) or not isinstance(inp.get("updated"), str):
+            raise ToolExecutionError("INVALID_INPUT", "original and updated must be strings.")
+        a = inp["original"].split("\n")
+        b = inp["updated"].split("\n")
         lines = ["--- original", "+++ updated"]
         additions = 0
         deletions = 0
@@ -952,7 +966,9 @@ def dispatch_tool(
         return {"unifiedDiff": "\n".join(lines), "additions": additions, "deletions": deletions}
 
     if tool_name == "text.redact_pii":
-        text = str(inp.get("text") or "")
+        if not isinstance(inp.get("text"), str):
+            raise ToolExecutionError("INVALID_INPUT", "text must be a string.")
+        text = inp["text"]
         types = inp.get("types")
         allowed = set(types) if isinstance(types, list) and types else {"email", "phone", "card", "ip", "secret"}
         detected: List[str] = []
@@ -1080,6 +1096,8 @@ def dispatch_tool(
         return {"headers": headers, "rows": sliced, "totalRows": len(rows), "returnedRows": len(sliced)}
 
     if tool_name == "csv.summarize":
+        if not isinstance(inp.get("csvText"), str):
+            raise ToolExecutionError("INVALID_INPUT", "csvText is required and must be a string.")
         sample_size = max(1, min(int(inp.get("sampleSize") or 5), 20))
         headers, rows = _parse_csv_lines(str(inp.get("csvText") or ""))
         cols = []
@@ -1104,6 +1122,8 @@ def dispatch_tool(
         return {"rowCount": len(rows), "columns": cols}
 
     if tool_name == "csv.filter_aggregate":
+        if not isinstance(inp.get("csvText"), str):
+            raise ToolExecutionError("INVALID_INPUT", "csvText is required and must be a string.")
         _, rows = _parse_csv_lines(str(inp.get("csvText") or ""))
         flt = inp.get("filter") if isinstance(inp.get("filter"), dict) else None
         if flt and flt.get("field"):
@@ -1190,7 +1210,9 @@ def dispatch_tool(
 
     if tool_name == "fs.write_file":
         rel_inp = str(inp.get("relativePath") or "")
-        content = str(inp.get("content") or "")
+        content = inp.get("content")
+        if not isinstance(content, str):
+            raise ToolExecutionError("INVALID_INPUT", "content is required and must be a string.")
         if not rel_inp:
             raise ToolExecutionError("INVALID_INPUT", "relativePath is required.")
         _, target, rel = _resolve_sandbox_path(security.fs_root, rel_inp, for_write=True)
@@ -1247,7 +1269,11 @@ def dispatch_tool(
         return {"algorithm": algo, "hex": digest.hex(), "base64": base64.b64encode(digest).decode("ascii")}
 
     if tool_name == "crypto.uuid":
-        version = str(inp.get("version") or "v4")
+        version = inp.get("version")
+        if version is None:
+            version = "v4"
+        if not isinstance(version, str) or version not in ("v4", "v7", "ulid"):
+            raise ToolExecutionError("INVALID_INPUT", "version must be v4, v7, or ulid.")
         count = max(1, min(int(inp.get("count") or 1), 50))
         ids: List[str] = []
         for _ in range(count):

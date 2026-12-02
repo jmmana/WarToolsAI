@@ -59,6 +59,14 @@
       "config": { "preset": "none", "enable": ["json.flatten"], "security": { "maxOutputChars": 15 } },
       "input": { "data": { "longKeyName": { "nested": "value_123456" } } },
       "expect": { "ok": true, "metaTruncated": true }
-    }
+    },
+    {"id": "json.validate.happy", "tool": "json.validate", "config": {"preset": "none", "enable": ["json.validate"]}, "input": {"data": {"key": "a"}, "schema": {"type": "object", "required": ["key"], "properties": {"key": {"type": "string"}}}}, "expect": {"ok": true, "dataEquals": {"valid": true, "errors": []}}},
+    {"id": "json.validate.invalid_schema", "tool": "json.validate", "config": {"preset": "none", "enable": ["json.validate"]}, "input": {"data": {"key": "a"}}, "expect": {"ok": false, "errorCode": "INVALID_INPUT"}},
+    {"id": "json.validate.output_truncated", "tool": "json.validate", "config": {"preset": "none", "enable": ["json.validate"], "security": {"maxOutputChars": 15}}, "input": {"data": {"ttl": 0}, "schema": {"type": "object", "required": ["key", "ttl"]}}, "expect": {"ok": true, "metaTruncated": true}},
+    {"id": "json.validate.disabled", "tool": "json.validate", "config": {"preset": "none", "enable": []}, "input": {"data": {}, "schema": {}}, "expect": {"ok": false, "errorCode": "TOOL_DISABLED"}},
+    {"id": "json.diff.modified", "tool": "json.diff", "config": {"preset": "none", "enable": ["json.diff"]}, "input": {"before": {"a": 1}, "after": {"a": 2}}, "expect": {"ok": true, "dataEquals": {"hasChanges": true, "added": {}, "removed": {}, "modified": {"a": {"before": 1, "after": 2}}}}},
+    {"id": "json.diff.invalid", "tool": "json.diff", "config": {"preset": "none", "enable": ["json.diff"]}, "input": {"before": {"a": 1}}, "expect": {"ok": false, "errorCode": "INVALID_INPUT"}},
+    {"id": "json.diff.output_truncated", "tool": "json.diff", "config": {"preset": "none", "enable": ["json.diff"], "security": {"maxOutputChars": 15}}, "input": {"before": {"a": 1}, "after": {"a": 2, "b": 3}}, "expect": {"ok": true, "metaTruncated": true}},
+    {"id": "json.diff.disabled", "tool": "json.diff", "config": {"preset": "none", "enable": []}, "input": {"before": {}, "after": {}}, "expect": {"ok": false, "errorCode": "TOOL_DISABLED"}}
   ]
 }

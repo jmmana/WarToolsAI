@@ -63,6 +63,19 @@
       "config": { "preset": "none", "enable": ["text.template_render"], "security": { "maxOutputChars": 20 } },
       "input": { "template": "Hello {{name}}", "variables": { "name": "WarToolsAI_Long_String" } },
       "expect": { "ok": true, "metaTruncated": true }
-    }
+    },
+    {"id": "text.count_tokens_approx.empty", "tool": "text.count_tokens_approx", "config": {"preset": "none", "enable": ["text.count_tokens_approx"]}, "input": {"text": ""}, "expect": {"ok": true, "dataEquals": {"approxTokens": 0, "words": 0, "lines": 0, "chars": 0}}},
+    {"id": "text.count_tokens_approx.invalid", "tool": "text.count_tokens_approx", "config": {"preset": "none", "enable": ["text.count_tokens_approx"]}, "input": {}, "expect": {"ok": false, "errorCode": "INVALID_INPUT"}},
+    {"id": "text.count_tokens_approx.output_truncated", "tool": "text.count_tokens_approx", "config": {"preset": "none", "enable": ["text.count_tokens_approx"], "security": {"maxOutputChars": 10}}, "input": {"text": "one two three"}, "expect": {"ok": true, "metaTruncated": true}},
+    {"id": "text.count_tokens_approx.disabled", "tool": "text.count_tokens_approx", "config": {"preset": "none", "enable": []}, "input": {"text": "x"}, "expect": {"ok": false, "errorCode": "TOOL_DISABLED"}},
+    {"id": "text.diff.unified", "tool": "text.diff", "config": {"preset": "none", "enable": ["text.diff"]}, "input": {"original": "a\nb", "updated": "a\nc"}, "expect": {"ok": true, "dataEquals": {"unifiedDiff": "--- original\n+++ updated\n a\n-b\n+c"}}},
+    {"id": "text.diff.invalid", "tool": "text.diff", "config": {"preset": "none", "enable": ["text.diff"]}, "input": {"original": "a"}, "expect": {"ok": false, "errorCode": "INVALID_INPUT"}},
+    {"id": "text.diff.output_truncated", "tool": "text.diff", "config": {"preset": "none", "enable": ["text.diff"], "security": {"maxOutputChars": 15}}, "input": {"original": "a\nb", "updated": "a\nc"}, "expect": {"ok": true, "metaTruncated": true}},
+    {"id": "text.diff.disabled", "tool": "text.diff", "config": {"preset": "none", "enable": []}, "input": {"original": "a", "updated": "b"}, "expect": {"ok": false, "errorCode": "TOOL_DISABLED"}},
+    {"id": "text.redact_pii.card_luhn", "tool": "text.redact_pii", "config": {"preset": "none", "enable": ["text.redact_pii"]}, "input": {"text": "card 4111 1111 1111 1111 ok"}, "expect": {"ok": true, "dataEquals": {"redactedText": "card [REDACTED_CARD] ok", "findingsCount": 1, "typesDetected": ["card"]}}},
+    {"id": "text.redact_pii.types_filter", "tool": "text.redact_pii", "config": {"preset": "none", "enable": ["text.redact_pii"]}, "input": {"text": "a@b.io 10.0.0.1", "types": ["ip"]}, "expect": {"ok": true, "dataEquals": {"redactedText": "a@b.io [REDACTED_IP]", "findingsCount": 1, "typesDetected": ["ip"]}}},
+    {"id": "text.redact_pii.invalid", "tool": "text.redact_pii", "config": {"preset": "none", "enable": ["text.redact_pii"]}, "input": {}, "expect": {"ok": false, "errorCode": "INVALID_INPUT"}},
+    {"id": "text.redact_pii.output_truncated", "tool": "text.redact_pii", "config": {"preset": "none", "enable": ["text.redact_pii"], "security": {"maxOutputChars": 15}}, "input": {"text": "mail dev@warlockcode.dev"}, "expect": {"ok": true, "metaTruncated": true}},
+    {"id": "text.redact_pii.disabled", "tool": "text.redact_pii", "config": {"preset": "none", "enable": []}, "input": {"text": "x"}, "expect": {"ok": false, "errorCode": "TOOL_DISABLED"}}
   ]
 }

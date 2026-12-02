@@ -68,6 +68,221 @@
       "setup": [{ "tool": "fs.write_file", "input": { "relativePath": "long.txt", "content": "012345678901234567890123456789", "overwrite": true } }],
       "input": { "relativePath": "long.txt", "maxChars": 10 },
       "expect": { "ok": true, "metaTruncated": true }
+    },
+    {
+      "id": "fs.write_file.happy",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "nested/dir/new.txt", "content": "h\u00e9llo", "overwrite": false },
+      "expect": { "ok": true, "dataEquals": { "path": "nested/dir/new.txt", "bytesWritten": 6, "created": true } }
+    },
+    {
+      "id": "fs.write_file.invalid_input",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "content": "missing relativePath" },
+      "expect": { "ok": false, "errorCode": "INVALID_INPUT" }
+    },
+    {
+      "id": "fs.write_file.missing_content",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "nocontent.txt" },
+      "expect": { "ok": false, "errorCode": "INVALID_INPUT" }
+    },
+    {
+      "id": "fs.write_file.non_string_content",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "num.txt", "content": 5 },
+      "expect": { "ok": false, "errorCode": "INVALID_INPUT" }
+    },
+    {
+      "id": "fs.write_file.overwrite_false_existing",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "setup": [{ "tool": "fs.write_file", "input": { "relativePath": "keep.txt", "content": "old", "overwrite": true } }],
+      "input": { "relativePath": "keep.txt", "content": "new", "overwrite": false },
+      "expect": { "ok": false, "errorCode": "FILE_EXISTS" }
+    },
+    {
+      "id": "fs.write_file.disabled",
+      "tool": "fs.write_file",
+      "config": { "preset": "none", "enable": [] },
+      "input": { "relativePath": "note.txt", "content": "x" },
+      "expect": { "ok": false, "errorCode": "TOOL_DISABLED" }
+    },
+    {
+      "id": "fs.read_file.dir_symlink_escape_denied",
+      "tool": "fs.read_file",
+      "useSandboxFs": true,
+      "createSymlinkEscape": { "linkName": "linkdir", "kind": "dir" },
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "linkdir/SECRET_OUTSIDE_SANDBOX.txt" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.list_dir.dir_symlink_escape_denied",
+      "tool": "fs.list_dir",
+      "useSandboxFs": true,
+      "createSymlinkEscape": { "linkName": "linkdir", "kind": "dir" },
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "linkdir" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.search_text.dir_symlink_escape_denied",
+      "tool": "fs.search_text",
+      "useSandboxFs": true,
+      "createSymlinkEscape": { "linkName": "linkdir", "kind": "dir" },
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "query": "SECRET", "relativePath": "linkdir" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.write_file.dir_symlink_new_file_denied",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "createSymlinkEscape": { "linkName": "linkdir", "kind": "dir" },
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "linkdir/new.txt", "content": "x" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.write_file.dir_symlink_nested_new_dirs_denied",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "createSymlinkEscape": { "linkName": "linkdir", "kind": "dir" },
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "linkdir/a/b/new.txt", "content": "x" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.write_file.dangling_symlink_escape_denied",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "createSymlinkEscape": { "linkName": "dangling.txt", "kind": "dangling" },
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "dangling.txt", "content": "x" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.list_dir.recursive_skips_escaping_symlink",
+      "tool": "fs.list_dir",
+      "useSandboxFs": true,
+      "createSymlinkEscape": { "linkName": "linkdir", "kind": "dir" },
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "setup": [{ "tool": "fs.write_file", "input": { "relativePath": "sub/inside.txt", "content": "inside SANDBOX marker", "overwrite": true } }],
+      "input": { "relativePath": ".", "recursive": true, "maxDepth": 5 },
+      "expect": { "ok": true, "dataContainsText": "sub/inside.txt", "dataNotContainsText": "SECRET_OUTSIDE_SANDBOX" }
+    },
+    {
+      "id": "fs.list_dir.skips_symlink_entries",
+      "tool": "fs.list_dir",
+      "useSandboxFs": true,
+      "createSymlinkEscape": { "linkName": "linkdir", "kind": "dir" },
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "setup": [{ "tool": "fs.write_file", "input": { "relativePath": "visible.txt", "content": "inside", "overwrite": true } }],
+      "input": { "relativePath": ".", "recursive": false },
+      "expect": { "ok": true, "dataContainsText": "visible.txt", "dataNotContainsText": "linkdir" }
+    },
+    {
+      "id": "fs.search_text.recursive_skips_escaping_dir_symlink",
+      "tool": "fs.search_text",
+      "useSandboxFs": true,
+      "createSymlinkEscape": { "linkName": "linkdir", "kind": "dir" },
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "setup": [{ "tool": "fs.write_file", "input": { "relativePath": "sub/inside.txt", "content": "inside SANDBOX marker", "overwrite": true } }],
+      "input": { "query": "SANDBOX" },
+      "expect": { "ok": true, "dataEquals": { "totalMatches": 1 }, "dataContainsText": "sub/inside.txt", "dataNotContainsText": "SECRET_OUTSIDE_SANDBOX" }
+    },
+    {
+      "id": "fs.search_text.skips_escaping_file_symlink",
+      "tool": "fs.search_text",
+      "useSandboxFs": true,
+      "createSymlinkEscape": { "linkName": "escape_link.txt" },
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "setup": [{ "tool": "fs.write_file", "input": { "relativePath": "sub/inside.txt", "content": "inside SANDBOX marker", "overwrite": true } }],
+      "input": { "query": "SANDBOX" },
+      "expect": { "ok": true, "dataEquals": { "totalMatches": 1 }, "dataContainsText": "sub/inside.txt", "dataNotContainsText": "SECRET_OUTSIDE_SANDBOX" }
+    },
+    {
+      "id": "fs.list_dir.traversal_denied",
+      "tool": "fs.list_dir",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "../" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.list_dir.absolute_denied",
+      "tool": "fs.list_dir",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "/tmp" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.list_dir.sibling_prefix_denied",
+      "tool": "fs.list_dir",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "../sandbox2" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.read_file.nul_byte_denied",
+      "tool": "fs.read_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "a\u0000b.txt" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.read_file.sibling_prefix_denied",
+      "tool": "fs.read_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "../sandbox2/secret.txt" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.write_file.sibling_prefix_denied",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "../sandbox2/new.txt", "content": "x" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.search_text.traversal_denied",
+      "tool": "fs.search_text",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "query": "SECRET", "relativePath": "../" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.search_text.absolute_denied",
+      "tool": "fs.search_text",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "query": "SECRET", "relativePath": "/tmp" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.read_file.case_variant_escape_denied",
+      "tool": "fs.read_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "setup": [{ "tool": "fs.write_file", "input": { "relativePath": "note.txt", "content": "inside", "overwrite": true } }],
+      "input": { "relativePath": "../SANDBOX/note.txt" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
     }
   ]
 }

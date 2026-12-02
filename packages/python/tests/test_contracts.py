@@ -105,10 +105,24 @@ class PythonContractsTest(unittest.TestCase):
                         store_file = tmp / "store.json"
                         trace_file = tmp / "trace.jsonl"
 
+                        (tmp / "sandbox2").mkdir()
+                        (tmp / "sandbox2" / "secret.txt").write_text("SECRET_OUTSIDE_SANDBOX", encoding="utf-8")
+
                         if case.get("createSymlinkEscape"):
-                            outside = tmp / "outside_secret.txt"
-                            outside.write_text("SECRET", encoding="utf-8")
-                            os.symlink(outside, fs_root / case["createSymlinkEscape"]["linkName"])
+                            # kind: "file" (default) -> outside file, "dir" -> outside dir holding a secret file, "dangling" -> missing outside file
+                            kind = case["createSymlinkEscape"].get("kind", "file")
+                            link_path = fs_root / case["createSymlinkEscape"]["linkName"]
+                            if kind == "dir":
+                                outside_dir = tmp / "outside_dir"
+                                outside_dir.mkdir()
+                                (outside_dir / "SECRET_OUTSIDE_SANDBOX.txt").write_text("SECRET_OUTSIDE_SANDBOX", encoding="utf-8")
+                                os.symlink(outside_dir, link_path, target_is_directory=True)
+                            elif kind == "dangling":
+                                os.symlink(tmp / "outside_missing.txt", link_path)
+                            else:
+                                outside = tmp / "outside_secret.txt"
+                                outside.write_text("SECRET_OUTSIDE_SANDBOX", encoding="utf-8")
+                                os.symlink(outside, link_path)
 
                         cfg = case.get("config") or {}
                         sec = dict(cfg.get("security") or {})
@@ -154,6 +168,12 @@ class PythonContractsTest(unittest.TestCase):
 
                         for k, substr in (expect.get("dataContains") or {}).items():
                             self.assertIn(substr, str(res["data"].get(k, "")))
+
+                        # Substring checks over the whole JSON-serialized data (e.g. nested entries/matches).
+                        if "dataContainsText" in expect:
+                            self.assertIn(expect["dataContainsText"], json.dumps(res["data"], ensure_ascii=False), case["id"])
+                        if "dataNotContainsText" in expect:
+                            self.assertNotIn(expect["dataNotContainsText"], json.dumps(res["data"], ensure_ascii=False), case["id"])
 
                         if case.get("useTraceSink") and res["ok"]:
                             self.assertTrue(trace_file.exists())

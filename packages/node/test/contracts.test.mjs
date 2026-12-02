@@ -101,10 +101,25 @@ for (const file of contractFiles) {
         const storeFile = path.join(tmpDir, 'store.json');
         const traceFile = path.join(tmpDir, 'trace.jsonl');
 
+        fs.mkdirSync(path.join(tmpDir, 'sandbox2'));
+        fs.writeFileSync(path.join(tmpDir, 'sandbox2', 'secret.txt'), 'SECRET_OUTSIDE_SANDBOX', 'utf-8');
+
         if (c.createSymlinkEscape) {
-          const outsideFile = path.join(tmpDir, 'outside_secret.txt');
-          fs.writeFileSync(outsideFile, 'SECRET_OUTSIDE_SANDBOX', 'utf-8');
-          fs.symlinkSync(outsideFile, path.join(fsRoot, c.createSymlinkEscape.linkName));
+          // kind: "file" (default) -> outside file, "dir" -> outside dir holding a secret file, "dangling" -> missing outside file
+          const kind = c.createSymlinkEscape.kind ?? 'file';
+          const linkPath = path.join(fsRoot, c.createSymlinkEscape.linkName);
+          if (kind === 'dir') {
+            const outsideDir = path.join(tmpDir, 'outside_dir');
+            fs.mkdirSync(outsideDir);
+            fs.writeFileSync(path.join(outsideDir, 'SECRET_OUTSIDE_SANDBOX.txt'), 'SECRET_OUTSIDE_SANDBOX', 'utf-8');
+            fs.symlinkSync(outsideDir, linkPath, 'dir');
+          } else if (kind === 'dangling') {
+            fs.symlinkSync(path.join(tmpDir, 'outside_missing.txt'), linkPath);
+          } else {
+            const outsideFile = path.join(tmpDir, 'outside_secret.txt');
+            fs.writeFileSync(outsideFile, 'SECRET_OUTSIDE_SANDBOX', 'utf-8');
+            fs.symlinkSync(outsideFile, linkPath);
+          }
         }
 
         const buildKit = () =>
@@ -151,6 +166,10 @@ for (const file of contractFiles) {
           assert.equal(res.meta.truncated, c.expect.metaTruncated, `${c.id}: meta.truncated mismatch`);
         }
 
+        if (c.expect.dataKeys || c.expect.dataEquals || c.expect.dataContains) {
+          assert.ok(res.data !== null && typeof res.data === 'object', `${c.id}: expected data to be a non-null object`);
+        }
+
         if (c.expect.dataKeys && res.data && typeof res.data === 'object') {
           for (const key of c.expect.dataKeys) {
             assert.ok(key in res.data, `${c.id}: missing expected key "${key}"`);
@@ -167,6 +186,14 @@ for (const file of contractFiles) {
           for (const [k, substr] of Object.entries(c.expect.dataContains)) {
             assert.ok(String(res.data[k] ?? '').includes(String(substr)), `${c.id}: data.${k} did not contain "${substr}"`);
           }
+        }
+
+        // Substring checks over the whole JSON-serialized data (e.g. nested entries/matches).
+        if (c.expect.dataContainsText !== undefined) {
+          assert.ok(JSON.stringify(res.data ?? null).includes(c.expect.dataContainsText), `${c.id}: data did not contain "${c.expect.dataContainsText}"`);
+        }
+        if (c.expect.dataNotContainsText !== undefined) {
+          assert.ok(!JSON.stringify(res.data ?? null).includes(c.expect.dataNotContainsText), `${c.id}: data leaked "${c.expect.dataNotContainsText}"`);
         }
 
         if (c.useTraceSink && res.ok) {

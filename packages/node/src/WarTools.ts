@@ -163,6 +163,9 @@ async function resolveSandboxPath(
   forWrite = false,
 ): Promise<{ root: string; target: string; rel: string }> {
   if (!relativePath) relativePath = '.';
+  if (relativePath.includes('\u0000')) {
+    throw new ToolExecutionError('SANDBOX_PATH_DENIED', 'Null bytes are not permitted in sandbox paths.');
+  }
   if (path.isAbsolute(relativePath)) {
     throw new ToolExecutionError('SANDBOX_PATH_DENIED', 'Absolute paths are not permitted inside sandbox.');
   }
@@ -174,7 +177,7 @@ async function resolveSandboxPath(
   const initialRel = path.relative(realRoot, candidate);
 
   if (initialRel.startsWith('..') || path.isAbsolute(initialRel)) {
-    throw new ToolExecutionError('SANDBOX_PATH_DENIED', `Requested path escapes configured fsRoot (${fsRoot}).`);
+    throw new ToolExecutionError('SANDBOX_PATH_DENIED', 'Requested path escapes configured fsRoot.');
   }
 
   // Verify realpath of target (or nearest existing ancestor for writes) to block symlink escapes
@@ -197,6 +200,11 @@ async function resolveSandboxPath(
       };
     } catch (err) {
       if (err instanceof ToolExecutionError) throw err;
+      // realpath failed on an entry that exists: a dangling/looping symlink. Its target cannot be
+      // verified and writing through it would create the file wherever it points, so deny it.
+      if ((await fs.lstat(checkPath).catch(() => null))?.isSymbolicLink()) {
+        throw new ToolExecutionError('SANDBOX_PATH_DENIED', 'Symlink target escapes configured fsRoot.');
+      }
       if (!forWrite && missingSegments.length === 0) {
         // Non-existent path on read/list: still check parent dir for symlink escape
         const parent = path.dirname(checkPath);
@@ -813,6 +821,13 @@ export class WarTools {
         return { deleted: this.store.delete(sessionId, namespace, key), key };
       }
       case 'kv.list': {
+        if (
+          (input.limit != null && typeof input.limit !== 'number') ||
+          (input.namespace != null && typeof input.namespace !== 'string') ||
+          (input.prefix != null && typeof input.prefix !== 'string')
+        ) {
+          throw new ToolExecutionError('INVALID_INPUT', 'namespace and prefix must be strings and limit a number.');
+        }
         const namespace = String(input.namespace ?? 'default');
         const prefix = String(input.prefix ?? '');
         const limit = Math.max(1, Math.min(Number(input.limit ?? 100), 500));
@@ -1010,8 +1025,12 @@ export class WarTools {
         return { valid: errors.length === 0, errors };
       }
       case 'json.diff': {
-        const before = (input.before && typeof input.before === 'object' ? input.before : {}) as Record<string, unknown>;
-        const after = (input.after && typeof input.after === 'object' ? input.after : {}) as Record<string, unknown>;
+        const isObj = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
+        if (!isObj(input.before) || !isObj(input.after)) {
+          throw new ToolExecutionError('INVALID_INPUT', 'before and after must be JSON objects.');
+        }
+        const before = input.before as Record<string, unknown>;
+        const after = input.after as Record<string, unknown>;
         const added: Record<string, unknown> = {};
         const removed: Record<string, unknown> = {};
         const modified: Record<string, { before: unknown; after: unknown }> = {};
@@ -1109,13 +1128,17 @@ export class WarTools {
         return { matches, count: matches.length };
       }
       case 'text.count_tokens_approx': {
-        const text = String(input.text ?? '');
+        if (typeof input.text !== 'string') throw new ToolExecutionError('INVALID_INPUT', 'text must be a string.');
+        const text = input.text;
         const chars = text.length;
         const words = text.trim() ? text.trim().split(/\s+/).length : 0;
         const lines = text ? text.split(/\r?\n/).length : 0;
         return { approxTokens: Math.max(words > 0 ? 1 : 0, Math.ceil(chars / 4)), words, lines, chars };
       }
       case 'text.diff': {
+        if (typeof input.original !== 'string' || typeof input.updated !== 'string') {
+          throw new ToolExecutionError('INVALID_INPUT', 'original and updated must be strings.');
+        }
         const a = String(input.original ?? '').split('\n');
         const b = String(input.updated ?? '').split('\n');
         const lines: string[] = ['--- original', '+++ updated'];
@@ -1139,7 +1162,8 @@ export class WarTools {
         return { unifiedDiff: lines.join('\n'), additions, deletions };
       }
       case 'text.redact_pii': {
-        let text = String(input.text ?? '');
+        if (typeof input.text !== 'string') throw new ToolExecutionError('INVALID_INPUT', 'text must be a string.');
+        let text = input.text;
         const allowedTypes = new Set<string>(
           Array.isArray(input.types) && input.types.length > 0 ? input.types : ['email', 'phone', 'card', 'ip', 'secret'],
         );
@@ -1271,6 +1295,7 @@ export class WarTools {
         return { headers, rows: sliced, totalRows: rows.length, returnedRows: sliced.length };
       }
       case 'csv.summarize': {
+        if (typeof input.csvText !== 'string') throw new ToolExecutionError('INVALID_INPUT', 'csvText is required and must be a string.');
         const sampleSize = Math.max(1, Math.min(Number(input.sampleSize ?? 5), 20));
         const { headers, rows } = parseCsvLines(String(input.csvText ?? ''));
         const columns = headers.map((name) => {
@@ -1294,6 +1319,7 @@ export class WarTools {
         return { rowCount: rows.length, columns };
       }
       case 'csv.filter_aggregate': {
+        if (typeof input.csvText !== 'string') throw new ToolExecutionError('INVALID_INPUT', 'csvText is required and must be a string.');
         const { rows } = parseCsvLines(String(input.csvText ?? ''));
         const filter = input.filter as { field?: string; op?: string; value?: unknown } | undefined;
         const filtered = filter?.field
@@ -1379,7 +1405,8 @@ export class WarTools {
       }
       case 'fs.write_file': {
         const relInput = String(input.relativePath ?? '');
-        const content = String(input.content ?? '');
+        if (typeof input.content !== 'string') throw new ToolExecutionError('INVALID_INPUT', 'content is required and must be a string.');
+        const content = input.content;
         if (!relInput) throw new ToolExecutionError('INVALID_INPUT', 'relativePath is required.');
         const { target, rel } = await resolveSandboxPath(this.config.security.fsRoot, relInput, true);
         const overwrite = input.overwrite !== false;
@@ -1435,7 +1462,10 @@ export class WarTools {
         return { algorithm: algo, hex: digestBuf.toString('hex'), base64: digestBuf.toString('base64') };
       }
       case 'crypto.uuid': {
-        const version = String(input.version ?? 'v4');
+        const version = input.version ?? 'v4';
+        if (version !== 'v4' && version !== 'v7' && version !== 'ulid') {
+          throw new ToolExecutionError('INVALID_INPUT', 'version must be v4, v7, or ulid.');
+        }
         const count = Math.max(1, Math.min(Number(input.count ?? 1), 50));
         const ids: string[] = [];
         for (let i = 0; i < count; i++) {

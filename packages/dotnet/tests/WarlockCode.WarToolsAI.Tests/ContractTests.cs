@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Threading.Tasks;
 using WarlockCode.WarToolsAI;
@@ -14,6 +15,7 @@ namespace WarlockCode.WarToolsAI.Tests
 {
     public sealed class ContractTests : IDisposable
     {
+        private static readonly JsonSerializerOptions RawJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
         private readonly HttpListener _listener;
         private readonly string _baseUrl;
 
@@ -40,13 +42,15 @@ namespace WarlockCode.WarToolsAI.Tests
         {
             while (_listener.IsListening)
             {
+                HttpListenerContext ctx;
+                try { ctx = await _listener.GetContextAsync(); }
+                catch { break; }
                 try
                 {
-                    var ctx = await _listener.GetContextAsync();
                     var path = ctx.Request.Url?.AbsolutePath ?? "/";
                     if (path == "/article")
                     {
-                        var html = Encoding.UTF8.GetBytes("<!doctype html><html lang=\"en\"><head><title>WarTools Article</title><meta name=\"author\" content=\"WarlockCode\" /></head><body><h1>WarTools Article</h1><p>Hello World</p><a href=\"/docs\">Docs</a><a href=\"https://external.example.org\">Ext</a></body></html>");
+                        var html = Encoding.UTF8.GetBytes("<!doctype html><html lang=\"en\"><head><title>WarTools Article</title><meta name=\"description\" content=\"Deterministic tool execution\" /><meta name=\"author\" content=\"WarlockCode\" /></head><body><h1>WarTools Article</h1><p>Hello World from local contract server.</p><a href=\"/docs\">Internal Docs</a><a href=\"https://external.example.org/out\">External Link</a></body></html>");
                         ctx.Response.ContentType = "text/html; charset=utf-8";
                         await ctx.Response.OutputStream.WriteAsync(html, 0, html.Length);
                     }
@@ -68,7 +72,7 @@ namespace WarlockCode.WarToolsAI.Tests
                     }
                     ctx.Response.Close();
                 }
-                catch { break; }
+                catch { /* client aborted (e.g. /slow timeout); keep serving */ }
             }
         }
 
@@ -96,11 +100,31 @@ namespace WarlockCode.WarToolsAI.Tests
                         var storeFile = Path.Combine(tmp, "store.json");
                         var traceFile = Path.Combine(tmp, "trace.jsonl");
 
+                        Directory.CreateDirectory(Path.Combine(tmp, "sandbox2"));
+                        File.WriteAllText(Path.Combine(tmp, "sandbox2", "secret.txt"), "SECRET_OUTSIDE_SANDBOX");
+
                         if (c.TryGetProperty("createSymlinkEscape", out var sym))
                         {
-                            var outside = Path.Combine(tmp, "outside.txt");
-                            File.WriteAllText(outside, "SECRET");
-                            File.CreateSymbolicLink(Path.Combine(fsRoot, sym.GetProperty("linkName").GetString()!), outside);
+                            // kind: "file" (default) -> outside file, "dir" -> outside dir holding a secret file, "dangling" -> missing outside file
+                            var kind = sym.TryGetProperty("kind", out var kEl) ? kEl.GetString() : "file";
+                            var linkPath = Path.Combine(fsRoot, sym.GetProperty("linkName").GetString()!);
+                            if (kind == "dir")
+                            {
+                                var outsideDir = Path.Combine(tmp, "outside_dir");
+                                Directory.CreateDirectory(outsideDir);
+                                File.WriteAllText(Path.Combine(outsideDir, "SECRET_OUTSIDE_SANDBOX.txt"), "SECRET_OUTSIDE_SANDBOX");
+                                Directory.CreateSymbolicLink(linkPath, outsideDir);
+                            }
+                            else if (kind == "dangling")
+                            {
+                                File.CreateSymbolicLink(linkPath, Path.Combine(tmp, "outside_missing.txt"));
+                            }
+                            else
+                            {
+                                var outside = Path.Combine(tmp, "outside_secret.txt");
+                                File.WriteAllText(outside, "SECRET_OUTSIDE_SANDBOX");
+                                File.CreateSymbolicLink(linkPath, outside);
+                            }
                         }
 
                         var cfg = c.GetProperty("config");
@@ -146,11 +170,37 @@ namespace WarlockCode.WarToolsAI.Tests
 
                         var res = await kit.ExecuteAsync(tool, Substitute(c.GetProperty("input")));
                         var expect = c.GetProperty("expect");
-                        Assert.Equal(expect.GetProperty("ok").GetBoolean(), res.Ok);
+                        Assert.True(expect.GetProperty("ok").GetBoolean() == res.Ok, $"{id}: expected ok={expect.GetProperty("ok").GetBoolean()}, got ok={res.Ok} ({res.Error?.Code}: {res.Error?.Message})");
                         if (!res.Ok && expect.TryGetProperty("errorCode", out var ec))
                             Assert.Equal(ec.GetString(), res.Error?.Code);
                         if (expect.TryGetProperty("metaTruncated", out var mt))
                             Assert.Equal(mt.GetBoolean(), res.Meta.Truncated);
+                        if (expect.TryGetProperty("dataKeys", out _) || expect.TryGetProperty("dataEquals", out _) || expect.TryGetProperty("dataContains", out _))
+                            Assert.True(res.Data is not null && JsonSerializer.SerializeToElement(res.Data).ValueKind == JsonValueKind.Object, $"{id}: expected data to be a non-null object");
+                        if (res.Data is not null && JsonSerializer.SerializeToElement(res.Data) is { ValueKind: JsonValueKind.Object } dataEl)
+                        {
+                            if (expect.TryGetProperty("dataKeys", out var dk))
+                                foreach (var key in dk.EnumerateArray())
+                                    Assert.True(dataEl.TryGetProperty(key.GetString()!, out _), $"{id}: missing expected key \"{key.GetString()}\"");
+                            if (expect.TryGetProperty("dataEquals", out var de))
+                                foreach (var kv in de.EnumerateObject())
+                                {
+                                    var has = dataEl.TryGetProperty(kv.Name, out var actual);
+                                    Assert.True(has && JsonDeepEquals(actual, kv.Value), $"{id}: data.{kv.Name} mismatch (expected {kv.Value.GetRawText()}, got {(has ? actual.GetRawText() : "<missing>")})");
+                                }
+                            if (expect.TryGetProperty("dataContains", out var dc))
+                                foreach (var kv in dc.EnumerateObject())
+                                {
+                                    var text = dataEl.TryGetProperty(kv.Name, out var v) ? JsString(v) : "";
+                                    var sub = JsString(kv.Value);
+                                    Assert.True(text.Contains(sub, StringComparison.Ordinal), $"{id}: data.{kv.Name} did not contain \"{sub}\"");
+                                }
+                        }
+                        // Substring checks over the whole JSON-serialized data (e.g. nested entries/matches).
+                        if (expect.TryGetProperty("dataContainsText", out var dct))
+                            Assert.True(JsonSerializer.Serialize(res.Data, RawJson).Contains(dct.GetString()!), $"{id}: data did not contain \"{dct.GetString()}\"");
+                        if (expect.TryGetProperty("dataNotContainsText", out var dnct))
+                            Assert.False(JsonSerializer.Serialize(res.Data, RawJson).Contains(dnct.GetString()!), $"{id}: data leaked \"{dnct.GetString()}\"");
                     }
                     finally
                     {
@@ -176,6 +226,7 @@ namespace WarlockCode.WarToolsAI.Tests
                     Directory.CreateSymbolicLink(Path.Combine(root, "linkout"), outside);
                     Directory.CreateSymbolicLink(Path.Combine(root, "linkin"), Path.Combine(root, "inside"));
                     File.CreateSymbolicLink(Path.Combine(root, "dangling.txt"), Path.Combine(outside, "ghost.txt"));
+                    File.CreateSymbolicLink(Path.Combine(root, "dangling_in.txt"), Path.Combine(root, "inside", "ghost.txt"));
                     // "b2/../inside2" must resolve ".." after following b2 (-> outside/sub), i.e. to outside/inside2.
                     Directory.CreateDirectory(Path.Combine(outside, "sub"));
                     Directory.CreateDirectory(Path.Combine(outside, "inside2"));
@@ -207,6 +258,11 @@ namespace WarlockCode.WarToolsAI.Tests
                 Assert.Equal("SANDBOX_PATH_DENIED", wd.Error?.Code);
                 Assert.False(File.Exists(Path.Combine(outside, "ghost.txt")));
 
+                var wdi = await kit.ExecuteAsync("fs.write_file", J("{\"relativePath\":\"dangling_in.txt\",\"content\":\"x\"}"));
+                Assert.False(wdi.Ok);
+                Assert.Equal("SANDBOX_PATH_DENIED", wdi.Error?.Code);
+                Assert.False(File.Exists(Path.Combine(root, "inside", "ghost.txt")));
+
                 var wc = await kit.ExecuteAsync("fs.write_file", J("{\"relativePath\":\"a2/new.txt\",\"content\":\"x\"}"));
                 Assert.False(wc.Ok);
                 Assert.Equal("SANDBOX_PATH_DENIED", wc.Error?.Code);
@@ -224,6 +280,35 @@ namespace WarlockCode.WarToolsAI.Tests
             finally
             {
                 try { Directory.Delete(tmp, true); } catch { }
+            }
+        }
+
+        private static string JsString(JsonElement v) => v.ValueKind switch
+        {
+            JsonValueKind.String => v.GetString() ?? "",
+            JsonValueKind.Null => "",
+            JsonValueKind.True => "true",
+            JsonValueKind.False => "false",
+            _ => v.GetRawText()
+        };
+
+        private static bool JsonDeepEquals(JsonElement a, JsonElement b)
+        {
+            if (a.ValueKind != b.ValueKind)
+                return (a.ValueKind == JsonValueKind.True || a.ValueKind == JsonValueKind.False) && (b.ValueKind == JsonValueKind.True || b.ValueKind == JsonValueKind.False) && a.GetBoolean() == b.GetBoolean();
+            switch (a.ValueKind)
+            {
+                case JsonValueKind.Object:
+                    var pa = a.EnumerateObject().ToDictionary(p => p.Name, p => p.Value);
+                    var pb = b.EnumerateObject().ToDictionary(p => p.Name, p => p.Value);
+                    return pa.Count == pb.Count && pa.All(kv => pb.TryGetValue(kv.Key, out var o) && JsonDeepEquals(kv.Value, o));
+                case JsonValueKind.Array:
+                    var la = a.EnumerateArray().ToList();
+                    var lb = b.EnumerateArray().ToList();
+                    return la.Count == lb.Count && la.Zip(lb, JsonDeepEquals).All(x => x);
+                case JsonValueKind.Number: return a.GetDouble() == b.GetDouble();
+                case JsonValueKind.String: return a.GetString() == b.GetString();
+                default: return true;
             }
         }
 

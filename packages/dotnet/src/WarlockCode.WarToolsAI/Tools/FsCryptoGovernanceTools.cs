@@ -13,22 +13,31 @@ namespace WarlockCode.WarToolsAI.Tools
 {
     internal static class FsTools
     {
+        // Lexical containment is case-sensitive (like Node/Python): "../SANDBOX/x" escapes "sandbox"
+        // even where the filesystem is case-insensitive, and is a different directory where it is not.
         private static string GetRelativePathCompat(string root, string full)
         {
             var r = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             var f = full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            if (string.Equals(full.TrimEnd(Path.DirectorySeparatorChar), root.TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(full.TrimEnd(Path.DirectorySeparatorChar), root.TrimEnd(Path.DirectorySeparatorChar), StringComparison.Ordinal))
                 return ".";
-            if (f.StartsWith(r, StringComparison.OrdinalIgnoreCase))
+            if (f.StartsWith(r, StringComparison.Ordinal))
                 return f.Substring(r.Length).Replace('\\', '/');
             return "..";
         }
 
+        // Symlinks/reparse points met while walking a directory are skipped (not listed, followed or read),
+        // like Node/Python, so recursion can never leave fsRoot. Fails closed if attributes can't be read.
+        private static bool IsLinkEntry(string path)
+        {
+            try { return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0; }
+            catch (IOException) { return true; }
+            catch (UnauthorizedAccessException) { return true; }
+        }
+
 #if NET8_0_OR_GREATER
-        // Linux filesystems are case-sensitive; Windows/macOS defaults are not.
-        private static readonly StringComparison PathComparison =
-            System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Linux)
-                ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        // Ordinal on every platform (like Node/Python): a case-insensitive compare lets a sibling dir escape on case-sensitive volumes.
+        private const StringComparison PathComparison = StringComparison.Ordinal;
 
         private static string RealPath(string path)
         {
@@ -52,6 +61,11 @@ namespace WarlockCode.WarToolsAI.Tools
                 catch (DirectoryNotFoundException) { target = null; }
                 catch (Exception) { throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Unable to resolve symlink inside fsRoot."); }
                 if (target == null) { current = next; continue; }
+                // Existing link whose target cannot be resolved (dangling): deny, same as Node/Python.
+                var linkDir = Path.GetDirectoryName(next) ?? current;
+                var linkDest = Path.GetFullPath(Path.Combine(linkDir, target));
+                if (!File.Exists(linkDest) && !Directory.Exists(linkDest))
+                    throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Dangling symlink inside fsRoot.");
                 if (++hops > 40) throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Too many symlink hops.");
                 var targetRoot = Path.IsPathRooted(target) ? Path.GetPathRoot(target) ?? "" : "";
                 if (targetRoot.Length > 0) current = targetRoot;
@@ -64,6 +78,8 @@ namespace WarlockCode.WarToolsAI.Tools
         private static (string root, string target, string rel) ResolveSandboxPath(string fsRoot, string relativePath)
         {
             var relInp = string.IsNullOrEmpty(relativePath) ? "." : relativePath;
+            if (relInp.IndexOf('\0') >= 0)
+                throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Null bytes are not permitted in sandbox paths.");
             if (Path.IsPathRooted(relInp))
                 throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Absolute paths are not permitted inside sandbox.");
 
@@ -72,7 +88,7 @@ namespace WarlockCode.WarToolsAI.Tools
             var candidate = Path.GetFullPath(Path.Combine(root, relInp));
             var rel = GetRelativePathCompat(root, candidate);
             if (rel.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(rel))
-                throw new ToolExecutionException("SANDBOX_PATH_DENIED", $"Requested path escapes configured fsRoot ({fsRoot}).");
+                throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Requested path escapes configured fsRoot.");
 
 #if NET8_0_OR_GREATER
             var realRoot = RealPath(root);
@@ -95,13 +111,14 @@ namespace WarlockCode.WarToolsAI.Tools
             // No LinkTarget API: fail closed on any existing reparse point below root.
             var cur = candidate;
             var rootTrim = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            while (cur.Length > rootTrim.Length && !string.Equals(cur.TrimEnd(Path.DirectorySeparatorChar), rootTrim, StringComparison.OrdinalIgnoreCase))
+            while (cur.Length > rootTrim.Length && !string.Equals(cur.TrimEnd(Path.DirectorySeparatorChar), rootTrim, StringComparison.Ordinal))
             {
                 // GetAttributes does not follow the final link, so dangling symlinks are caught too.
                 FileAttributes? attrs = null;
                 try { attrs = File.GetAttributes(cur); }
                 catch (FileNotFoundException) { }
                 catch (DirectoryNotFoundException) { }
+                catch (IOException) { throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Unable to resolve symlink inside fsRoot."); }
                 if (attrs.HasValue && (attrs.Value & FileAttributes.ReparsePoint) != 0)
                     throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Symlink or reparse point inside fsRoot is not permitted.");
                 var up = Path.GetDirectoryName(cur);
@@ -124,14 +141,14 @@ namespace WarlockCode.WarToolsAI.Tools
                     var entries = new List<object>();
                     void Walk(string dir, string prefix, int depth)
                     {
-                        foreach (var d in Directory.GetDirectories(dir).OrderBy(x => x, StringComparer.Ordinal))
+                        foreach (var d in Directory.GetDirectories(dir).Where(x => !IsLinkEntry(x)).OrderBy(x => x, StringComparer.Ordinal))
                         {
                             var name = Path.GetFileName(d);
                             var disp = string.IsNullOrEmpty(prefix) ? name : $"{prefix}/{name}";
                             entries.Add(new { name = disp, type = "dir", sizeBytes = 0L });
                             if (recursive && depth < maxDepth) Walk(d, disp, depth + 1);
                         }
-                        foreach (var f in Directory.GetFiles(dir).OrderBy(x => x, StringComparer.Ordinal))
+                        foreach (var f in Directory.GetFiles(dir).Where(x => !IsLinkEntry(x)).OrderBy(x => x, StringComparer.Ordinal))
                         {
                             var name = Path.GetFileName(f);
                             var disp = string.IsNullOrEmpty(prefix) ? name : $"{prefix}/{name}";
@@ -158,7 +175,9 @@ namespace WarlockCode.WarToolsAI.Tools
                 case "fs.write_file":
                 {
                     var relInp = ToolDispatcher.GetString(input, "relativePath");
-                    var content = ToolDispatcher.GetString(input, "content");
+                    if (!input.TryGetValue("content", out var contentEl) || contentEl.ValueKind != JsonValueKind.String)
+                        throw new ToolExecutionException("INVALID_INPUT", "content is required and must be a string.");
+                    var content = contentEl.GetString() ?? "";
                     if (string.IsNullOrEmpty(relInp)) throw new ToolExecutionException("INVALID_INPUT", "relativePath is required.");
                     var (_, target, rel) = ResolveSandboxPath(sec.FsRoot, relInp);
                     var overwrite = ToolDispatcher.GetBool(input, "overwrite", true);
@@ -166,8 +185,8 @@ namespace WarlockCode.WarToolsAI.Tools
                     if (existed && !overwrite) throw new ToolExecutionException("FILE_EXISTS", $"File \"{rel}\" already exists.");
                     var dir = Path.GetDirectoryName(target);
                     if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                    File.WriteAllText(target, content, Encoding.UTF8);
-                    return new { path = rel, bytesWritten = Encoding.UTF8.GetByteCount(content), created = !existed };
+                    File.WriteAllText(target, content, new UTF8Encoding(false));
+                    return new { path = rel, bytesWritten = new UTF8Encoding(false).GetByteCount(content), created = !existed };
                 }
                 default:
                 {
@@ -178,7 +197,7 @@ namespace WarlockCode.WarToolsAI.Tools
                     var matches = new List<object>();
                     void Scan(string dir)
                     {
-                        foreach (var f in Directory.GetFiles(dir).OrderBy(x => x, StringComparer.Ordinal))
+                        foreach (var f in Directory.GetFiles(dir).Where(x => !IsLinkEntry(x)).OrderBy(x => x, StringComparer.Ordinal))
                         {
                             if (matches.Count >= maxResults) return;
                             var lines = File.ReadAllLines(f, Encoding.UTF8);
@@ -191,7 +210,7 @@ namespace WarlockCode.WarToolsAI.Tools
                                 }
                             }
                         }
-                        foreach (var d in Directory.GetDirectories(dir).OrderBy(x => x, StringComparer.Ordinal))
+                        foreach (var d in Directory.GetDirectories(dir).Where(x => !IsLinkEntry(x)).OrderBy(x => x, StringComparer.Ordinal))
                         {
                             if (matches.Count >= maxResults) return;
                             Scan(d);
@@ -226,7 +245,11 @@ namespace WarlockCode.WarToolsAI.Tools
                 }
                 case "crypto.uuid":
                 {
-                    var version = ToolDispatcher.GetString(input, "version", "v4");
+                    var version = input.TryGetValue("version", out var verEl) && verEl.ValueKind != JsonValueKind.Null
+                        ? (verEl.ValueKind == JsonValueKind.String ? verEl.GetString() : null)
+                        : "v4";
+                    if (version != "v4" && version != "v7" && version != "ulid")
+                        throw new ToolExecutionException("INVALID_INPUT", "version must be v4, v7, or ulid.");
                     var count = Math.Max(1, Math.Min((int)(ToolDispatcher.GetDouble(input, "count") ?? 1), 50));
                     var ids = new List<string>();
                     using var rng = RandomNumberGenerator.Create();

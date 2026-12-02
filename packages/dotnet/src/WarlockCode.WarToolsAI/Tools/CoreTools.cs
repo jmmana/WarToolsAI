@@ -266,8 +266,27 @@ namespace WarlockCode.WarToolsAI.Tools
                     var fromTz = ToolDispatcher.GetString(input, "fromTimezone", "UTC");
                     var toTz = ToolDispatcher.GetString(input, "toTimezone", "UTC");
                     if (string.IsNullOrEmpty(dtRaw)) throw new ToolExecutionException("INVALID_INPUT", "dateTime is required.");
-                    if (!DateTimeOffset.TryParse(dtRaw, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var instant))
+                    DateTimeOffset instant;
+                    if (!DateTime.TryParse(dtRaw, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed))
                         throw new ToolExecutionException("INVALID_INPUT", "Invalid dateTime.");
+                    if (parsed.Kind != DateTimeKind.Unspecified)
+                    {
+                        // Explicit offset or Z: keep the stated offset instead of converting to host-local time.
+                        if (!DateTimeOffset.TryParse(dtRaw, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out instant))
+                            throw new ToolExecutionException("INVALID_INPUT", "Invalid dateTime.");
+                    }
+                    else
+                    {
+                        var srcZone = ResolveTz(fromTz);
+                        TimeSpan offset;
+                        if (srcZone.IsInvalidTime(parsed))
+                            offset = srcZone.GetUtcOffset(parsed.AddDays(-1)); // DST gap: pre-transition offset
+                        else if (srcZone.IsAmbiguousTime(parsed))
+                            offset = srcZone.GetAmbiguousTimeOffsets(parsed).Max(); // fall-back: first (DST) occurrence
+                        else
+                            offset = srcZone.GetUtcOffset(parsed);
+                        instant = new DateTimeOffset(parsed, offset);
+                    }
                     var fromLocal = TimeZoneInfo.ConvertTime(instant, ResolveTz(fromTz));
                     var toLocal = TimeZoneInfo.ConvertTime(instant, ResolveTz(toTz));
                     return new
@@ -325,6 +344,10 @@ namespace WarlockCode.WarToolsAI.Tools
                 }
                 case "kv.list":
                 {
+                    bool BadType(string name, JsonValueKind kind) =>
+                        input.TryGetValue(name, out var el) && el.ValueKind != JsonValueKind.Null && el.ValueKind != kind;
+                    if (BadType("limit", JsonValueKind.Number) || BadType("namespace", JsonValueKind.String) || BadType("prefix", JsonValueKind.String))
+                        throw new ToolExecutionException("INVALID_INPUT", "namespace and prefix must be strings and limit a number.");
                     var prefix = ToolDispatcher.GetString(input, "prefix");
                     var limit = Math.Max(1, Math.Min((int)(ToolDispatcher.GetDouble(input, "limit") ?? 100), 500));
                     var keys = store.List(sessionId, ns, prefix).Take(limit).ToList();
@@ -336,7 +359,12 @@ namespace WarlockCode.WarToolsAI.Tools
                     if (string.IsNullOrEmpty(key)) throw new ToolExecutionException("INVALID_INPUT", "key is required.");
                     var delta = ToolDispatcher.GetDouble(input, "delta") ?? 1;
                     var existing = store.Get(sessionId, ns, key);
-                    var current = existing?.Value is IConvertible conv ? Convert.ToDouble(conv, CultureInfo.InvariantCulture) : 0;
+                    var current = existing?.Value switch
+                    {
+                        long or int or double or float or decimal => Convert.ToDouble(existing.Value, CultureInfo.InvariantCulture),
+                        JsonElement { ValueKind: JsonValueKind.Number } je => je.GetDouble(),
+                        _ => 0d
+                    };
                     var next = current + delta;
                     object boxed = Math.Abs(next % 1) < 1e-9 ? (object)(long)next : next;
                     store.Set(sessionId, ns, key, new KvRecord
