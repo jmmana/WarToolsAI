@@ -38,7 +38,7 @@ namespace WarlockCode.WarToolsAI.Tools
                 throw new ToolExecutionException("SANDBOX_PATH_DENIED", $"Requested path escapes configured fsRoot ({fsRoot}).");
 
             var info = new FileInfo(candidate);
-            if ((info.Attributes & FileAttributes.ReparsePoint) != 0)
+            if ((int)info.Attributes != -1 && (info.Attributes & FileAttributes.ReparsePoint) != 0)
             {
 #if NET8_0_OR_GREATER
                 var linkTarget = info.ResolveLinkTarget(true);
@@ -313,7 +313,8 @@ namespace WarlockCode.WarToolsAI.Tools
                         var ok = true;
                         foreach (var ruleKv in rules)
                         {
-                            var hasVal = rec.ValueKind == JsonValueKind.Object && rec.TryGetProperty(ruleKv.Key, out var val) && val.ValueKind != JsonValueKind.Null;
+                            JsonElement val = default;
+                            var hasVal = rec.ValueKind == JsonValueKind.Object && rec.TryGetProperty(ruleKv.Key, out val) && val.ValueKind != JsonValueKind.Null;
                             var rule = ruleKv.Value;
                             if (rule.TryGetProperty("required", out var req) && req.ValueKind == JsonValueKind.True &&
                                 (!hasVal || (val.ValueKind == JsonValueKind.String && string.IsNullOrEmpty(val.GetString()))))
