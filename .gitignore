@@ -1,0 +1,29 @@
+# Node
+node_modules/
+dist/
+*.tgz
+
+# Env (keep the example)
+.env
+.env.*
+!.env.example
+
+# .NET
+obj/
+bin/
+TestResults/
+dist-nuget/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+
+# Workspace: only seed files are versioned
+workspace/*
+!workspace/notes.md
+
+# OS / editors
+.DS_Store
