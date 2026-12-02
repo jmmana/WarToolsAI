@@ -36,10 +36,8 @@ namespace WarlockCode.WarToolsAI.Tools
         }
 
 #if NET8_0_OR_GREATER
-        // Linux filesystems are case-sensitive; Windows/macOS defaults are not.
-        private static readonly StringComparison PathComparison =
-            System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Linux)
-                ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        // Ordinal on every platform (like Node/Python): a case-insensitive compare lets a sibling dir escape on case-sensitive volumes.
+        private const StringComparison PathComparison = StringComparison.Ordinal;
 
         private static string RealPath(string path)
         {
@@ -80,6 +78,8 @@ namespace WarlockCode.WarToolsAI.Tools
         private static (string root, string target, string rel) ResolveSandboxPath(string fsRoot, string relativePath)
         {
             var relInp = string.IsNullOrEmpty(relativePath) ? "." : relativePath;
+            if (relInp.IndexOf('\0') >= 0)
+                throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Null bytes are not permitted in sandbox paths.");
             if (Path.IsPathRooted(relInp))
                 throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Absolute paths are not permitted inside sandbox.");
 
@@ -88,7 +88,7 @@ namespace WarlockCode.WarToolsAI.Tools
             var candidate = Path.GetFullPath(Path.Combine(root, relInp));
             var rel = GetRelativePathCompat(root, candidate);
             if (rel.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(rel))
-                throw new ToolExecutionException("SANDBOX_PATH_DENIED", $"Requested path escapes configured fsRoot ({fsRoot}).");
+                throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Requested path escapes configured fsRoot.");
 
 #if NET8_0_OR_GREATER
             var realRoot = RealPath(root);
@@ -111,13 +111,14 @@ namespace WarlockCode.WarToolsAI.Tools
             // No LinkTarget API: fail closed on any existing reparse point below root.
             var cur = candidate;
             var rootTrim = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            while (cur.Length > rootTrim.Length && !string.Equals(cur.TrimEnd(Path.DirectorySeparatorChar), rootTrim, StringComparison.OrdinalIgnoreCase))
+            while (cur.Length > rootTrim.Length && !string.Equals(cur.TrimEnd(Path.DirectorySeparatorChar), rootTrim, StringComparison.Ordinal))
             {
                 // GetAttributes does not follow the final link, so dangling symlinks are caught too.
                 FileAttributes? attrs = null;
                 try { attrs = File.GetAttributes(cur); }
                 catch (FileNotFoundException) { }
                 catch (DirectoryNotFoundException) { }
+                catch (IOException) { throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Unable to resolve symlink inside fsRoot."); }
                 if (attrs.HasValue && (attrs.Value & FileAttributes.ReparsePoint) != 0)
                     throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Symlink or reparse point inside fsRoot is not permitted.");
                 var up = Path.GetDirectoryName(cur);
@@ -184,8 +185,8 @@ namespace WarlockCode.WarToolsAI.Tools
                     if (existed && !overwrite) throw new ToolExecutionException("FILE_EXISTS", $"File \"{rel}\" already exists.");
                     var dir = Path.GetDirectoryName(target);
                     if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                    File.WriteAllText(target, content, Encoding.UTF8);
-                    return new { path = rel, bytesWritten = Encoding.UTF8.GetByteCount(content), created = !existed };
+                    File.WriteAllText(target, content, new UTF8Encoding(false));
+                    return new { path = rel, bytesWritten = new UTF8Encoding(false).GetByteCount(content), created = !existed };
                 }
                 default:
                 {
