@@ -40,9 +40,11 @@ namespace WarlockCode.WarToolsAI.Tests
         {
             while (_listener.IsListening)
             {
+                HttpListenerContext ctx;
+                try { ctx = await _listener.GetContextAsync(); }
+                catch { break; }
                 try
                 {
-                    var ctx = await _listener.GetContextAsync();
                     var path = ctx.Request.Url?.AbsolutePath ?? "/";
                     if (path == "/article")
                     {
@@ -68,7 +70,7 @@ namespace WarlockCode.WarToolsAI.Tests
                     }
                     ctx.Response.Close();
                 }
-                catch { break; }
+                catch { /* client aborted (e.g. /slow timeout); keep serving */ }
             }
         }
 
