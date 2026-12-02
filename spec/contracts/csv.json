@@ -40,6 +40,14 @@
       "config": { "preset": "none", "enable": ["csv.parse"], "security": { "maxOutputChars": 20 } },
       "input": { "csvText": "a,b\nhello,world" },
       "expect": { "ok": true, "metaTruncated": true }
-    }
+    },
+    {"id": "csv.summarize.disabled", "tool": "csv.summarize", "config": {"preset": "none", "enable": []}, "input": {"csvText": "a\n1"}, "expect": {"ok": false, "errorCode": "TOOL_DISABLED"}},
+    {"id": "csv.summarize.types_and_nulls", "tool": "csv.summarize", "config": {"preset": "none", "enable": ["csv.*"]}, "input": {"csvText": "id,name,active\n1,ann,true\n2,bob,false\n3,,true", "sampleSize": 2}, "expect": {"ok": true, "dataEquals": {"rowCount": 3, "columns": [{"name": "id", "inferredType": "number", "nullCount": 0, "sampleValues": [1, 2]}, {"name": "name", "inferredType": "string", "nullCount": 1, "sampleValues": ["ann", "bob"]}, {"name": "active", "inferredType": "boolean", "nullCount": 0, "sampleValues": [true, false]}]}}},
+    {"id": "csv.summarize.empty_input", "tool": "csv.summarize", "config": {"preset": "none", "enable": ["csv.*"]}, "input": {"csvText": ""}, "expect": {"ok": true, "dataEquals": {"rowCount": 0, "columns": []}}},
+    {"id": "csv.summarize.output_truncated", "tool": "csv.summarize", "config": {"preset": "none", "enable": ["csv.summarize"], "security": {"maxOutputChars": 20}}, "input": {"csvText": "id,region\n1,latam\n2,emea"}, "expect": {"ok": true, "metaTruncated": true}},
+    {"id": "csv.filter_aggregate.disabled", "tool": "csv.filter_aggregate", "config": {"preset": "none", "enable": []}, "input": {"csvText": "a\n1"}, "expect": {"ok": false, "errorCode": "TOOL_DISABLED"}},
+    {"id": "csv.filter_aggregate.avg_gt", "tool": "csv.filter_aggregate", "config": {"preset": "none", "enable": ["csv.*"]}, "input": {"csvText": "domain,tokens\ntime,60\ntime,40\nkv,50", "filter": {"field": "tokens", "op": "gt", "value": 45}, "aggregations": [{"field": "tokens", "op": "avg"}, {"field": "*", "op": "count"}]}, "expect": {"ok": true, "dataEquals": {"matchedRows": 2, "results": [{"avg_tokens": 55, "count_*": 2}]}}},
+    {"id": "csv.filter_aggregate.empty_input", "tool": "csv.filter_aggregate", "config": {"preset": "none", "enable": ["csv.*"]}, "input": {"csvText": ""}, "expect": {"ok": true, "dataEquals": {"matchedRows": 0, "results": []}}},
+    {"id": "csv.filter_aggregate.output_truncated", "tool": "csv.filter_aggregate", "config": {"preset": "none", "enable": ["csv.filter_aggregate"], "security": {"maxOutputChars": 20}}, "input": {"csvText": "domain,tokens\ntime,60\nkv,50", "groupBy": "domain", "aggregations": [{"field": "tokens", "op": "sum"}]}, "expect": {"ok": true, "metaTruncated": true}}
   ]
 }
