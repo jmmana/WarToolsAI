@@ -155,6 +155,8 @@ def _safe_fetch_text(
 
 def _resolve_sandbox_path(fs_root: str, relative_path: str = ".", for_write: bool = False) -> Tuple[str, str, str]:
     rel_input = relative_path or "."
+    if "\x00" in rel_input:
+        raise ToolExecutionError("SANDBOX_PATH_DENIED", "Null bytes are not permitted in sandbox paths.")
     if os.path.isabs(rel_input):
         raise ToolExecutionError("SANDBOX_PATH_DENIED", "Absolute paths are not permitted inside sandbox.")
 
@@ -165,7 +167,7 @@ def _resolve_sandbox_path(fs_root: str, relative_path: str = ".", for_write: boo
     initial_rel = os.path.relpath(candidate, real_root)
 
     if initial_rel.startswith("..") or os.path.isabs(initial_rel):
-        raise ToolExecutionError("SANDBOX_PATH_DENIED", f"Requested path escapes configured fsRoot ({fs_root}).")
+        raise ToolExecutionError("SANDBOX_PATH_DENIED", "Requested path escapes configured fsRoot.")
 
     check_path = candidate
     missing: List[str] = []

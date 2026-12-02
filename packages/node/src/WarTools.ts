@@ -163,6 +163,9 @@ async function resolveSandboxPath(
   forWrite = false,
 ): Promise<{ root: string; target: string; rel: string }> {
   if (!relativePath) relativePath = '.';
+  if (relativePath.includes('\u0000')) {
+    throw new ToolExecutionError('SANDBOX_PATH_DENIED', 'Null bytes are not permitted in sandbox paths.');
+  }
   if (path.isAbsolute(relativePath)) {
     throw new ToolExecutionError('SANDBOX_PATH_DENIED', 'Absolute paths are not permitted inside sandbox.');
   }
@@ -174,7 +177,7 @@ async function resolveSandboxPath(
   const initialRel = path.relative(realRoot, candidate);
 
   if (initialRel.startsWith('..') || path.isAbsolute(initialRel)) {
-    throw new ToolExecutionError('SANDBOX_PATH_DENIED', `Requested path escapes configured fsRoot (${fsRoot}).`);
+    throw new ToolExecutionError('SANDBOX_PATH_DENIED', 'Requested path escapes configured fsRoot.');
   }
 
   // Verify realpath of target (or nearest existing ancestor for writes) to block symlink escapes
