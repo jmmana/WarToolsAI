@@ -160,6 +160,73 @@ namespace WarlockCode.WarToolsAI.Tests
             }
         }
 
+        [Fact]
+        public async Task Fs_symlinked_directory_cannot_escape_sandbox()
+        {
+            var tmp = Path.Combine(Path.GetTempPath(), "wartools-dotnet-" + Guid.NewGuid().ToString("N"));
+            var root = Path.Combine(tmp, "root");
+            var outside = Path.Combine(tmp, "outside");
+            Directory.CreateDirectory(Path.Combine(root, "inside"));
+            Directory.CreateDirectory(outside);
+            try
+            {
+                File.WriteAllText(Path.Combine(outside, "existing.txt"), "SECRET");
+                try
+                {
+                    Directory.CreateSymbolicLink(Path.Combine(root, "linkout"), outside);
+                    Directory.CreateSymbolicLink(Path.Combine(root, "linkin"), Path.Combine(root, "inside"));
+                    File.CreateSymbolicLink(Path.Combine(root, "dangling.txt"), Path.Combine(outside, "ghost.txt"));
+                    // "b2/../inside2" must resolve ".." after following b2 (-> outside/sub), i.e. to outside/inside2.
+                    Directory.CreateDirectory(Path.Combine(outside, "sub"));
+                    Directory.CreateDirectory(Path.Combine(outside, "inside2"));
+                    Directory.CreateDirectory(Path.Combine(root, "inside2"));
+                    Directory.CreateSymbolicLink(Path.Combine(root, "b2"), Path.Combine("..", "outside", "sub"));
+                    Directory.CreateSymbolicLink(Path.Combine(root, "a2"), Path.Combine("b2", "..", "inside2"));
+                }
+                catch (Exception) { return; } // symlinks unavailable (e.g. Windows without privilege)
+
+                var kit = WarTools.Create(new WarToolsOptions
+                {
+                    Preset = "none",
+                    Enable = new[] { "fs.*" },
+                    Security = new WarToolsSecurityConfig { FsRoot = root }
+                });
+                JsonElement J(string json) => JsonDocument.Parse(json).RootElement.Clone();
+
+                var w = await kit.ExecuteAsync("fs.write_file", J("{\"relativePath\":\"linkout/new.txt\",\"content\":\"x\"}"));
+                Assert.False(w.Ok);
+                Assert.Equal("SANDBOX_PATH_DENIED", w.Error?.Code);
+                Assert.False(File.Exists(Path.Combine(outside, "new.txt")));
+
+                var r = await kit.ExecuteAsync("fs.read_file", J("{\"relativePath\":\"linkout/existing.txt\"}"));
+                Assert.False(r.Ok);
+                Assert.Equal("SANDBOX_PATH_DENIED", r.Error?.Code);
+
+                var wd = await kit.ExecuteAsync("fs.write_file", J("{\"relativePath\":\"dangling.txt\",\"content\":\"x\"}"));
+                Assert.False(wd.Ok);
+                Assert.Equal("SANDBOX_PATH_DENIED", wd.Error?.Code);
+                Assert.False(File.Exists(Path.Combine(outside, "ghost.txt")));
+
+                var wc = await kit.ExecuteAsync("fs.write_file", J("{\"relativePath\":\"a2/new.txt\",\"content\":\"x\"}"));
+                Assert.False(wc.Ok);
+                Assert.Equal("SANDBOX_PATH_DENIED", wc.Error?.Code);
+                Assert.False(File.Exists(Path.Combine(outside, "inside2", "new.txt")));
+
+#if NET8_0_OR_GREATER
+                var w2 = await kit.ExecuteAsync("fs.write_file", J("{\"relativePath\":\"linkin/ok.txt\",\"content\":\"hi\"}"));
+                Assert.True(w2.Ok, w2.Error?.Message);
+                var r2 = await kit.ExecuteAsync("fs.read_file", J("{\"relativePath\":\"linkin/ok.txt\"}"));
+                Assert.True(r2.Ok, r2.Error?.Message);
+#endif
+                var w3 = await kit.ExecuteAsync("fs.write_file", J("{\"relativePath\":\"sub/new.txt\",\"content\":\"hi\"}"));
+                Assert.True(w3.Ok, w3.Error?.Message);
+            }
+            finally
+            {
+                try { Directory.Delete(tmp, true); } catch { }
+            }
+        }
+
         private static string FindRepoRoot()
         {
             var dir = new DirectoryInfo(AppContext.BaseDirectory);
