@@ -277,12 +277,11 @@ namespace WarlockCode.WarToolsAI.Tools
                 }
                 case "json.diff":
                 {
-                    var before = input.TryGetValue("before", out var bEl) && bEl.ValueKind == JsonValueKind.Object
-                        ? bEl.EnumerateObject().ToDictionary(p => p.Name, p => p.Value)
-                        : new Dictionary<string, JsonElement>();
-                    var after = input.TryGetValue("after", out var aEl) && aEl.ValueKind == JsonValueKind.Object
-                        ? aEl.EnumerateObject().ToDictionary(p => p.Name, p => p.Value)
-                        : new Dictionary<string, JsonElement>();
+                    if (!input.TryGetValue("before", out var bEl) || bEl.ValueKind != JsonValueKind.Object
+                        || !input.TryGetValue("after", out var aEl) || aEl.ValueKind != JsonValueKind.Object)
+                        throw new ToolExecutionException("INVALID_INPUT", "before and after must be JSON objects.");
+                    var before = bEl.EnumerateObject().ToDictionary(p => p.Name, p => p.Value);
+                    var after = aEl.EnumerateObject().ToDictionary(p => p.Name, p => p.Value);
                     var added = new Dictionary<string, object?>();
                     var removed = new Dictionary<string, object?>();
                     var modified = new Dictionary<string, object?>();

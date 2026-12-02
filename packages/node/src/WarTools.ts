@@ -1010,8 +1010,12 @@ export class WarTools {
         return { valid: errors.length === 0, errors };
       }
       case 'json.diff': {
-        const before = (input.before && typeof input.before === 'object' ? input.before : {}) as Record<string, unknown>;
-        const after = (input.after && typeof input.after === 'object' ? input.after : {}) as Record<string, unknown>;
+        const isObj = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
+        if (!isObj(input.before) || !isObj(input.after)) {
+          throw new ToolExecutionError('INVALID_INPUT', 'before and after must be JSON objects.');
+        }
+        const before = input.before as Record<string, unknown>;
+        const after = input.after as Record<string, unknown>;
         const added: Record<string, unknown> = {};
         const removed: Record<string, unknown> = {};
         const modified: Record<string, { before: unknown; after: unknown }> = {};
@@ -1109,13 +1113,17 @@ export class WarTools {
         return { matches, count: matches.length };
       }
       case 'text.count_tokens_approx': {
-        const text = String(input.text ?? '');
+        if (typeof input.text !== 'string') throw new ToolExecutionError('INVALID_INPUT', 'text must be a string.');
+        const text = input.text;
         const chars = text.length;
         const words = text.trim() ? text.trim().split(/\s+/).length : 0;
         const lines = text ? text.split(/\r?\n/).length : 0;
         return { approxTokens: Math.max(words > 0 ? 1 : 0, Math.ceil(chars / 4)), words, lines, chars };
       }
       case 'text.diff': {
+        if (typeof input.original !== 'string' || typeof input.updated !== 'string') {
+          throw new ToolExecutionError('INVALID_INPUT', 'original and updated must be strings.');
+        }
         const a = String(input.original ?? '').split('\n');
         const b = String(input.updated ?? '').split('\n');
         const lines: string[] = ['--- original', '+++ updated'];
@@ -1139,7 +1147,8 @@ export class WarTools {
         return { unifiedDiff: lines.join('\n'), additions, deletions };
       }
       case 'text.redact_pii': {
-        let text = String(input.text ?? '');
+        if (typeof input.text !== 'string') throw new ToolExecutionError('INVALID_INPUT', 'text must be a string.');
+        let text = input.text;
         const allowedTypes = new Set<string>(
           Array.isArray(input.types) && input.types.length > 0 ? input.types : ['email', 'phone', 'card', 'ip', 'secret'],
         );

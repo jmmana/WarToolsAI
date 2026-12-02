@@ -828,8 +828,10 @@ def dispatch_tool(
         return {"valid": len(errs) == 0, "errors": errs}
 
     if tool_name == "json.diff":
-        before = inp.get("before") if isinstance(inp.get("before"), dict) else {}
-        after = inp.get("after") if isinstance(inp.get("after"), dict) else {}
+        if not isinstance(inp.get("before"), dict) or not isinstance(inp.get("after"), dict):
+            raise ToolExecutionError("INVALID_INPUT", "before and after must be JSON objects.")
+        before = inp["before"]
+        after = inp["after"]
         added: Dict[str, Any] = {}
         removed: Dict[str, Any] = {}
         modified: Dict[str, Any] = {}
@@ -924,15 +926,19 @@ def dispatch_tool(
         return {"matches": matches, "count": len(matches)}
 
     if tool_name == "text.count_tokens_approx":
-        text = str(inp.get("text") or "")
+        if not isinstance(inp.get("text"), str):
+            raise ToolExecutionError("INVALID_INPUT", "text must be a string.")
+        text = inp["text"]
         chars = len(text)
         words = len(text.strip().split()) if text.strip() else 0
         lines = len(text.splitlines()) if text else 0
         return {"approxTokens": max(1 if words > 0 else 0, math.ceil(chars / 4)), "words": words, "lines": lines, "chars": chars}
 
     if tool_name == "text.diff":
-        a = str(inp.get("original") or "").split("\n")
-        b = str(inp.get("updated") or "").split("\n")
+        if not isinstance(inp.get("original"), str) or not isinstance(inp.get("updated"), str):
+            raise ToolExecutionError("INVALID_INPUT", "original and updated must be strings.")
+        a = inp["original"].split("\n")
+        b = inp["updated"].split("\n")
         lines = ["--- original", "+++ updated"]
         additions = 0
         deletions = 0
@@ -952,7 +958,9 @@ def dispatch_tool(
         return {"unifiedDiff": "\n".join(lines), "additions": additions, "deletions": deletions}
 
     if tool_name == "text.redact_pii":
-        text = str(inp.get("text") or "")
+        if not isinstance(inp.get("text"), str):
+            raise ToolExecutionError("INVALID_INPUT", "text must be a string.")
+        text = inp["text"]
         types = inp.get("types")
         allowed = set(types) if isinstance(types, list) and types else {"email", "phone", "card", "ip", "secret"}
         detected: List[str] = []

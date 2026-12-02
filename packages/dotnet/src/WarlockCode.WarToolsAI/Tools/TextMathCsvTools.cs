@@ -93,6 +93,7 @@ namespace WarlockCode.WarToolsAI.Tools
                 }
                 case "text.count_tokens_approx":
                 {
+                    if (!input.TryGetValue("text", out var textEl) || textEl.ValueKind != JsonValueKind.String) throw new ToolExecutionException("INVALID_INPUT", "text must be a string.");
                     var text = ToolDispatcher.GetString(input, "text");
                     var chars = text.Length;
                     var words = string.IsNullOrWhiteSpace(text) ? 0 : Regex.Split(text.Trim(), @"\s+").Length;
@@ -101,6 +102,8 @@ namespace WarlockCode.WarToolsAI.Tools
                 }
                 case "text.diff":
                 {
+                    if (!input.TryGetValue("original", out var originalEl) || originalEl.ValueKind != JsonValueKind.String) throw new ToolExecutionException("INVALID_INPUT", "original must be a string.");
+                    if (!input.TryGetValue("updated", out var updatedEl) || updatedEl.ValueKind != JsonValueKind.String) throw new ToolExecutionException("INVALID_INPUT", "updated must be a string.");
                     var a = ToolDispatcher.GetString(input, "original").Split('\n');
                     var b = ToolDispatcher.GetString(input, "updated").Split('\n');
                     var lines = new List<string> { "--- original", "+++ updated" };
@@ -120,6 +123,7 @@ namespace WarlockCode.WarToolsAI.Tools
                 }
                 case "text.redact_pii":
                 {
+                    if (!input.TryGetValue("text", out var textEl) || textEl.ValueKind != JsonValueKind.String) throw new ToolExecutionException("INVALID_INPUT", "text must be a string.");
                     var text = ToolDispatcher.GetString(input, "text");
                     var allowed = new HashSet<string>(new[] { "email", "phone", "card", "ip", "secret" });
                     if (input.TryGetValue("types", out var tEl) && tEl.ValueKind == JsonValueKind.Array && tEl.GetArrayLength() > 0)
