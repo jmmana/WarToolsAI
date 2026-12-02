@@ -1462,7 +1462,7 @@ export class WarTools {
         return { algorithm: algo, hex: digestBuf.toString('hex'), base64: digestBuf.toString('base64') };
       }
       case 'crypto.uuid': {
-        const version = String(input.version ?? 'v4');
+        const version = input.version ?? 'v4';
         if (version !== 'v4' && version !== 'v7' && version !== 'ulid') {
           throw new ToolExecutionError('INVALID_INPUT', 'version must be v4, v7, or ulid.');
         }

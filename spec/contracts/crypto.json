@@ -37,8 +37,10 @@
       "expect": { "ok": true, "metaTruncated": true }
     },
     {"id": "crypto.uuid.default_v4", "tool": "crypto.uuid", "config": {"preset": "none", "enable": ["crypto.uuid"]}, "input": {}, "expect": {"ok": true, "dataKeys": ["ids"]}},
-    {"id": "crypto.uuid.count_clamped_output_truncated", "tool": "crypto.uuid", "config": {"preset": "none", "enable": ["crypto.uuid"], "security": {"maxOutputChars": 50}}, "input": {"version": "v4", "count": 3}, "expect": {"ok": true, "metaTruncated": true, "dataKeys": ["ids"]}},
+    {"id": "crypto.uuid.output_truncated", "tool": "crypto.uuid", "config": {"preset": "none", "enable": ["crypto.uuid"], "security": {"maxOutputChars": 50}}, "input": {"version": "v4", "count": 3}, "expect": {"ok": true, "metaTruncated": true, "dataKeys": ["ids"]}},
     {"id": "crypto.uuid.invalid_version", "tool": "crypto.uuid", "config": {"preset": "none", "enable": ["crypto.uuid"]}, "input": {"version": "v9"}, "expect": {"ok": false, "errorCode": "INVALID_INPUT"}},
+    {"id": "crypto.uuid.invalid_empty_version", "tool": "crypto.uuid", "config": {"preset": "none", "enable": ["crypto.uuid"]}, "input": {"version": ""}, "expect": {"ok": false, "errorCode": "INVALID_INPUT"}},
+    {"id": "crypto.uuid.invalid_non_string_version", "tool": "crypto.uuid", "config": {"preset": "none", "enable": ["crypto.uuid"]}, "input": {"version": 4}, "expect": {"ok": false, "errorCode": "INVALID_INPUT"}},
     {"id": "crypto.uuid.disabled", "tool": "crypto.uuid", "config": {"preset": "none", "enable": []}, "input": {}, "expect": {"ok": false, "errorCode": "TOOL_DISABLED"}}
   ]
 }

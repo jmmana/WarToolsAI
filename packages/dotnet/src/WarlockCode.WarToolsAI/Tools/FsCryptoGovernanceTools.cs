@@ -245,7 +245,9 @@ namespace WarlockCode.WarToolsAI.Tools
                 }
                 case "crypto.uuid":
                 {
-                    var version = ToolDispatcher.GetString(input, "version", "v4");
+                    var version = input.TryGetValue("version", out var verEl) && verEl.ValueKind != JsonValueKind.Null
+                        ? (verEl.ValueKind == JsonValueKind.String ? verEl.GetString() : null)
+                        : "v4";
                     if (version != "v4" && version != "v7" && version != "ulid")
                         throw new ToolExecutionException("INVALID_INPUT", "version must be v4, v7, or ulid.");
                     var count = Math.Max(1, Math.Min((int)(ToolDispatcher.GetDouble(input, "count") ?? 1), 50));
