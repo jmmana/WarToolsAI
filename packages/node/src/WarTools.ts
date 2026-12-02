@@ -1280,6 +1280,7 @@ export class WarTools {
         return { headers, rows: sliced, totalRows: rows.length, returnedRows: sliced.length };
       }
       case 'csv.summarize': {
+        if (typeof input.csvText !== 'string') throw new ToolExecutionError('INVALID_INPUT', 'csvText is required and must be a string.');
         const sampleSize = Math.max(1, Math.min(Number(input.sampleSize ?? 5), 20));
         const { headers, rows } = parseCsvLines(String(input.csvText ?? ''));
         const columns = headers.map((name) => {
@@ -1303,6 +1304,7 @@ export class WarTools {
         return { rowCount: rows.length, columns };
       }
       case 'csv.filter_aggregate': {
+        if (typeof input.csvText !== 'string') throw new ToolExecutionError('INVALID_INPUT', 'csvText is required and must be a string.');
         const { rows } = parseCsvLines(String(input.csvText ?? ''));
         const filter = input.filter as { field?: string; op?: string; value?: unknown } | undefined;
         const filtered = filter?.field

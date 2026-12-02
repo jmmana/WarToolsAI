@@ -1088,6 +1088,8 @@ def dispatch_tool(
         return {"headers": headers, "rows": sliced, "totalRows": len(rows), "returnedRows": len(sliced)}
 
     if tool_name == "csv.summarize":
+        if not isinstance(inp.get("csvText"), str):
+            raise ToolExecutionError("INVALID_INPUT", "csvText is required and must be a string.")
         sample_size = max(1, min(int(inp.get("sampleSize") or 5), 20))
         headers, rows = _parse_csv_lines(str(inp.get("csvText") or ""))
         cols = []
@@ -1112,6 +1114,8 @@ def dispatch_tool(
         return {"rowCount": len(rows), "columns": cols}
 
     if tool_name == "csv.filter_aggregate":
+        if not isinstance(inp.get("csvText"), str):
+            raise ToolExecutionError("INVALID_INPUT", "csvText is required and must be a string.")
         _, rows = _parse_csv_lines(str(inp.get("csvText") or ""))
         flt = inp.get("filter") if isinstance(inp.get("filter"), dict) else None
         if flt and flt.get("field"):

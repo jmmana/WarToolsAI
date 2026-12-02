@@ -405,6 +405,9 @@ namespace WarlockCode.WarToolsAI.Tools
         public static object Execute(string toolName, Dictionary<string, JsonElement> input)
         {
             var csvText = ToolDispatcher.GetString(input, "csvText");
+            if ((toolName == "csv.summarize" || toolName == "csv.filter_aggregate") &&
+                (!input.TryGetValue("csvText", out var csvEl) || csvEl.ValueKind != JsonValueKind.String))
+                throw new ToolExecutionException("INVALID_INPUT", "csvText is required and must be a string.");
             switch (toolName)
             {
                 case "csv.parse":
