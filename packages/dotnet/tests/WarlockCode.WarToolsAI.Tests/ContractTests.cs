@@ -98,9 +98,26 @@ namespace WarlockCode.WarToolsAI.Tests
 
                         if (c.TryGetProperty("createSymlinkEscape", out var sym))
                         {
-                            var outside = Path.Combine(tmp, "outside.txt");
-                            File.WriteAllText(outside, "SECRET");
-                            File.CreateSymbolicLink(Path.Combine(fsRoot, sym.GetProperty("linkName").GetString()!), outside);
+                            // kind: "file" (default) -> outside file, "dir" -> outside dir holding a secret file, "dangling" -> missing outside file
+                            var kind = sym.TryGetProperty("kind", out var kEl) ? kEl.GetString() : "file";
+                            var linkPath = Path.Combine(fsRoot, sym.GetProperty("linkName").GetString()!);
+                            if (kind == "dir")
+                            {
+                                var outsideDir = Path.Combine(tmp, "outside_dir");
+                                Directory.CreateDirectory(outsideDir);
+                                File.WriteAllText(Path.Combine(outsideDir, "SECRET_OUTSIDE_SANDBOX.txt"), "SECRET_OUTSIDE_SANDBOX");
+                                Directory.CreateSymbolicLink(linkPath, outsideDir);
+                            }
+                            else if (kind == "dangling")
+                            {
+                                File.CreateSymbolicLink(linkPath, Path.Combine(tmp, "outside_missing.txt"));
+                            }
+                            else
+                            {
+                                var outside = Path.Combine(tmp, "outside_secret.txt");
+                                File.WriteAllText(outside, "SECRET_OUTSIDE_SANDBOX");
+                                File.CreateSymbolicLink(linkPath, outside);
+                            }
                         }
 
                         var cfg = c.GetProperty("config");
@@ -146,11 +163,16 @@ namespace WarlockCode.WarToolsAI.Tests
 
                         var res = await kit.ExecuteAsync(tool, Substitute(c.GetProperty("input")));
                         var expect = c.GetProperty("expect");
-                        Assert.Equal(expect.GetProperty("ok").GetBoolean(), res.Ok);
+                        Assert.True(expect.GetProperty("ok").GetBoolean() == res.Ok, $"{id}: expected ok={expect.GetProperty("ok").GetBoolean()}, got ok={res.Ok} ({res.Error?.Code}: {res.Error?.Message})");
                         if (!res.Ok && expect.TryGetProperty("errorCode", out var ec))
                             Assert.Equal(ec.GetString(), res.Error?.Code);
                         if (expect.TryGetProperty("metaTruncated", out var mt))
                             Assert.Equal(mt.GetBoolean(), res.Meta.Truncated);
+                        // Substring checks over the whole JSON-serialized data (e.g. nested entries/matches).
+                        if (expect.TryGetProperty("dataContainsText", out var dct))
+                            Assert.True(JsonSerializer.Serialize(res.Data).Contains(dct.GetString()!), $"{id}: data did not contain \"{dct.GetString()}\"");
+                        if (expect.TryGetProperty("dataNotContainsText", out var dnct))
+                            Assert.False(JsonSerializer.Serialize(res.Data).Contains(dnct.GetString()!), $"{id}: data leaked \"{dnct.GetString()}\"");
                     }
                     finally
                     {
