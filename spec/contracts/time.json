@@ -63,6 +63,12 @@
       "config": { "preset": "none", "enable": ["time.now"], "security": { "maxOutputChars": 20 } },
       "input": { "timezone": "UTC" },
       "expect": { "ok": true, "metaTruncated": true }
-    }
+    },
+    {"id": "time.convert_tz.offset_change", "tool": "time.convert_tz", "config": {"preset": "none", "enable": ["time.convert_tz"]}, "input": {"dateTime": "2026-12-01T12:00:00Z", "fromTimezone": "UTC", "toTimezone": "America/Bogota"}, "expect": {"ok": true, "dataEquals": {"offsetChange": "Z -> -05:00"}}},
+    {"id": "time.convert_tz.naive_from_zone", "tool": "time.convert_tz", "config": {"preset": "none", "enable": ["time.convert_tz"]}, "input": {"dateTime": "2026-12-01T12:00:00", "fromTimezone": "America/Bogota", "toTimezone": "UTC"}, "expect": {"ok": true, "dataContains": {"convertedIso": "2026-12-01T17:00:00"}}},
+    {"id": "time.convert_tz.invalid_empty_datetime", "tool": "time.convert_tz", "config": {"preset": "none", "enable": ["time.convert_tz"]}, "input": {"dateTime": "", "fromTimezone": "UTC", "toTimezone": "UTC"}, "expect": {"ok": false, "errorCode": "INVALID_INPUT"}},
+    {"id": "time.convert_tz.invalid_timezone", "tool": "time.convert_tz", "config": {"preset": "none", "enable": ["time.convert_tz"]}, "input": {"dateTime": "2026-12-01T12:00:00Z", "fromTimezone": "UTC", "toTimezone": "Mars/Olympus"}, "expect": {"ok": false, "errorCode": "INVALID_TIMEZONE"}},
+    {"id": "time.convert_tz.output_truncated", "tool": "time.convert_tz", "config": {"preset": "none", "enable": ["time.convert_tz"], "security": {"maxOutputChars": 20}}, "input": {"dateTime": "2026-12-01T12:00:00Z", "fromTimezone": "UTC", "toTimezone": "Asia/Tokyo"}, "expect": {"ok": true, "metaTruncated": true}},
+    {"id": "time.convert_tz.disabled", "tool": "time.convert_tz", "config": {"preset": "none", "enable": []}, "input": {"dateTime": "2026-12-01T12:00:00Z", "fromTimezone": "UTC", "toTimezone": "UTC"}, "expect": {"ok": false, "errorCode": "TOOL_DISABLED"}}
   ]
 }
