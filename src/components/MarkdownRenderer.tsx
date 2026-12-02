@@ -54,6 +54,7 @@ function renderInline(text: string, onNavigateDoc?: (docId: string) => void): Re
           'SECURITY.md': 'security-policy',
           '../SECURITY.md': 'security-policy',
           LICENSE: 'license',
+          'IMPLEMENTATION_HANDOFF.md': 'handoff',
         };
         const cleanHref = href.split('#')[0];
         if (onNavigateDoc && cleanHref in docMap) {
@@ -158,8 +159,12 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, onN
   while (i < lines.length) {
     const line = lines[i];
 
-    // Skip raw HTML badge blocks or centering wrappers in README
-    if (line.trim() === '<div align="center">' || line.trim() === '</div>') {
+    // Skip raw HTML badge blocks, breaks, or centering wrappers in README
+    if (
+      line.trim() === '<div align="center">' ||
+      line.trim() === '</div>' ||
+      /^<br\s*\/?>$/i.test(line.trim())
+    ) {
       i++;
       continue;
     }
@@ -354,6 +359,8 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, onN
       !lines[i].trim().startsWith('```') &&
       !lines[i].trim().startsWith('|') &&
       !lines[i].trim().startsWith('>') &&
+      !lines[i].trim().startsWith('<div') &&
+      !lines[i].trim().startsWith('</div') &&
       !/^---+$/.test(lines[i].trim()) &&
       !/^\s*[-*]\s+/.test(lines[i]) &&
       !/^\s*\d+\.\s+/.test(lines[i])
