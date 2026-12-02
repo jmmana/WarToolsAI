@@ -51,12 +51,13 @@ flowchart LR
 
 | Deliverable | Status | Scope & Notes |
 | --- | --- | --- |
-| **Technical Specification & Contracts** | Complete | Full 50-issue design, presets, and security model ([WarToolsAI.md](WarToolsAI.md)) |
-| **Node.js / TypeScript Runtime & Workbench** | **Implemented (50 / 50)** | Express API, Default-Off registry, session KV/scratchpad/trace engine, sandboxed FS, and React workbench UI |
-| **npm Standalone Package (`@warlockcode/wartools-ai`)** | Planned | Packaging the core engine as a standalone ESM/CJS library |
-| **MCP Server (`stdio` / HTTP SSE)** | Planned | Exposing the active registry over Model Context Protocol transports |
-| **Python SDK (`warlockcode-wartools-ai`)** | Planned | PyPI distribution (`Python >= 3.10`, Pydantic v2) |
-| **.NET SDK (`WarlockCode.WarToolsAI`)** | Planned | NuGet distribution (`net8.0`, `net9.0`, `netstandard2.0`) |
+| **Technical Specification & Contracts** | Design Ready | Full 50-issue design, presets, and security model ([WarToolsAI.md](WarToolsAI.md)); `spec/registry-manifest.json` & `spec/contracts/` pending |
+| **Interactive Workbench (Node.js / TS)** | **Running Prototype (50 / 50)** | Express API + React playground in `server/wartoolsEngine.ts` (in-memory session + `./workspace` FS) |
+| **npm Standalone Package (`@warlockcode/wartools-ai`)** | Pending (`packages/node`) | Decoupled ESM/CJS + `.d.ts`, pluggable `KvStore`, trace sink, and automated contract tests |
+| **MCP Server (`stdio` / HTTP SSE)** | Pending | `npx @warlockcode/wartools-ai --enable ...` exposing only enabled tools |
+| **Python SDK (`warlockcode-wartools-ai`)** | Pending (`packages/python`) | PyPI distribution (`Python >= 3.10`, `py.typed`, Pydantic v2) passing shared contracts |
+| **.NET SDK (`WarlockCode.WarToolsAI`)** | Pending (`packages/dotnet`) | NuGet distribution (`net8.0`, `net9.0`, `netstandard2.0`) passing shared contracts |
+| **CI Parity & Contract Suite** | Pending | `.github/workflows/ci-*.yml` and `scripts/sync-manifest.py` |
 
 ---
 

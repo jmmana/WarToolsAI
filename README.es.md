@@ -51,12 +51,13 @@ flowchart LR
 
 | Entregable | Estado | Alcance y Notas |
 | --- | --- | --- |
-| **Especificación Técnica y Contratos** | Completo | Diseño de los 50 issues, presets y modelo de seguridad ([WarToolsAI.md](WarToolsAI.md)) |
-| **Runtime y Workbench Node.js / TypeScript** | **Implementado (50 / 50)** | API Express, registro Default-Off, motor de sesión KV/scratchpad/trazas, FS aislado e interfaz React |
-| **Paquete npm independiente (`@warlockcode/wartools-ai`)** | Planificado | Empaquetado como librería ESM/CJS reutilizable |
-| **Servidor MCP (`stdio` / HTTP SSE)** | Planificado | Exposición del registro activo mediante Model Context Protocol |
-| **SDK Python (`warlockcode-wartools-ai`)** | Planificado | Distribución en PyPI (`Python >= 3.10`, Pydantic v2) |
-| **SDK .NET (`WarlockCode.WarToolsAI`)** | Planificado | Distribución en NuGet (`net8.0`, `net9.0`, `netstandard2.0`) |
+| **Especificación Técnica y Contratos** | Diseño Listo | Diseño de los 50 issues, presets y modelo de seguridad ([WarToolsAI.md](WarToolsAI.md)); faltan `spec/registry-manifest.json` y `spec/contracts/` |
+| **Workbench Interactivo (Node.js / TS)** | **Prototipo Funcional (50 / 50)** | API Express + playground React en `server/wartoolsEngine.ts` (sesión en memoria + FS `./workspace`) |
+| **Paquete npm independiente (`@warlockcode/wartools-ai`)** | Pendiente (`packages/node`) | Librería ESM/CJS + `.d.ts` desacoplada, `KvStore` enchufable, sink de trazas y tests de contrato |
+| **Servidor MCP (`stdio` / HTTP SSE)** | Pendiente | `npx @warlockcode/wartools-ai --enable ...` exponiendo solo tools activas |
+| **SDK Python (`warlockcode-wartools-ai`)** | Pendiente (`packages/python`) | Distribución en PyPI (`Python >= 3.10`, `py.typed`, Pydantic v2) pasando contratos |
+| **SDK .NET (`WarlockCode.WarToolsAI`)** | Pendiente (`packages/dotnet`) | Distribución en NuGet (`net8.0`, `net9.0`, `netstandard2.0`) pasando contratos |
+| **Suite de Contratos y CI** | Pendiente | `.github/workflows/ci-*.yml` y `scripts/sync-manifest.py` |
 
 ---
 

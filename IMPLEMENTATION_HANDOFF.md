@@ -99,31 +99,39 @@ Todas las herramientas pasan primero por `executeWarTool(toolName, input, config
 
 ---
 
-## 4. Qué NO Está Implementado Todavía (Trabajo Pendiente)
+## 4. Qué NO Está Implementado Todavía (Brecha frente a `wartools-dod-v1` en GitHub)
 
-Para evitar confusiones al publicar o cerrar issues en GitHub, ten en cuenta que **no** se implementaron aún:
+Los 50 issues de GitHub (`#1`–`#50`) fueron actualizados con el bloque **`<!-- wartools-dod-v1 -->`**, el cual exige explícitamente **no cerrar** ningún issue solo porque su handler funcione en `server/wartoolsEngine.ts`. Para cerrar cada issue (`Closes #N`) falta cumplir **todos** estos puntos:
 
-1. **Paquete npm publicable separado (`packages/node`):** Actualmente el motor vive en `server/wartoolsEngine.ts` + `src/shared/` dentro de la app web, no empaquetado como librería independiente `@warlockcode/wartools-ai` con builds ESM/CJS y `.d.ts`.
-2. **SDK de Python (`warlockcode-wartools-ai`) ni SDK de .NET (`WarlockCode.WarToolsAI`):** Los snippets mostrados en `Configuration` son generadores de ejemplo basados en el diseño de `WarToolsAI.md`.
-3. **Servidor MCP real (`stdio` / `HTTP SSE`):** El protocolo MCP no está conectado aún como transporte ejecutable.
-4. **Contratos JSON compartidos (`spec/registry-manifest.json` y `spec/contracts/*.json`) y CI/CD (`.github/workflows/*`).**
-5. **Almacenamiento KV persistente en disco/BD:** Actualmente el estado de sesión (`kv`, `scratchpad`, `checkpoints`, `traces`) reside en memoria del proceso Node.js.
+1. **Manifiesto canónico único (`spec/registry-manifest.json`):** Hoy las definiciones están definidas manualmente en `src/shared/catalog.ts`; debe migrarse a `spec/registry-manifest.json` como fuente única de verdad (sin duplicación).
+2. **Contratos compartidos (`spec/contracts/*.json`):** Casos de prueba JSON por dominio cubriendo al menos caso feliz, entrada inválida (`error.code`), límite (`maxOutputChars`/truncado) y herramienta deshabilitada (`TOOL_DISABLED`), más casos específicos:
+   - `web.*` (`#13`–`#16`): pruebas contra servidor HTTP local (sin depender de internet) validando allowlist/blocklist, bloqueo de IPs privadas/loopback, redirecciones y timeouts.
+   - `fs.*` (`#31`–`#34`): pruebas de escape (`../`, symlinks, rutas absolutas) devolviendo `SANDBOX_PATH_DENIED` en los 3 lenguajes.
+   - `security.*` (`#43`, `#44`): mismas reglas y veredictos deterministas en los 3 lenguajes (positivos y falsos positivos).
+3. **Paquete Node real (`packages/node` — `@warlockcode/wartools-ai`):** Librería ESM + CJS + `.d.ts` **desacoplada de Express/React**, importable como `new WarTools(...)`, incluyendo:
+   - Interfaz `KvStore` enchufable (memoria por defecto + backend persistente SQLite/archivo) con expiración `ttlSeconds` respetada tras reinicio (`kv.*` `#5`–`#8`, `#35`).
+   - Persistencia y aislamiento por `sessionId` en `scratchpad.*` (`#9`–`#12`) y supervivencia de `state.checkpoint` (`#46`) tras reinicio.
+   - Sink configurable y exportación de trazas en `trace.log_event` (`#50`).
+4. **Servidor MCP real (`stdio` y `HTTP SSE`):** `npx @warlockcode/wartools-ai --enable <tool>` debe exponer **únicamente** las herramientas habilitadas por Default-Off con su `inputSchema`.
+5. **Paquete Python (`packages/python` — `warlockcode-wartools-ai`):** Python `>= 3.10`, `py.typed`, Pydantic v2, pasando los mismos contratos y sobres idénticos.
+6. **Paquete .NET (`packages/dotnet` — `WarlockCode.WarToolsAI`):** `net8.0`/`net9.0`/`netstandard2.0`, pasando los mismos contratos y sobres idénticos *(nota: el contenedor de AI Studio no incluye .NET SDK instalado)*.
+7. **Tests automatizados y CI:** `ci-node.yml`, `ci-python.yml`, `ci-dotnet.yml` ejecutando la suite de contratos en CI + `scripts/sync-manifest.py` verificando paridad entre los 3 lenguajes.
 
 ---
 
-## 5. Verificación Ejecutada
+## 5. Verificación Ejecutada (Workbench Local)
 
-Antes de entregar esta versión se verificó:
+En la versión actual del workbench se verificó:
 
 - `npm run lint` (`eslint . && tsc --noEmit`) → **0 errores**.
 - `npm run build` (`vite build`) → **compilación exitosa**.
-- Prueba directa vía `tsx` invocando las 50 herramientas de `WARTOOLS_CATALOG` contra `executeWarTool` → **50 / 50 verificadas**, además de pruebas HTTP sobre `/api/catalog`, `/api/tools/execute` (`TOOL_DISABLED` en `preset: "none"` y `SANDBOX_PATH_DENIED` con `../package.json`) y `/api/docs/:docId`.
+- Prueba directa vía `tsx` invocando las 50 herramientas de `WARTOOLS_CATALOG` contra `executeWarTool` → **50 / 50 handlers del workbench responden** (nota: esto no sustituye los tests de contrato multi-lenguaje en CI exigidos por `wartools-dod-v1`).
 
 ---
 
 ## 6. Instrucciones para la Siguiente IA / Publicación en GitHub
 
-Si vas a pedirle a otra IA que prepare el commit, el Pull Request y la actualización de Issues en `jmmana/WarToolsAI`, indícale lo siguiente:
+Si vas a pedirle a otra IA que prepare el commit, el Pull Request y continúe los issues en `jmmana/WarToolsAI`:
 
 1. **Archivos que debe leer primero:**
    - `IMPLEMENTATION_HANDOFF.md` (este archivo)
@@ -137,6 +145,7 @@ Si vas a pedirle a otra IA que prepare el commit, el Pull Request y la actualiza
    npm run dev
    ```
 3. **Qué NO subir a Git:** Asegurar `.gitignore` con `node_modules/`, `dist/`, `.env` y archivos temporales de `workspace/` si no se desean versionar.
-4. **Criterio recomendado para Issues #1–#50 y PR:**
-   - Si los issues representan la **implementación completa en los 3 lenguajes + MCP**, **no** cierres los issues todavía con este PR; en su lugar, abre un PR (por ejemplo `feat: implement Node/TS 50-tool workbench and runtime`) referenciando los issues (`Refs #1` ... `Refs #50`) y deja un comentario indicando que la implementación de referencia en **TypeScript/Node.js** quedó lista, manteniendo abiertos los sub-objetivos de Python, .NET y MCP.
-   - Si decides usar los issues #1–#50 para el primer hito en TypeScript/Node.js, entonces puedes referenciarlos como `Closes #1` ... `Closes #50` en el PR y abrir nuevos issues separados para Python, .NET y MCP.
+4. **Política obligatoria para Issues #1–#50 y PR (según `wartools-dod-v1`):**
+   - **NO usar `Closes #1` .. `Closes #50`** con el estado actual. El PR del workbench debe enlazar los issues únicamente con **`Refs #1` ... `Refs #50`**.
+   - Solo se puede usar `Closes #N` cuando **todas** las casillas del Definition of Done del issue `#N` (`spec/registry-manifest.json`, `spec/contracts/<dominio>.json`, `packages/node`, `packages/python`, `packages/dotnet`, MCP `stdio`/`HTTP SSE`, tests automatizados y CI en verde) estén cumplidas y verificadas.
+
