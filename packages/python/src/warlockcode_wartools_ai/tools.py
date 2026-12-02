@@ -643,6 +643,12 @@ def dispatch_tool(
         return {"deleted": store.delete(session_id, namespace, key), "key": key}
 
     if tool_name == "kv.list":
+        if (
+            (inp.get("limit") is not None and (isinstance(inp["limit"], bool) or not isinstance(inp["limit"], (int, float))))
+            or (inp.get("namespace") is not None and not isinstance(inp["namespace"], str))
+            or (inp.get("prefix") is not None and not isinstance(inp["prefix"], str))
+        ):
+            raise ToolExecutionError("INVALID_INPUT", "namespace and prefix must be strings and limit a number.")
         namespace = str(inp.get("namespace") or "default")
         prefix = str(inp.get("prefix") or "")
         limit = max(1, min(int(inp.get("limit") or 100), 500))
@@ -656,7 +662,7 @@ def dispatch_tool(
         delta = inp.get("delta") if isinstance(inp.get("delta"), (int, float)) else 1
         namespace = str(inp.get("namespace") or "default")
         existing = store.get(session_id, namespace, key)
-        current_num = existing["value"] if existing and isinstance(existing.get("value"), (int, float)) else 0
+        current_num = existing["value"] if existing and isinstance(existing.get("value"), (int, float)) and not isinstance(existing.get("value"), bool) else 0
         next_num = _clean_number(current_num + delta)
         store.set(
             session_id,

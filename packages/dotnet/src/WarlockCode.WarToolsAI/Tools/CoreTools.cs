@@ -325,6 +325,10 @@ namespace WarlockCode.WarToolsAI.Tools
                 }
                 case "kv.list":
                 {
+                    bool BadType(string name, JsonValueKind kind) =>
+                        input.TryGetValue(name, out var el) && el.ValueKind != JsonValueKind.Null && el.ValueKind != kind;
+                    if (BadType("limit", JsonValueKind.Number) || BadType("namespace", JsonValueKind.String) || BadType("prefix", JsonValueKind.String))
+                        throw new ToolExecutionException("INVALID_INPUT", "namespace and prefix must be strings and limit a number.");
                     var prefix = ToolDispatcher.GetString(input, "prefix");
                     var limit = Math.Max(1, Math.Min((int)(ToolDispatcher.GetDouble(input, "limit") ?? 100), 500));
                     var keys = store.List(sessionId, ns, prefix).Take(limit).ToList();

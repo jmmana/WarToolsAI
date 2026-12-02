@@ -818,6 +818,13 @@ export class WarTools {
         return { deleted: this.store.delete(sessionId, namespace, key), key };
       }
       case 'kv.list': {
+        if (
+          (input.limit != null && typeof input.limit !== 'number') ||
+          (input.namespace != null && typeof input.namespace !== 'string') ||
+          (input.prefix != null && typeof input.prefix !== 'string')
+        ) {
+          throw new ToolExecutionError('INVALID_INPUT', 'namespace and prefix must be strings and limit a number.');
+        }
         const namespace = String(input.namespace ?? 'default');
         const prefix = String(input.prefix ?? '');
         const limit = Math.max(1, Math.min(Number(input.limit ?? 100), 500));
