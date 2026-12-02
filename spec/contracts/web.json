@@ -61,6 +61,15 @@
       "config": { "preset": "none", "enable": ["web.*"], "security": { "httpAllowDomains": ["127.0.0.1"], "allowPrivateTestLoopback": true, "timeoutMs": 150 } },
       "input": { "url": "{{LOCAL_HTTP_URL}}/slow", "timeoutMs": 100 },
       "expect": { "ok": false, "errorCode": "TIMEOUT" }
-    }
+    },
+    {"id": "web.extract_links.disabled", "tool": "web.extract_links", "config": {"preset": "none", "enable": []}, "input": {"url": "https://example.com"}, "expect": {"ok": false, "errorCode": "TOOL_DISABLED"}},
+    {"id": "web.extract_links.private_ip_blocked", "tool": "web.extract_links", "config": {"preset": "none", "enable": ["web.*"], "security": {"httpAllowDomains": ["127.0.0.1"]}}, "input": {"url": "http://127.0.0.1:8080/secret"}, "expect": {"ok": false, "errorCode": "PRIVATE_NETWORK_BLOCKED"}},
+    {"id": "web.extract_links.all_links", "tool": "web.extract_links", "useLocalHttpServer": true, "config": {"preset": "none", "enable": ["web.*"], "security": {"httpAllowDomains": ["127.0.0.1"], "allowPrivateTestLoopback": true}}, "input": {"url": "{{LOCAL_HTTP_URL}}/article"}, "expect": {"ok": true, "dataEquals": {"count": 2}}},
+    {"id": "web.extract_links.filter_pattern", "tool": "web.extract_links", "useLocalHttpServer": true, "config": {"preset": "none", "enable": ["web.*"], "security": {"httpAllowDomains": ["127.0.0.1"], "allowPrivateTestLoopback": true}}, "input": {"url": "{{LOCAL_HTTP_URL}}/article", "filterPattern": "external.example.org"}, "expect": {"ok": true, "dataEquals": {"count": 1}}},
+    {"id": "web.extract_links.output_truncated", "tool": "web.extract_links", "useLocalHttpServer": true, "config": {"preset": "none", "enable": ["web.*"], "security": {"httpAllowDomains": ["127.0.0.1"], "allowPrivateTestLoopback": true, "maxOutputChars": 20}}, "input": {"url": "{{LOCAL_HTTP_URL}}/article"}, "expect": {"ok": true, "metaTruncated": true}},
+    {"id": "web.extract_metadata.disabled", "tool": "web.extract_metadata", "config": {"preset": "none", "enable": []}, "input": {"url": "https://example.com"}, "expect": {"ok": false, "errorCode": "TOOL_DISABLED"}},
+    {"id": "web.extract_metadata.domain_not_allowed", "tool": "web.extract_metadata", "config": {"preset": "none", "enable": ["web.*"], "security": {"httpAllowDomains": ["allowed.test"]}}, "input": {"url": "https://blocked.test/page"}, "expect": {"ok": false, "errorCode": "DOMAIN_NOT_ALLOWED"}},
+    {"id": "web.extract_metadata.description", "tool": "web.extract_metadata", "useLocalHttpServer": true, "config": {"preset": "none", "enable": ["web.*"], "security": {"httpAllowDomains": ["127.0.0.1"], "allowPrivateTestLoopback": true}}, "input": {"url": "{{LOCAL_HTTP_URL}}/article"}, "expect": {"ok": true, "dataEquals": {"description": "Deterministic tool execution", "publishedAt": null}}},
+    {"id": "web.extract_metadata.output_truncated", "tool": "web.extract_metadata", "useLocalHttpServer": true, "config": {"preset": "none", "enable": ["web.*"], "security": {"httpAllowDomains": ["127.0.0.1"], "allowPrivateTestLoopback": true, "maxOutputChars": 20}}, "input": {"url": "{{LOCAL_HTTP_URL}}/article"}, "expect": {"ok": true, "metaTruncated": true}}
   ]
 }
