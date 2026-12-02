@@ -26,6 +26,86 @@ namespace WarlockCode.WarToolsAI.Tools
             return "..";
         }
 
+        // filePattern semantics (identical in Node/Python/.NET): optional simple glob matched against the file's
+        // path relative to the search directory (resolved relativePath), '/' separators, case-sensitive.
+        // Tokens: '*' (any chars except '/'), '?' (one char except '/'), '**' (any chars incl. '/'; '**' + '/'
+        // also matches zero dirs). Everything else is literal. A pattern without '/' matches the base filename only.
+        // Matched with an O(pattern*path) DP (never compiled to a regex, so no ReDoS). Invalid: non-string, empty,
+        // >256 chars, NUL, backslash, '..' segment, leading '/'.
+        private static string? ValidateFilePattern(Dictionary<string, JsonElement> input)
+        {
+            if (!input.TryGetValue("filePattern", out var el) || el.ValueKind == JsonValueKind.Null || el.ValueKind == JsonValueKind.Undefined) return null;
+            if (el.ValueKind != JsonValueKind.String) throw new ToolExecutionException("INVALID_INPUT", "filePattern must be a string.");
+            var raw = el.GetString() ?? "";
+            if (raw.Length == 0) throw new ToolExecutionException("INVALID_INPUT", "filePattern must not be empty.");
+            if (ToCodePoints(raw).Length > 256) throw new ToolExecutionException("INVALID_INPUT", "filePattern must be at most 256 characters.");
+            if (raw.IndexOf('\0') >= 0 || raw.IndexOf('\\') >= 0) throw new ToolExecutionException("INVALID_INPUT", "filePattern contains forbidden characters.");
+            if (raw.StartsWith("/", StringComparison.Ordinal) || Array.IndexOf(raw.Split('/'), "..") >= 0)
+                throw new ToolExecutionException("INVALID_INPUT", "filePattern must be relative and must not contain \"..\" segments.");
+            return raw;
+        }
+
+        // Unicode code points (netstandard2.0 has no System.Text.Rune), so '?' and the length limit match Python.
+        private static int[] ToCodePoints(string s)
+        {
+            var list = new List<int>(s.Length);
+            for (var i = 0; i < s.Length; i++)
+            {
+                if (char.IsHighSurrogate(s[i]) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1]))
+                {
+                    list.Add(char.ConvertToUtf32(s[i], s[i + 1]));
+                    i++;
+                }
+                else list.Add(s[i]);
+            }
+            return list.ToArray();
+        }
+
+        private static bool MatchFilePattern(string pattern, string relPath)
+        {
+            var subjectStr = pattern.IndexOf('/') >= 0 ? relPath : relPath.Substring(relPath.LastIndexOf('/') + 1);
+            var subject = ToCodePoints(subjectStr);
+            var pat = ToCodePoints(pattern);
+            var kinds = new List<char>(); // L literal, Q '?', S '*', D '**', X '**/'
+            var chars = new List<int>();
+            for (var i = 0; i < pat.Length; i++)
+            {
+                var c = pat[i];
+                if (c == '*' && i + 1 < pat.Length && pat[i + 1] == '*')
+                {
+                    if (i + 2 < pat.Length && pat[i + 2] == '/') { kinds.Add('X'); i += 2; } else { kinds.Add('D'); i += 1; }
+                }
+                else if (c == '*') kinds.Add('S');
+                else if (c == '?') kinds.Add('Q');
+                else kinds.Add('L');
+                chars.Add(c);
+            }
+            var m = subject.Length;
+            var next = new bool[m + 1];
+            next[m] = true;
+            for (var t = kinds.Count - 1; t >= 0; t--)
+            {
+                var cur = new bool[m + 1];
+                var e = false;
+                for (var i = m; i >= 0; i--)
+                {
+                    switch (kinds[t])
+                    {
+                        case 'L': cur[i] = i < m && subject[i] == chars[t] && next[i + 1]; break;
+                        case 'Q': cur[i] = i < m && subject[i] != '/' && next[i + 1]; break;
+                        case 'S': cur[i] = next[i] || (i < m && subject[i] != '/' && cur[i + 1]); break;
+                        case 'D': cur[i] = next[i] || (i < m && cur[i + 1]); break;
+                        default:
+                            e = i < m && ((subject[i] == '/' && next[i + 1]) || e);
+                            cur[i] = next[i] || e;
+                            break;
+                    }
+                }
+                next = cur;
+            }
+            return next[0];
+        }
+
         // Symlinks/reparse points met while walking a directory are skipped (not listed, followed or read),
         // like Node/Python, so recursion can never leave fsRoot. Fails closed if attributes can't be read.
         private static bool IsLinkEntry(string path)
@@ -194,12 +274,14 @@ namespace WarlockCode.WarToolsAI.Tools
                     if (string.IsNullOrEmpty(query)) throw new ToolExecutionException("INVALID_INPUT", "query is required.");
                     var (root, target, _) = ResolveSandboxPath(sec.FsRoot, ToolDispatcher.GetString(input, "relativePath", "."));
                     var maxResults = Math.Min((int)(ToolDispatcher.GetDouble(input, "maxResults") ?? 50), 200);
+                    var filePattern = ValidateFilePattern(input);
                     var matches = new List<object>();
                     void Scan(string dir)
                     {
                         foreach (var f in Directory.GetFiles(dir).Where(x => !IsLinkEntry(x)).OrderBy(x => x, StringComparer.Ordinal))
                         {
                             if (matches.Count >= maxResults) return;
+                            if (filePattern != null && !MatchFilePattern(filePattern, GetRelativePathCompat(target, f))) continue;
                             var lines = File.ReadAllLines(f, Encoding.UTF8);
                             for (var i = 0; i < lines.Length && matches.Count < maxResults; i++)
                             {

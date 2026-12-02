@@ -211,6 +211,28 @@ namespace WarlockCode.WarToolsAI.Tests
         }
 
         [Fact]
+        public async Task Time_tools_are_culture_invariant()
+        {
+            var kit = WarTools.Create(new WarToolsOptions { Preset = "none", Enable = new[] { "time.add", "time.convert_tz" } });
+            async Task<string> Run()
+            {
+                var a = await kit.ExecuteAsync("time.add", JsonDocument.Parse("{\"baseDate\":\"2026-12-01T10:00:00Z\",\"amount\":5,\"unit\":\"days\",\"timezone\":\"America/Bogota\"}").RootElement);
+                var c = await kit.ExecuteAsync("time.convert_tz", JsonDocument.Parse("{\"dateTime\":\"2026-12-01T12:00:00Z\",\"fromTimezone\":\"UTC\",\"toTimezone\":\"America/Bogota\"}").RootElement);
+                Assert.True(a.Ok && c.Ok);
+                return JsonSerializer.Serialize(a.Data) + JsonSerializer.Serialize(c.Data);
+            }
+            var prev = System.Globalization.CultureInfo.CurrentCulture;
+            try
+            {
+                System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+                var expected = await Run();
+                System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("th-TH");
+                Assert.Equal(expected, await Run());
+            }
+            finally { System.Globalization.CultureInfo.CurrentCulture = prev; }
+        }
+
+        [Fact]
         public async Task Fs_symlinked_directory_cannot_escape_sandbox()
         {
             var tmp = Path.Combine(Path.GetTempPath(), "wartools-dotnet-" + Guid.NewGuid().ToString("N"));

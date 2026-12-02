@@ -23,9 +23,9 @@
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test test/contracts.test.mjs"
+    "test": "node --test test/contracts.test.mjs test/mcp.test.mjs"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.0.0"
   }
 }

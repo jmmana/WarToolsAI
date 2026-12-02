@@ -33,7 +33,7 @@ Para que cualquier desarrollador pueda integrar **WarToolsAI** tanto como librer
 | :--- | :--- | :--- | :--- | :--- |
 | **NuGet (.NET)** | `WarlockCode.WarToolsAI` | `using WarlockCode.WarToolsAI;` | `dnx WarlockCode.WarToolsAI --enable ...` | `net8.0`, `net9.0`, `netstandard2.0` |
 | **PyPI (Python)** | `warlockcode-wartools-ai` | `from warlockcode_wartools_ai import WarTools` | `uvx warlockcode-wartools-ai --enable ...` | Python `>= 3.10` (`py.typed` + Pydantic v2) |
-| **npm (Node / TS)** | `@warlockcode/wartools-ai` | `import { WarTools } from '@warlockcode/wartools-ai';` | `npx @warlockcode/wartools-ai --enable ...` | Node.js `>= 18` (ESM + CJS + `.d.ts`) |
+| **npm (Node / TS)** | `@warlockcode/wartools-ai` | `import { WarTools } from '@warlockcode/wartools-ai';` | `npx @warlockcode/wartools-ai --enable ...` | Node.js `>= 20` (ESM + CJS + `.d.ts`) |
 
 ---
 

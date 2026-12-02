@@ -910,7 +910,7 @@
       "priority": "P2",
       "dependencies": "sandbox fsRoot + symlink guard",
       "summary": "Search for matching text lines across files inside fsRoot.",
-      "inputSignature": "{ query: string, relativePath?: string, maxResults?: number }",
+      "inputSignature": "{ query: string, relativePath?: string, filePattern?: string, maxResults?: number }",
       "outputSignature": "{ matches, totalMatches }",
       "inputSchema": {
         "type": "object",
@@ -918,6 +918,7 @@
         "properties": {
           "query": { "type": "string" },
           "relativePath": { "type": "string" },
+          "filePattern": { "type": "string" },
           "maxResults": { "type": "number" }
         }
       },

@@ -225,6 +225,7 @@ async function resolveSandboxPath(
   }
 }
 
+// Offsets are minute-precision; pre-standard-time (LMT) sub-minute offsets are not normalized across runtimes.
 function formatInTimezone(date: Date, timezone: string) {
   try {
     const parts = new Intl.DateTimeFormat('en-CA', {
@@ -235,26 +236,31 @@ function formatInTimezone(date: Date, timezone: string) {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
-      hour12: false,
+      hourCycle: 'h23',
     }).formatToParts(date);
 
     const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
-    const dateStr = `${get('year')}-${get('month')}-${get('day')}`;
     const hour = get('hour') === '24' ? '00' : get('hour');
+    const y = Number(get('year'));
+    const mo = Number(get('month'));
+    const d = Number(get('day'));
+    const dateStr = `${String(y).padStart(4, '0')}-${get('month')}-${get('day')}`;
     const timeStr = `${hour}:${get('minute')}:${get('second')}`;
 
-    const tzOffsetParts = new Intl.DateTimeFormat('en-US', {
-      timeZone: timezone,
-      timeZoneName: 'shortOffset',
-    }).formatToParts(date);
-    const offsetRaw = tzOffsetParts.find((p) => p.type === 'timeZoneName')?.value ?? 'GMT';
+    // Date.UTC maps years 0-99 to 1900+, so set the full year explicitly.
+    const local = new Date(0);
+    local.setUTCFullYear(y, mo - 1, d);
+    local.setUTCHours(Number(hour), Number(get('minute')), Number(get('second')), 0);
+    const localAsUtc = local.getTime();
+    const offsetMinutes = Math.round((localAsUtc - Math.floor(date.getTime() / 1000) * 1000) / 60000);
     let offsetIso = 'Z';
-    const match = offsetRaw.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
-    if (match) {
-      offsetIso = `${match[1]}${match[2].padStart(2, '0')}:${(match[3] ?? '00').padStart(2, '0')}`;
+    if (offsetMinutes !== 0) {
+      const abs = Math.abs(offsetMinutes);
+      offsetIso = `${offsetMinutes < 0 ? '-' : '+'}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
     }
 
-    const weekday = new Intl.DateTimeFormat('en-US', { timeZone: timezone, weekday: 'long' }).format(date);
+    const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const weekday = weekdays[local.getUTCDay()];
     return { iso: `${dateStr}T${timeStr}${offsetIso}`, date: dateStr, time: timeStr, weekday, offsetIso };
   } catch {
     throw new ToolExecutionError('INVALID_TIMEZONE', `Unknown IANA timezone "${timezone}".`);
@@ -558,6 +564,62 @@ function queryJsonPath(root: unknown, expr: string): unknown[] {
     current = next;
   }
   return current;
+}
+
+/*
+ * filePattern semantics (identical in Node/Python/.NET): optional simple glob matched against the file's
+ * path relative to the search directory (resolved relativePath), '/' separators, case-sensitive.
+ * Tokens: '*' (any chars except '/'), '?' (one char except '/'), '**' (any chars incl. '/'; '**' + '/'
+ * also matches zero dirs). Everything else is literal. A pattern without '/' matches the base filename only.
+ * Matched with an O(pattern*path) DP (never compiled to a regex, so no ReDoS). Invalid: non-string, empty,
+ * >256 chars, NUL, '\\', '..' segment, leading '/'.
+ */
+function validateFilePattern(raw: unknown): string | null {
+  if (raw === undefined || raw === null) return null;
+  const bad = (m: string) => new ToolExecutionError('INVALID_INPUT', `filePattern ${m}`);
+  if (typeof raw !== 'string') throw bad('must be a string.');
+  if (raw.length === 0) throw bad('must not be empty.');
+  if (Array.from(raw).length > 256) throw bad('must be at most 256 characters.');
+  if (raw.includes('\0') || raw.includes('\\')) throw bad('contains forbidden characters.');
+  if (raw.startsWith('/') || raw.split('/').includes('..')) throw bad('must be relative and must not contain ".." segments.');
+  return raw;
+}
+
+function matchFilePattern(pattern: string, relPath: string): boolean {
+  // Operate on Unicode code points (not UTF-16 units) so '?' matches one code point, as in Python.
+  const subjectStr = pattern.includes('/') ? relPath : relPath.slice(relPath.lastIndexOf('/') + 1);
+  const subject = Array.from(subjectStr);
+  const pat = Array.from(pattern);
+  // tokens: L literal, Q '?', S '*', D '**', X '**/'
+  const toks: Array<[string, string]> = [];
+  for (let i = 0; i < pat.length; i++) {
+    const c = pat[i];
+    if (c === '*' && pat[i + 1] === '*') {
+      if (pat[i + 2] === '/') { toks.push(['X', '']); i += 2; } else { toks.push(['D', '']); i += 1; }
+    } else if (c === '*') toks.push(['S', '']);
+    else if (c === '?') toks.push(['Q', '']);
+    else toks.push(['L', c]);
+  }
+  const m = subject.length;
+  let next = new Array<boolean>(m + 1).fill(false);
+  next[m] = true;
+  for (let t = toks.length - 1; t >= 0; t--) {
+    const cur = new Array<boolean>(m + 1).fill(false);
+    const [k, ch] = toks[t];
+    let e = false; // X: a '/' exists at j-1 (j>i) with next[j]
+    for (let i = m; i >= 0; i--) {
+      if (k === 'L') cur[i] = i < m && subject[i] === ch && next[i + 1];
+      else if (k === 'Q') cur[i] = i < m && subject[i] !== '/' && next[i + 1];
+      else if (k === 'S') cur[i] = next[i] || (i < m && subject[i] !== '/' && cur[i + 1]);
+      else if (k === 'D') cur[i] = next[i] || (i < m && cur[i + 1]);
+      else {
+        e = i < m && ((subject[i] === '/' && next[i + 1]) || e);
+        cur[i] = next[i] || e;
+      }
+    }
+    next = cur;
+  }
+  return next[0];
 }
 
 export class WarTools {
@@ -1430,6 +1492,7 @@ export class WarTools {
           typeof input.relativePath === 'string' ? input.relativePath : '.',
         );
         const maxResults = Math.min(Number(input.maxResults ?? 50), 200);
+        const filePattern = validateFilePattern(input.filePattern);
         const matches: Array<{ file: string; line: number; snippet: string }> = [];
         const scan = async (dir: string) => {
           const list = await fs.readdir(dir, { withFileTypes: true });
@@ -1438,6 +1501,7 @@ export class WarTools {
             const full = path.join(dir, item.name);
             if (item.isDirectory()) await scan(full);
             else if (item.isFile()) {
+              if (filePattern !== null && !matchFilePattern(filePattern, path.relative(target, full).replace(/\\/g, '/'))) continue;
               const text = await fs.readFile(full, 'utf-8').catch(() => '');
               text.split('\n').forEach((lineText, idx) => {
                 if (matches.length < maxResults && lineText.includes(query)) {
