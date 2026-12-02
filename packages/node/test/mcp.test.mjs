@@ -94,13 +94,13 @@ test('malformed JSON line returns -32700', () =>
   }));
 
 test('SSE transport: endpoint event, POST message, response over stream', async () => {
-  const port = 20000 + Math.floor(Math.random() * 20000);
-  const child = spawn(process.execPath, [CLI, '--transport', 'sse', '--port', String(port), '--enable', 'math.eval'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let port;
+  const child = spawn(process.execPath, [CLI, '--transport', 'sse', '--port', '0', '--enable', 'math.eval'], { stdio: ['ignore', 'pipe', 'pipe'] });
   let req;
   try {
     await new Promise((resolve, reject) => {
       const t = setTimeout(() => reject(new Error('server did not start')), 10000);
-      child.stderr.on('data', (d) => { if (String(d).includes('listening')) { clearTimeout(t); resolve(); } });
+      child.stderr.on('data', (d) => { const m = /listening on http:\/\/[^:]+:(\d+)\/sse/.exec(String(d)); if (m) { port = Number(m[1]); clearTimeout(t); resolve(); } });
       child.on('error', reject);
     });
     const events = [];
@@ -131,17 +131,33 @@ test('SSE transport: endpoint event, POST message, response over stream', async 
     });
     const ep = await nextEvent();
     assert.equal(ep.event, 'endpoint');
-    const post = (body) => new Promise((resolve, reject) => {
-      const r = http.request({ host: '127.0.0.1', port, path: ep.data, method: 'POST', headers: { 'Content-Type': 'application/json' } }, (res) => {
-        res.resume(); res.on('end', () => resolve(res.statusCode));
+    const rawPost = (pth, body, headers = {}) => new Promise((resolve, reject) => {
+      let done = false;
+      const r = http.request({ host: '127.0.0.1', port, path: pth, method: 'POST', headers: { 'Content-Type': 'application/json', ...headers } }, (res) => {
+        done = true; res.resume(); res.on('end', () => resolve(res.statusCode)); res.on('error', () => resolve(res.statusCode));
       });
-      r.on('error', reject); r.end(body);
+      r.on('error', (e) => { if (!done) reject(e); });
+      r.end(body);
     });
-    assert.equal(await post(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })), 200);
+    const post = (body, headers) => rawPost(ep.data, body, headers);
+    const rpc = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+    assert.equal(await post(rpc), 202);
     const msg = await nextEvent();
     assert.equal(msg.event, 'message');
     assert.deepEqual(JSON.parse(msg.data).result.tools.map((t) => t.name), ['math.eval']);
     assert.equal(await post('{bad'), 400);
+    assert.equal(await rawPost('/messages?sessionId=nope', rpc), 404);
+    assert.equal(await rawPost('/messages', rpc), 404);
+    assert.equal(await post(rpc, { 'Content-Type': 'text/plain' }), 415);
+    assert.equal(await post(rpc, { Origin: 'http://evil.example' }), 403);
+    assert.equal(await post(rpc, { Host: 'evil.example' }), 403);
+    assert.equal(await post(rpc, { Origin: 'http://localhost:3000' }), 202);
+    assert.equal(await post('x'.repeat(1024 * 1024 + 1)), 413);
+    const getStatus = (headers) => new Promise((resolve, reject) => {
+      http.get({ host: '127.0.0.1', port, path: '/sse', headers }, (res) => { res.destroy(); resolve(res.statusCode); }).on('error', reject);
+    });
+    assert.equal(await getStatus({ Origin: 'http://evil.example' }), 403);
+    assert.equal(await getStatus({ Host: 'evil.example' }), 403);
   } finally {
     if (req) req.destroy();
     child.kill('SIGKILL');

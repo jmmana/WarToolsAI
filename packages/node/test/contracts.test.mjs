@@ -289,8 +289,14 @@ test('MCP HTTP SSE server exposes /sse endpoint and /messages RPC', async () => 
         params: { name: 'math.eval', arguments: { expression: '6 * 7' } },
       }),
     });
-    assert.equal(msgRes.status, 200);
-    const payload = await msgRes.json();
+    assert.equal(msgRes.status, 202);
+    let streamed = '';
+    while (!/event: message\ndata: .*\n\n/.test(streamed)) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      streamed += new TextDecoder().decode(chunk.value);
+    }
+    const payload = JSON.parse(/event: message\ndata: (.*)\n\n/.exec(streamed)[1]);
     const envelope = JSON.parse(payload.result.content[0].text);
     assert.equal(envelope.ok, true);
     assert.equal(envelope.data.numeric, 42);

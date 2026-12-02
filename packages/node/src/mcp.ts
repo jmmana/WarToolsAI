@@ -78,11 +78,29 @@ export function startMcpStdioServer(kit: WarTools): void {
   });
 }
 
+const MAX_BODY_BYTES = 1024 * 1024;
+const LOOPBACK_HOST_RE = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i;
+const LOOPBACK_ORIGIN_RE = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i;
+
+function isLoopbackBind(host: string): boolean {
+  return host === '127.0.0.1' || host === 'localhost' || host === '::1' || host === '[::1]';
+}
+
 export function startMcpSseServer(kit: WarTools, port = 3333, host = '127.0.0.1'): Promise<http.Server> {
   const clients = new Map<string, http.ServerResponse>();
+  const loopback = isLoopbackBind(host);
 
-  const server = http.createServer(async (req, res) => {
-    const url = new URL(req.url ?? '/', `http://${host}:${port}`);
+  const reject = (res: http.ServerResponse, status: number, message: string): void => {
+    res.writeHead(status, { 'Content-Type': 'application/json', Connection: 'close' });
+    res.end(JSON.stringify({ error: message }));
+  };
+
+  const server = http.createServer((req, res) => {
+    const origin = req.headers.origin;
+    if (origin !== undefined && !LOOPBACK_ORIGIN_RE.test(origin)) return reject(res, 403, 'Forbidden origin');
+    if (loopback && !LOOPBACK_HOST_RE.test(req.headers.host ?? '')) return reject(res, 403, 'Forbidden host');
+
+    const url = new URL(req.url ?? '/', 'http://localhost');
 
     if (req.method === 'GET' && url.pathname === '/sse') {
       const sessionId = crypto.randomUUID();
@@ -99,23 +117,45 @@ export function startMcpSseServer(kit: WarTools, port = 3333, host = '127.0.0.1'
 
     if (req.method === 'POST' && url.pathname === '/messages') {
       const sessionId = url.searchParams.get('sessionId') ?? '';
-      let body = '';
-      req.on('data', (chunk) => {
-        body += chunk;
+      const sseRes = clients.get(sessionId);
+      if (!sseRes) return reject(res, 404, 'Unknown session');
+      const ctype = (req.headers['content-type'] ?? '').split(';')[0]!.trim().toLowerCase();
+      if (ctype !== 'application/json') return reject(res, 415, 'Content-Type must be application/json');
+      const declared = Number(req.headers['content-length'] ?? 0);
+      if (declared > MAX_BODY_BYTES) return reject(res, 413, 'Payload too large');
+
+      const chunks: Buffer[] = [];
+      let size = 0;
+      let aborted = false;
+      req.on('data', (chunk: Buffer) => {
+        if (aborted) return;
+        size += chunk.length;
+        if (size > MAX_BODY_BYTES) {
+          aborted = true;
+          chunks.length = 0;
+          req.pause();
+          reject(res, 413, 'Payload too large');
+          return;
+        }
+        chunks.push(chunk);
       });
       req.on('end', async () => {
+        if (aborted) return;
+        let msg: JsonRpcRequest;
         try {
-          const msg = JSON.parse(body) as JsonRpcRequest;
+          msg = JSON.parse(Buffer.concat(chunks).toString('utf8')) as JsonRpcRequest;
+        } catch {
+          return reject(res, 400, 'Invalid JSON-RPC payload');
+        }
+        res.writeHead(202, { 'Content-Type': 'text/plain' });
+        res.end('Accepted');
+        try {
           const response = await handleMcpMessage(kit, msg);
-          const sseRes = clients.get(sessionId);
-          if (sseRes && response !== null) {
+          if (response !== null && msg.id !== undefined && clients.get(sessionId) === sseRes) {
             sseRes.write(`event: message\ndata: ${JSON.stringify(response)}\n\n`);
           }
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify(response ?? { ok: true }));
         } catch {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: 'Invalid JSON-RPC payload' }));
+          /* handleMcpMessage reports errors as JSON-RPC responses */
         }
       });
       return;
@@ -125,7 +165,11 @@ export function startMcpSseServer(kit: WarTools, port = 3333, host = '127.0.0.1'
     res.end('Not found');
   });
 
-  return new Promise((resolve) => {
-    server.listen(port, host, () => resolve(server));
+  return new Promise((resolve, rejectListen) => {
+    server.once('error', rejectListen);
+    server.listen(port, host, () => {
+      server.off('error', rejectListen);
+      resolve(server);
+    });
   });
 }

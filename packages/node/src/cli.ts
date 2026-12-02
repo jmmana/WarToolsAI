@@ -63,9 +63,17 @@ const transport = flags.transport ?? 'stdio';
 if (transport === 'sse') {
   const port = Number(flags.port ?? 3333);
   const host = flags.host ?? '127.0.0.1';
-  startMcpSseServer(kit, port, host).then(() => {
-    process.stderr.write(`WarToolsAI MCP HTTP SSE listening on http://${host}:${port}/sse\n`);
-  });
+  startMcpSseServer(kit, port, host).then(
+    (server) => {
+      const addr = server.address();
+      const boundPort = addr && typeof addr === 'object' ? addr.port : port;
+      process.stderr.write(`WarToolsAI MCP HTTP SSE listening on http://${host}:${boundPort}/sse\n`);
+    },
+    (err: Error) => {
+      process.stderr.write(`Failed to start MCP SSE server: ${err.message}\n`);
+      process.exit(1);
+    },
+  );
 } else {
   startMcpStdioServer(kit);
 }
