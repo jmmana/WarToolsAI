@@ -75,6 +75,20 @@
       "setup": [{ "tool": "kv.set", "input": { "key": "big", "value": "012345678901234567890123456789" } }],
       "input": { "key": "big" },
       "expect": { "ok": true, "metaTruncated": true }
-    }
+    },
+    {"id": "kv.delete.happy", "tool": "kv.delete", "config": {"preset": "none", "enable": ["kv.*"]}, "setup": [{"tool": "kv.set", "input": {"key": "k1", "value": "v", "namespace": "ns_del"}}], "input": {"key": "k1", "namespace": "ns_del"}, "expect": {"ok": true, "dataEquals": {"deleted": true, "key": "k1"}}},
+    {"id": "kv.delete.missing_key", "tool": "kv.delete", "config": {"preset": "none", "enable": ["kv.*"]}, "input": {"key": "ghost", "namespace": "ns_del2"}, "expect": {"ok": true, "dataEquals": {"deleted": false, "key": "ghost"}}},
+    {"id": "kv.delete.invalid_empty_key", "tool": "kv.delete", "config": {"preset": "none", "enable": ["kv.*"]}, "input": {"key": ""}, "expect": {"ok": false, "errorCode": "INVALID_INPUT"}},
+    {"id": "kv.delete.disabled", "tool": "kv.delete", "config": {"preset": "none", "enable": []}, "input": {"key": "a"}, "expect": {"ok": false, "errorCode": "TOOL_DISABLED"}},
+    {"id": "kv.list.happy_all", "tool": "kv.list", "config": {"preset": "none", "enable": ["kv.*"]}, "setup": [{"tool": "kv.set", "input": {"key": "a", "value": "1", "namespace": "ns_l1"}}, {"tool": "kv.set", "input": {"key": "b", "value": "2", "namespace": "ns_l1"}}], "input": {"namespace": "ns_l1"}, "expect": {"ok": true, "dataKeys": ["keys", "count"], "dataEquals": {"count": 2}}},
+    {"id": "kv.list.limit", "tool": "kv.list", "config": {"preset": "none", "enable": ["kv.*"]}, "setup": [{"tool": "kv.set", "input": {"key": "a", "value": "1", "namespace": "ns_l2"}}, {"tool": "kv.set", "input": {"key": "b", "value": "2", "namespace": "ns_l2"}}, {"tool": "kv.set", "input": {"key": "c", "value": "3", "namespace": "ns_l2"}}], "input": {"namespace": "ns_l2", "limit": 2}, "expect": {"ok": true, "dataEquals": {"count": 2}}},
+    {"id": "kv.list.empty_namespace", "tool": "kv.list", "config": {"preset": "none", "enable": ["kv.*"]}, "input": {"namespace": "ns_empty"}, "expect": {"ok": true, "dataEquals": {"keys": [], "count": 0}}},
+    {"id": "kv.list.output_truncated", "tool": "kv.list", "config": {"preset": "none", "enable": ["kv.*"], "security": {"maxOutputChars": 10}}, "setup": [{"tool": "kv.set", "input": {"key": "some_long_key_name", "value": "1", "namespace": "ns_l3"}}], "input": {"namespace": "ns_l3"}, "expect": {"ok": true, "metaTruncated": true}},
+    {"id": "kv.list.disabled", "tool": "kv.list", "config": {"preset": "none", "enable": []}, "input": {}, "expect": {"ok": false, "errorCode": "TOOL_DISABLED"}},
+    {"id": "kv.incr.happy_default_delta", "tool": "kv.incr", "config": {"preset": "none", "enable": ["kv.*"]}, "input": {"key": "c", "namespace": "ns_i1"}, "expect": {"ok": true, "dataEquals": {"key": "c", "value": 1}}},
+    {"id": "kv.incr.accumulates", "tool": "kv.incr", "config": {"preset": "none", "enable": ["kv.*"]}, "setup": [{"tool": "kv.incr", "input": {"key": "c", "delta": 5, "namespace": "ns_i2"}}], "input": {"key": "c", "delta": -2, "namespace": "ns_i2"}, "expect": {"ok": true, "dataEquals": {"key": "c", "value": 3}}},
+    {"id": "kv.incr.non_numeric_resets_to_delta", "tool": "kv.incr", "config": {"preset": "none", "enable": ["kv.*"]}, "setup": [{"tool": "kv.set", "input": {"key": "c", "value": "text", "namespace": "ns_i3"}}], "input": {"key": "c", "delta": 4, "namespace": "ns_i3"}, "expect": {"ok": true, "dataEquals": {"value": 4}}},
+    {"id": "kv.incr.invalid_empty_key", "tool": "kv.incr", "config": {"preset": "none", "enable": ["kv.*"]}, "input": {"key": ""}, "expect": {"ok": false, "errorCode": "INVALID_INPUT"}},
+    {"id": "kv.incr.disabled", "tool": "kv.incr", "config": {"preset": "none", "enable": []}, "input": {"key": "c"}, "expect": {"ok": false, "errorCode": "TOOL_DISABLED"}}
   ]
 }
