@@ -561,6 +561,59 @@ function queryJsonPath(root: unknown, expr: string): unknown[] {
   return current;
 }
 
+/*
+ * filePattern semantics (identical in Node/Python/.NET): optional simple glob matched against the file's
+ * path relative to the search directory (resolved relativePath), '/' separators, case-sensitive.
+ * Tokens: '*' (any chars except '/'), '?' (one char except '/'), '**' (any chars incl. '/'; '**' + '/'
+ * also matches zero dirs). Everything else is literal. A pattern without '/' matches the base filename only.
+ * Matched with an O(pattern*path) DP (never compiled to a regex, so no ReDoS). Invalid: non-string, empty,
+ * >256 chars, NUL, '\\', '..' segment, leading '/'.
+ */
+function validateFilePattern(raw: unknown): string | null {
+  if (raw === undefined || raw === null) return null;
+  const bad = (m: string) => new ToolExecutionError('INVALID_INPUT', `filePattern ${m}`);
+  if (typeof raw !== 'string') throw bad('must be a string.');
+  if (raw.length === 0) throw bad('must not be empty.');
+  if (raw.length > 256) throw bad('must be at most 256 characters.');
+  if (raw.includes('\0') || raw.includes('\\')) throw bad('contains forbidden characters.');
+  if (raw.startsWith('/') || raw.split('/').includes('..')) throw bad('must be relative and must not contain ".." segments.');
+  return raw;
+}
+
+function matchFilePattern(pattern: string, relPath: string): boolean {
+  const subject = pattern.includes('/') ? relPath : relPath.slice(relPath.lastIndexOf('/') + 1);
+  // tokens: L literal, Q '?', S '*', D '**', X '**/'
+  const toks: Array<[string, string]> = [];
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i];
+    if (c === '*' && pattern[i + 1] === '*') {
+      if (pattern[i + 2] === '/') { toks.push(['X', '']); i += 2; } else { toks.push(['D', '']); i += 1; }
+    } else if (c === '*') toks.push(['S', '']);
+    else if (c === '?') toks.push(['Q', '']);
+    else toks.push(['L', c]);
+  }
+  const m = subject.length;
+  let next = new Array<boolean>(m + 1).fill(false);
+  next[m] = true;
+  for (let t = toks.length - 1; t >= 0; t--) {
+    const cur = new Array<boolean>(m + 1).fill(false);
+    const [k, ch] = toks[t];
+    let e = false; // X: a '/' exists at j-1 (j>i) with next[j]
+    for (let i = m; i >= 0; i--) {
+      if (k === 'L') cur[i] = i < m && subject[i] === ch && next[i + 1];
+      else if (k === 'Q') cur[i] = i < m && subject[i] !== '/' && next[i + 1];
+      else if (k === 'S') cur[i] = next[i] || (i < m && subject[i] !== '/' && cur[i + 1]);
+      else if (k === 'D') cur[i] = next[i] || (i < m && cur[i + 1]);
+      else {
+        e = i < m && ((subject[i] === '/' && next[i + 1]) || e);
+        cur[i] = next[i] || e;
+      }
+    }
+    next = cur;
+  }
+  return next[0];
+}
+
 export class WarTools {
   readonly config: WarToolsConfig;
   readonly catalog: ToolDescriptor[];
@@ -1431,6 +1484,7 @@ export class WarTools {
           typeof input.relativePath === 'string' ? input.relativePath : '.',
         );
         const maxResults = Math.min(Number(input.maxResults ?? 50), 200);
+        const filePattern = validateFilePattern(input.filePattern);
         const matches: Array<{ file: string; line: number; snippet: string }> = [];
         const scan = async (dir: string) => {
           const list = await fs.readdir(dir, { withFileTypes: true });
@@ -1439,6 +1493,7 @@ export class WarTools {
             const full = path.join(dir, item.name);
             if (item.isDirectory()) await scan(full);
             else if (item.isFile()) {
+              if (filePattern !== null && !matchFilePattern(filePattern, path.relative(target, full).replace(/\\/g, '/'))) continue;
               const text = await fs.readFile(full, 'utf-8').catch(() => '');
               text.split('\n').forEach((lineText, idx) => {
                 if (matches.length < maxResults && lineText.includes(query)) {

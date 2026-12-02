@@ -189,6 +189,66 @@ def _resolve_sandbox_path(fs_root: str, relative_path: str = ".", for_write: boo
         check_path = parent
 
 
+# filePattern semantics (identical in Node/Python/.NET): optional simple glob matched against the file's
+# path relative to the search directory (resolved relativePath), '/' separators, case-sensitive.
+# Tokens: '*' (any chars except '/'), '?' (one char except '/'), '**' (any chars incl. '/'; '**' + '/'
+# also matches zero dirs). Everything else is literal. A pattern without '/' matches the base filename only.
+# Matched with an O(pattern*path) DP (never compiled to a regex, so no ReDoS). Invalid: non-string, empty,
+# >256 chars, NUL, backslash, '..' segment, leading '/'.
+def _validate_file_pattern(raw: Any) -> Optional[str]:
+    if raw is None:
+        return None
+    if not isinstance(raw, str):
+        raise ToolExecutionError("INVALID_INPUT", "filePattern must be a string.")
+    if raw == "":
+        raise ToolExecutionError("INVALID_INPUT", "filePattern must not be empty.")
+    if len(raw) > 256:
+        raise ToolExecutionError("INVALID_INPUT", "filePattern must be at most 256 characters.")
+    if "\0" in raw or "\\" in raw:
+        raise ToolExecutionError("INVALID_INPUT", "filePattern contains forbidden characters.")
+    if raw.startswith("/") or ".." in raw.split("/"):
+        raise ToolExecutionError("INVALID_INPUT", 'filePattern must be relative and must not contain ".." segments.')
+    return raw
+
+
+def _match_file_pattern(pattern: str, rel_path: str) -> bool:
+    subject = rel_path if "/" in pattern else rel_path.rsplit("/", 1)[-1]
+    toks: List[Any] = []  # (kind, char): L literal, Q '?', S '*', D '**', X '**/'
+    i = 0
+    while i < len(pattern):
+        c = pattern[i]
+        if c == "*" and pattern[i + 1 : i + 2] == "*":
+            if pattern[i + 2 : i + 3] == "/":
+                toks.append(("X", ""))
+                i += 3
+            else:
+                toks.append(("D", ""))
+                i += 2
+            continue
+        toks.append(("S", "") if c == "*" else ("Q", "") if c == "?" else ("L", c))
+        i += 1
+    m = len(subject)
+    nxt = [False] * (m + 1)
+    nxt[m] = True
+    for kind, ch in reversed(toks):
+        cur = [False] * (m + 1)
+        e = False
+        for j in range(m, -1, -1):
+            if kind == "L":
+                cur[j] = j < m and subject[j] == ch and nxt[j + 1]
+            elif kind == "Q":
+                cur[j] = j < m and subject[j] != "/" and nxt[j + 1]
+            elif kind == "S":
+                cur[j] = nxt[j] or (j < m and subject[j] != "/" and cur[j + 1])
+            elif kind == "D":
+                cur[j] = nxt[j] or (j < m and cur[j + 1])
+            else:
+                e = j < m and ((subject[j] == "/" and nxt[j + 1]) or e)
+                cur[j] = nxt[j] or e
+        nxt = cur
+    return nxt[0]
+
+
 def _format_in_timezone(dt: datetime, tz_name: str) -> Dict[str, str]:
     try:
         tz = ZoneInfo(tz_name)
@@ -1230,6 +1290,7 @@ def dispatch_tool(
             raise ToolExecutionError("INVALID_INPUT", "query is required.")
         real_root, target, _ = _resolve_sandbox_path(security.fs_root, str(inp.get("relativePath") or "."))
         max_results = min(int(inp.get("maxResults") or 50), 200)
+        file_pattern = _validate_file_pattern(inp.get("filePattern"))
         matches: List[Dict[str, Any]] = []
 
         def scan(d: str) -> None:
@@ -1239,6 +1300,10 @@ def dispatch_tool(
                 if item.is_dir(follow_symlinks=False):
                     scan(item.path)
                 elif item.is_file(follow_symlinks=False):
+                    if file_pattern is not None and not _match_file_pattern(
+                        file_pattern, os.path.relpath(item.path, target).replace("\\", "/")
+                    ):
+                        continue
                     try:
                         txt = Path(item.path).read_text(encoding="utf-8")
                     except Exception:
