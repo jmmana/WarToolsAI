@@ -249,6 +249,7 @@ def _match_file_pattern(pattern: str, rel_path: str) -> bool:
     return nxt[0]
 
 
+# Offsets are minute-precision; pre-standard-time (LMT) sub-minute offsets are not normalized across runtimes.
 def _format_in_timezone(dt: datetime, tz_name: str) -> Dict[str, str]:
     try:
         tz = ZoneInfo(tz_name)
@@ -265,7 +266,7 @@ def _format_in_timezone(dt: datetime, tz_name: str) -> Dict[str, str]:
         offset_iso = f"{sign}{abs_m // 60:02d}:{abs_m % 60:02d}"
     date_str = local_dt.strftime("%Y-%m-%d")
     time_str = local_dt.strftime("%H:%M:%S")
-    weekday = local_dt.strftime("%A")
+    weekday = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][local_dt.weekday()]
     return {
         "iso": f"{date_str}T{time_str}{offset_iso}",
         "date": date_str,

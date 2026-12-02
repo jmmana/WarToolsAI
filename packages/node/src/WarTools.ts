@@ -225,6 +225,7 @@ async function resolveSandboxPath(
   }
 }
 
+// Offsets are minute-precision; pre-standard-time (LMT) sub-minute offsets are not normalized across runtimes.
 function formatInTimezone(date: Date, timezone: string) {
   try {
     const parts = new Intl.DateTimeFormat('en-CA', {
@@ -243,10 +244,14 @@ function formatInTimezone(date: Date, timezone: string) {
     const y = Number(get('year'));
     const mo = Number(get('month'));
     const d = Number(get('day'));
-    const dateStr = `${get('year')}-${get('month')}-${get('day')}`;
+    const dateStr = `${String(y).padStart(4, '0')}-${get('month')}-${get('day')}`;
     const timeStr = `${hour}:${get('minute')}:${get('second')}`;
 
-    const localAsUtc = Date.UTC(y, mo - 1, d, Number(hour), Number(get('minute')), Number(get('second')));
+    // Date.UTC maps years 0-99 to 1900+, so set the full year explicitly.
+    const local = new Date(0);
+    local.setUTCFullYear(y, mo - 1, d);
+    local.setUTCHours(Number(hour), Number(get('minute')), Number(get('second')), 0);
+    const localAsUtc = local.getTime();
     const offsetMinutes = Math.round((localAsUtc - Math.floor(date.getTime() / 1000) * 1000) / 60000);
     let offsetIso = 'Z';
     if (offsetMinutes !== 0) {
@@ -255,7 +260,7 @@ function formatInTimezone(date: Date, timezone: string) {
     }
 
     const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const weekday = weekdays[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()];
+    const weekday = weekdays[local.getUTCDay()];
     return { iso: `${dateStr}T${timeStr}${offsetIso}`, date: dateStr, time: timeStr, weekday, offsetIso };
   } catch {
     throw new ToolExecutionError('INVALID_TIMEZONE', `Unknown IANA timezone "${timezone}".`);
@@ -574,20 +579,23 @@ function validateFilePattern(raw: unknown): string | null {
   const bad = (m: string) => new ToolExecutionError('INVALID_INPUT', `filePattern ${m}`);
   if (typeof raw !== 'string') throw bad('must be a string.');
   if (raw.length === 0) throw bad('must not be empty.');
-  if (raw.length > 256) throw bad('must be at most 256 characters.');
+  if (Array.from(raw).length > 256) throw bad('must be at most 256 characters.');
   if (raw.includes('\0') || raw.includes('\\')) throw bad('contains forbidden characters.');
   if (raw.startsWith('/') || raw.split('/').includes('..')) throw bad('must be relative and must not contain ".." segments.');
   return raw;
 }
 
 function matchFilePattern(pattern: string, relPath: string): boolean {
-  const subject = pattern.includes('/') ? relPath : relPath.slice(relPath.lastIndexOf('/') + 1);
+  // Operate on Unicode code points (not UTF-16 units) so '?' matches one code point, as in Python.
+  const subjectStr = pattern.includes('/') ? relPath : relPath.slice(relPath.lastIndexOf('/') + 1);
+  const subject = Array.from(subjectStr);
+  const pat = Array.from(pattern);
   // tokens: L literal, Q '?', S '*', D '**', X '**/'
   const toks: Array<[string, string]> = [];
-  for (let i = 0; i < pattern.length; i++) {
-    const c = pattern[i];
-    if (c === '*' && pattern[i + 1] === '*') {
-      if (pattern[i + 2] === '/') { toks.push(['X', '']); i += 2; } else { toks.push(['D', '']); i += 1; }
+  for (let i = 0; i < pat.length; i++) {
+    const c = pat[i];
+    if (c === '*' && pat[i + 1] === '*') {
+      if (pat[i + 2] === '/') { toks.push(['X', '']); i += 2; } else { toks.push(['D', '']); i += 1; }
     } else if (c === '*') toks.push(['S', '']);
     else if (c === '?') toks.push(['Q', '']);
     else toks.push(['L', c]);

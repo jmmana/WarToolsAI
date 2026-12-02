@@ -184,6 +184,7 @@ namespace WarlockCode.WarToolsAI.Tools
             }
         }
 
+        // Offsets are minute-precision; pre-standard-time (LMT) sub-minute offsets are not normalized across runtimes.
         private static string FormatOffset(TimeSpan offset)
         {
             if (offset == TimeSpan.Zero) return "Z";
@@ -205,7 +206,7 @@ namespace WarlockCode.WarToolsAI.Tools
                     var local = TimeZoneInfo.ConvertTime(now, tzInfo);
                     return new
                     {
-                        iso = $"{local:yyyy-MM-ddTHH:mm:ss}{FormatOffset(local.Offset)}",
+                        iso = local.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture) + FormatOffset(local.Offset),
                         unixMs = now.ToUnixTimeMilliseconds(),
                         date = local.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                         time = local.ToString("HH:mm:ss", CultureInfo.InvariantCulture),
@@ -255,7 +256,7 @@ namespace WarlockCode.WarToolsAI.Tools
                     var local = TimeZoneInfo.ConvertTime(res, ResolveTz(tz));
                     return new
                     {
-                        resultIso = $"{local:yyyy-MM-ddTHH:mm:ss}{FormatOffset(local.Offset)}",
+                        resultIso = local.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture) + FormatOffset(local.Offset),
                         resultDate = local.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                         weekday = local.ToString("dddd", CultureInfo.InvariantCulture)
                     };
@@ -291,7 +292,7 @@ namespace WarlockCode.WarToolsAI.Tools
                     var toLocal = TimeZoneInfo.ConvertTime(instant, ResolveTz(toTz));
                     return new
                     {
-                        convertedIso = $"{toLocal:yyyy-MM-ddTHH:mm:ss}{FormatOffset(toLocal.Offset)}",
+                        convertedIso = toLocal.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture) + FormatOffset(toLocal.Offset),
                         offsetChange = $"{FormatOffset(fromLocal.Offset)} -> {FormatOffset(toLocal.Offset)}"
                     };
                 }

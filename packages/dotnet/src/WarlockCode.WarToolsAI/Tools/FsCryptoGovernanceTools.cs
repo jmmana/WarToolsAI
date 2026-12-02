@@ -38,24 +38,42 @@ namespace WarlockCode.WarToolsAI.Tools
             if (el.ValueKind != JsonValueKind.String) throw new ToolExecutionException("INVALID_INPUT", "filePattern must be a string.");
             var raw = el.GetString() ?? "";
             if (raw.Length == 0) throw new ToolExecutionException("INVALID_INPUT", "filePattern must not be empty.");
-            if (raw.Length > 256) throw new ToolExecutionException("INVALID_INPUT", "filePattern must be at most 256 characters.");
+            if (ToCodePoints(raw).Length > 256) throw new ToolExecutionException("INVALID_INPUT", "filePattern must be at most 256 characters.");
             if (raw.IndexOf('\0') >= 0 || raw.IndexOf('\\') >= 0) throw new ToolExecutionException("INVALID_INPUT", "filePattern contains forbidden characters.");
             if (raw.StartsWith("/", StringComparison.Ordinal) || Array.IndexOf(raw.Split('/'), "..") >= 0)
                 throw new ToolExecutionException("INVALID_INPUT", "filePattern must be relative and must not contain \"..\" segments.");
             return raw;
         }
 
+        // Unicode code points (netstandard2.0 has no System.Text.Rune), so '?' and the length limit match Python.
+        private static int[] ToCodePoints(string s)
+        {
+            var list = new List<int>(s.Length);
+            for (var i = 0; i < s.Length; i++)
+            {
+                if (char.IsHighSurrogate(s[i]) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1]))
+                {
+                    list.Add(char.ConvertToUtf32(s[i], s[i + 1]));
+                    i++;
+                }
+                else list.Add(s[i]);
+            }
+            return list.ToArray();
+        }
+
         private static bool MatchFilePattern(string pattern, string relPath)
         {
-            var subject = pattern.IndexOf('/') >= 0 ? relPath : relPath.Substring(relPath.LastIndexOf('/') + 1);
+            var subjectStr = pattern.IndexOf('/') >= 0 ? relPath : relPath.Substring(relPath.LastIndexOf('/') + 1);
+            var subject = ToCodePoints(subjectStr);
+            var pat = ToCodePoints(pattern);
             var kinds = new List<char>(); // L literal, Q '?', S '*', D '**', X '**/'
-            var chars = new List<char>();
-            for (var i = 0; i < pattern.Length; i++)
+            var chars = new List<int>();
+            for (var i = 0; i < pat.Length; i++)
             {
-                var c = pattern[i];
-                if (c == '*' && i + 1 < pattern.Length && pattern[i + 1] == '*')
+                var c = pat[i];
+                if (c == '*' && i + 1 < pat.Length && pat[i + 1] == '*')
                 {
-                    if (i + 2 < pattern.Length && pattern[i + 2] == '/') { kinds.Add('X'); i += 2; } else { kinds.Add('D'); i += 1; }
+                    if (i + 2 < pat.Length && pat[i + 2] == '/') { kinds.Add('X'); i += 2; } else { kinds.Add('D'); i += 1; }
                 }
                 else if (c == '*') kinds.Add('S');
                 else if (c == '?') kinds.Add('Q');

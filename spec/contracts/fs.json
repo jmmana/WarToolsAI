@@ -337,6 +337,18 @@
       "expect": { "ok": true, "dataEquals": { "totalMatches": 0 } }
     },
     {
+      "id": "fs.search_text.file_pattern_question_codepoint",
+      "tool": "fs.search_text",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "setup": [
+        { "tool": "fs.write_file", "input": { "relativePath": "fp/😀.txt", "content": "FPNEEDLE emoji", "overwrite": true } },
+        { "tool": "fs.write_file", "input": { "relativePath": "fp/ab.txt", "content": "FPNEEDLE ab", "overwrite": true } }
+      ],
+      "input": { "query": "FPNEEDLE", "relativePath": "fp", "filePattern": "?.txt" },
+      "expect": { "ok": true, "dataEquals": { "totalMatches": 1 } }
+    },
+    {
       "id": "fs.search_text.file_pattern_traversal_invalid",
       "tool": "fs.search_text",
       "useSandboxFs": true,
