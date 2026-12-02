@@ -197,6 +197,11 @@ async function resolveSandboxPath(
       };
     } catch (err) {
       if (err instanceof ToolExecutionError) throw err;
+      // realpath failed on an entry that exists: a dangling/looping symlink. Its target cannot be
+      // verified and writing through it would create the file wherever it points, so deny it.
+      if ((await fs.lstat(checkPath).catch(() => null))?.isSymbolicLink()) {
+        throw new ToolExecutionError('SANDBOX_PATH_DENIED', 'Symlink target escapes configured fsRoot.');
+      }
       if (!forWrite && missingSegments.length === 0) {
         // Non-existent path on read/list: still check parent dir for symlink escape
         const parent = path.dirname(checkPath);
