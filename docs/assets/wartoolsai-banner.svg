@@ -1,144 +1,81 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" role="img" aria-labelledby="banner-title banner-desc">
-  <title id="banner-title">WarToolsAI by WarlockCode</title>
-  <desc id="banner-desc">Modular, Default-Off tool runtime and 50-tool specification for AI agents.</desc>
-
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 440" width="100%" height="100%" role="img" aria-label="WarToolsAI — Modular Default-Off Agent Tool Runtime">
   <defs>
-    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0b101d"/>
-      <stop offset="55%" stop-color="#111a2e"/>
-      <stop offset="100%" stop-color="#0d1824"/>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#020617" />
+      <stop offset="55%" stop-color="#0b1224" />
+      <stop offset="100%" stop-color="#111827" />
     </linearGradient>
-
-    <radialGradient id="mint-glow" cx="78%" cy="32%" r="45%">
-      <stop offset="0%" stop-color="#70e9ca" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#70e9ca" stop-opacity="0"/>
-    </radialGradient>
-
-    <linearGradient id="panel-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#152038"/>
-      <stop offset="100%" stop-color="#0e1628"/>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#fbbf24" />
     </linearGradient>
-
-    <linearGradient id="accent-line" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#70e9ca" stop-opacity="0"/>
-      <stop offset="50%" stop-color="#70e9ca" stop-opacity="0.7"/>
-      <stop offset="100%" stop-color="#70e9ca" stop-opacity="0"/>
+    <linearGradient id="cardGlow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0.9" />
     </linearGradient>
-
-    <pattern id="tech-grid" width="32" height="32" patternUnits="userSpaceOnUse">
-      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#253552" stroke-width="0.7" stroke-opacity="0.35"/>
-      <circle cx="0" cy="0" r="1" fill="#3a5178" fill-opacity="0.45"/>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1e293b" stroke-width="0.6" stroke-opacity="0.55" />
     </pattern>
   </defs>
 
-  <!-- Outer Canvas -->
-  <rect x="1" y="1" width="1278" height="398" rx="22" fill="url(#bg-grad)" stroke="#2a3a57" stroke-width="1.5"/>
-  <rect x="2" y="2" width="1276" height="396" rx="21" fill="url(#tech-grid)"/>
-  <rect x="2" y="2" width="1276" height="396" rx="21" fill="url(#mint-glow)"/>
+  <rect width="1280" height="440" rx="18" fill="url(#bg)" />
+  <rect width="1280" height="440" rx="18" fill="url(#grid)" />
 
-  <!-- Subtle Top Accent Hairline -->
-  <rect x="120" y="1" width="1040" height="2" fill="url(#accent-line)"/>
+  <!-- Subtle architectural glow -->
+  <circle cx="1020" cy="120" r="220" fill="#f59e0b" fill-opacity="0.06" />
+  <circle cx="220" cy="360" r="180" fill="#38bdf8" fill-opacity="0.05" />
 
-  <!-- Left Brand & Editorial Lockup -->
-  <g transform="translate(64, 68)">
-    <!-- 3x3 Modular Default-Off Matrix Icon -->
-    <g>
-      <!-- Active opted-in cells -->
-      <rect x="0" y="0" width="22" height="22" rx="5" fill="#70e9ca"/>
-      <rect x="28" y="0" width="22" height="22" rx="5" fill="#1b2944" stroke="#314569" stroke-width="1.2"/>
-      <rect x="56" y="0" width="22" height="22" rx="5" fill="#1b2944" stroke="#314569" stroke-width="1.2"/>
+  <!-- Top eyebrow bar -->
+  <rect x="64" y="54" width="290" height="30" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1" />
+  <text x="80" y="74" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#fbbf24">WARLOCKCODE · DEFAULT-OFF RUNTIME</text>
 
-      <rect x="0" y="28" width="22" height="22" rx="5" fill="#1b2944" stroke="#314569" stroke-width="1.2"/>
-      <rect x="28" y="28" width="22" height="22" rx="5" fill="#70e9ca" fill-opacity="0.82"/>
-      <rect x="56" y="28" width="22" height="22" rx="5" fill="#1b2944" stroke="#314569" stroke-width="1.2"/>
+  <!-- Title & subtitle -->
+  <text x="64" y="148" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="56" font-weight="700" fill="#f8fafc" letter-spacing="-1">WarToolsAI</text>
+  <rect x="64" y="168" width="96" height="4" rx="2" fill="url(#accent)" />
 
-      <rect x="0" y="56" width="22" height="22" rx="5" fill="#1b2944" stroke="#314569" stroke-width="1.2"/>
-      <rect x="28" y="56" width="22" height="22" rx="5" fill="#1b2944" stroke="#314569" stroke-width="1.2"/>
-      <rect x="56" y="56" width="22" height="22" rx="5" fill="#70e9ca" fill-opacity="0.32" stroke="#70e9ca" stroke-width="1"/>
-    </g>
+  <text x="64" y="212" font-family="'Manrope', system-ui, sans-serif" font-size="21" font-weight="500" fill="#cbd5e1">
+    Modular, Default-Off tool runtime &amp; MCP server for AI agents.
+  </text>
+  <text x="64" y="242" font-family="'Manrope', system-ui, sans-serif" font-size="16" fill="#94a3b8">
+    Zero tools exposed by default · Single canonical manifest · Node, Python &amp; .NET SDKs
+  </text>
 
-    <!-- Eyebrow -->
-    <text x="102" y="22" fill="#8ea4c4" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" letter-spacing="3.5">
-      WARLOCKCODE · AGENT INFRASTRUCTURE
-    </text>
+  <!-- Bottom metric strip -->
+  <g transform="translate(64, 290)">
+    <rect width="175" height="92" rx="10" fill="url(#cardGlow)" stroke="#334155" stroke-width="1" />
+    <text x="18" y="34" font-family="'IBM Plex Mono', monospace" font-size="12" fill="#94a3b8">TOOLS</text>
+    <text x="18" y="70" font-family="'IBM Plex Mono', monospace" font-size="28" font-weight="700" fill="#f8fafc">50 / 17</text>
+    <text x="18" y="84" font-family="'Manrope', sans-serif" font-size="10" fill="#64748b">capabilities / domains</text>
 
-    <!-- Wordmark -->
-    <text x="100" y="80" fill="#f5f7fb" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="64" font-weight="750" letter-spacing="-1.5">
-      WarToolsAI
-    </text>
+    <rect x="195" width="175" height="92" rx="10" fill="url(#cardGlow)" stroke="#334155" stroke-width="1" />
+    <text x="213" y="34" font-family="'IBM Plex Mono', monospace" font-size="12" fill="#94a3b8">POLICY</text>
+    <text x="213" y="70" font-family="'IBM Plex Mono', monospace" font-size="26" font-weight="700" fill="#fbbf24">OFF = 0</text>
+    <text x="213" y="84" font-family="'Manrope', sans-serif" font-size="10" fill="#64748b">schema tokens at boot</text>
 
-    <!-- Tagline -->
-    <text x="0" y="138" fill="#cbd5e1" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="400">
-      Modular, Default-Off tool runtime for AI agents.
-    </text>
-    <text x="0" y="170" fill="#8ea4c4" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="17" font-weight="400">
-      Explicit opt-in, deterministic JSON envelopes, zero context bloat.
-    </text>
-
-    <!-- Clean Unboxed Spec Divider & Capabilities -->
-    <line x1="0" y1="212" x2="620" y2="212" stroke="#24334e" stroke-width="1"/>
-    <text x="0" y="246" fill="#70e9ca" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600">
-      50 Atomic Tools (P0–P4)
-    </text>
-    <text x="218" y="246" fill="#4f6488" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14">·</text>
-    <text x="238" y="246" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14">
-      Sandboxed FS &amp; SSRF Guard
-    </text>
-    <text x="470" y="246" fill="#4f6488" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14">·</text>
-    <text x="490" y="246" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14">
-      SDK + MCP Contract
-    </text>
+    <rect x="390" width="175" height="92" rx="10" fill="url(#cardGlow)" stroke="#334155" stroke-width="1" />
+    <text x="408" y="34" font-family="'IBM Plex Mono', monospace" font-size="12" fill="#94a3b8">RUNTIMES</text>
+    <text x="408" y="70" font-family="'IBM Plex Mono', monospace" font-size="24" font-weight="700" fill="#34d399">TS · PY · CS</text>
+    <text x="408" y="84" font-family="'Manrope', sans-serif" font-size="10" fill="#64748b">shared contract parity</text>
   </g>
 
-  <!-- Right Architectural Runtime Schematic -->
-  <g transform="translate(744, 48)">
-    <rect x="0" y="0" width="472" height="304" rx="14" fill="url(#panel-grad)" stroke="#2c3e5e" stroke-width="1.25"/>
+  <!-- Right architectural diagram card -->
+  <g transform="translate(740, 56)">
+    <rect width="476" height="328" rx="12" fill="#0b1120" stroke="#334155" stroke-width="1.2" />
+    <rect width="476" height="36" rx="12" fill="#1e293b" />
+    <rect y="24" width="476" height="12" fill="#1e293b" />
+    <text x="18" y="23" font-family="'IBM Plex Mono', monospace" font-size="12" fill="#cbd5e1">spec/registry-manifest.json → WarTools.create()</text>
 
-    <!-- Window Header Bar -->
-    <line x1="0" y1="40" x2="472" y2="40" stroke="#23324d" stroke-width="1"/>
-    <text x="20" y="25" fill="#8ea4c4" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">
-      wartools.config.json
-    </text>
-    <text x="358" y="25" fill="#70e9ca" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">
-      defaultState: off
-    </text>
+    <text x="22" y="68" font-family="'IBM Plex Mono', monospace" font-size="13" fill="#94a3b8">const kit = WarTools.create(&#123;</text>
+    <text x="38" y="92" font-family="'IBM Plex Mono', monospace" font-size="13" fill="#e2e8f0">preset: <tspan fill="#fbbf24">"none"</tspan>,</text>
+    <text x="38" y="116" font-family="'IBM Plex Mono', monospace" font-size="13" fill="#e2e8f0">enable: [<tspan fill="#34d399">"time.now"</tspan>, <tspan fill="#34d399">"kv.*"</tspan>, <tspan fill="#34d399">"fs.read_file"</tspan>],</text>
+    <text x="38" y="140" font-family="'IBM Plex Mono', monospace" font-size="13" fill="#e2e8f0">security: &#123;</text>
+    <text x="54" y="164" font-family="'IBM Plex Mono', monospace" font-size="13" fill="#e2e8f0">fsRoot: <tspan fill="#38bdf8">"./workspace"</tspan>,</text>
+    <text x="54" y="188" font-family="'IBM Plex Mono', monospace" font-size="13" fill="#e2e8f0">httpAllowDomains: [<tspan fill="#38bdf8">"api.github.com"</tspan>]</text>
+    <text x="38" y="212" font-family="'IBM Plex Mono', monospace" font-size="13" fill="#e2e8f0">&#125;</text>
+    <text x="22" y="236" font-family="'IBM Plex Mono', monospace" font-size="13" fill="#94a3b8">&#125;);</text>
 
-    <!-- Code & Activation Policy Preview -->
-    <text x="20" y="68" fill="#6b80a3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">{</text>
-    <text x="36" y="90" fill="#a6b6cb" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">
-      "preset": <tspan fill="#70e9ca">"agent-core"</tspan>,
-    </text>
-    <text x="36" y="112" fill="#a6b6cb" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">
-      "enable": [<tspan fill="#f5f7fb">"time.*"</tspan>, <tspan fill="#f5f7fb">"kv.*"</tspan>, <tspan fill="#f5f7fb">"scratchpad.*"</tspan>],
-    </text>
-    <text x="36" y="134" fill="#a6b6cb" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">
-      "activeTools": <tspan fill="#70e9ca">13</tspan> <tspan fill="#6b80a3">/ 50</tspan>
-    </text>
-    <text x="20" y="154" fill="#6b80a3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">}</text>
-
-    <!-- Divider -->
-    <line x1="20" y1="172" x2="452" y2="172" stroke="#23324d" stroke-width="1"/>
-
-    <!-- Selective Domain Activation Matrix -->
-    <text x="20" y="196" fill="#8ea4c4" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">
-      LAZY REGISTRY DISPATCH
-    </text>
-
-    <!-- Row 1: Active -->
-    <rect x="20" y="210" width="136" height="30" rx="6" fill="#112b33" stroke="#37a78d" stroke-width="1"/>
-    <text x="32" y="229" fill="#70e9ca" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">time.now · ON</text>
-
-    <rect x="168" y="210" width="136" height="30" rx="6" fill="#112b33" stroke="#37a78d" stroke-width="1"/>
-    <text x="180" y="229" fill="#70e9ca" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">kv.set · ON</text>
-
-    <!-- Row 1: Off -->
-    <rect x="316" y="210" width="136" height="30" rx="6" fill="#0d1322" stroke="#23324d" stroke-width="1"/>
-    <text x="328" y="229" fill="#5e7294" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">fs.write · OFF</text>
-
-    <!-- Output Envelope Bar -->
-    <rect x="20" y="254" width="432" height="32" rx="6" fill="#0b101b" stroke="#23324d" stroke-width="1"/>
-    <text x="32" y="274" fill="#70e9ca" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">
-      { "ok": true, "tool": "time.now", "error": null, "meta": { "durationMs": 1 } }
-    </text>
+    <line x1="20" y1="254" x2="456" y2="254" stroke="#1e293b" stroke-width="1" />
+    <text x="22" y="280" font-family="'IBM Plex Mono', monospace" font-size="12" fill="#34d399">✓ 17/17 shared contract suites</text>
+    <text x="22" y="302" font-family="'IBM Plex Mono', monospace" font-size="12" fill="#cbd5e1">✓ MCP stdio &amp; HTTP SSE · Symlink &amp; SSRF guards</text>
   </g>
 </svg>

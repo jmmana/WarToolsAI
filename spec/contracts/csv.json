@@ -1,0 +1,45 @@
+{
+  "domain": "csv",
+  "cases": [
+    {
+      "id": "csv.parse.disabled",
+      "tool": "csv.parse",
+      "config": { "preset": "none", "enable": [] },
+      "input": { "csvText": "a,b\n1,2" },
+      "expect": { "ok": false, "errorCode": "TOOL_DISABLED" }
+    },
+    {
+      "id": "csv.parse.happy",
+      "tool": "csv.parse",
+      "config": { "preset": "none", "enable": ["csv.*"] },
+      "input": { "csvText": "tool,tokens\ntime.now,64\nkv.set,86", "limit": 10 },
+      "expect": { "ok": true, "dataEquals": { "headers": ["tool", "tokens"], "totalRows": 2, "returnedRows": 2 } }
+    },
+    {
+      "id": "csv.summarize.happy",
+      "tool": "csv.summarize",
+      "config": { "preset": "none", "enable": ["csv.summarize"] },
+      "input": { "csvText": "id,region\n1,latam\n2," },
+      "expect": { "ok": true, "dataEquals": { "rowCount": 2 } }
+    },
+    {
+      "id": "csv.filter_aggregate.happy",
+      "tool": "csv.filter_aggregate",
+      "config": { "preset": "none", "enable": ["csv.filter_aggregate"] },
+      "input": {
+        "csvText": "domain,tokens\ntime,60\ntime,40\nkv,50",
+        "filter": { "field": "domain", "op": "eq", "value": "time" },
+        "groupBy": "domain",
+        "aggregations": [{ "field": "tokens", "op": "sum" }]
+      },
+      "expect": { "ok": true, "dataEquals": { "matchedRows": 2, "results": [{ "domain": "time", "sum_tokens": 100 }] } }
+    },
+    {
+      "id": "csv.output_truncated",
+      "tool": "csv.parse",
+      "config": { "preset": "none", "enable": ["csv.parse"], "security": { "maxOutputChars": 20 } },
+      "input": { "csvText": "a,b\nhello,world" },
+      "expect": { "ok": true, "metaTruncated": true }
+    }
+  ]
+}

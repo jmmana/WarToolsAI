@@ -1,0 +1,1347 @@
+{
+  "schemaVersion": "1.0.0",
+  "defaultState": "off",
+  "totalTools": 50,
+  "presets": [
+    {
+      "name": "none",
+      "label": "Default-Off (0 tools)",
+      "selectors": [],
+      "description": "Zero tools loaded by default. Strictest token footprint and zero attack surface until explicitly enabled."
+    },
+    {
+      "name": "minimal",
+      "label": "Minimal Core (9 tools)",
+      "selectors": ["time.*", "kv.get", "kv.set", "kv.delete", "kv.list", "catalog.search"],
+      "description": "Deterministic clock, basic KV memory, and catalog discovery for lightweight agents."
+    },
+    {
+      "name": "agent-core",
+      "label": "Agent Core (16 tools)",
+      "selectors": ["time.*", "kv.*", "scratchpad.*", "state.checkpoint", "catalog.search", "trace.log_event"],
+      "description": "Full planning scratchpad, persistent KV state, checkpoints, and observability traces."
+    },
+    {
+      "name": "research",
+      "label": "Web & Document Research (13 tools)",
+      "selectors": ["time.now", "web.*", "text.*", "doc.*", "security.url_inspect"],
+      "description": "SSRF-guarded web extraction, chunking, table extraction, and markdown reporting."
+    },
+    {
+      "name": "data-ops",
+      "label": "Data & Validation Ops (16 tools)",
+      "selectors": ["json.*", "csv.*", "math.*", "validate.batch_rules", "crypto.*", "encoding.*"],
+      "description": "Structured JSON/CSV normalization, AST math evaluation, batch validation, and cryptographic helpers."
+    }
+  ],
+  "tools": [
+    {
+      "issueNumber": 1,
+      "name": "time.now",
+      "domain": "time",
+      "priority": "P0",
+      "dependencies": "none",
+      "summary": "Return current date/time in ISO-8601, Unix ms, weekday, and requested IANA timezone.",
+      "inputSignature": "{ timezone?: string }",
+      "outputSignature": "{ iso, unixMs, date, time, weekday, timezone }",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "timezone": { "type": "string", "description": "IANA timezone name (defaults to UTC)" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["iso", "unixMs", "date", "time", "weekday", "timezone"],
+        "properties": {
+          "iso": { "type": "string" },
+          "unixMs": { "type": "number" },
+          "date": { "type": "string" },
+          "time": { "type": "string" },
+          "weekday": { "type": "string" },
+          "timezone": { "type": "string" }
+        }
+      },
+      "sampleInput": { "timezone": "America/Bogota" },
+      "approxSchemaTokens": 64,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 2,
+      "name": "time.diff",
+      "domain": "time",
+      "priority": "P0",
+      "dependencies": "none",
+      "summary": "Calculate exact elapsed duration between two ISO-8601 timestamps.",
+      "inputSignature": "{ start: string, end: string }",
+      "outputSignature": "{ totalSeconds, totalHours, totalDays, humanReadable }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["start", "end"],
+        "properties": {
+          "start": { "type": "string" },
+          "end": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["totalSeconds", "totalHours", "totalDays", "humanReadable"]
+      },
+      "sampleInput": { "start": "2026-12-01T00:00:00Z", "end": "2026-12-02T12:00:00Z" },
+      "approxSchemaTokens": 72,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 3,
+      "name": "time.add",
+      "domain": "time",
+      "priority": "P0",
+      "dependencies": "none",
+      "summary": "Add or subtract minutes, hours, days, weeks, or months from a base timestamp.",
+      "inputSignature": "{ baseDate?: string, amount: number, unit: string, timezone?: string }",
+      "outputSignature": "{ resultIso, resultDate, weekday }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["amount", "unit"],
+        "properties": {
+          "baseDate": { "type": "string" },
+          "amount": { "type": "number" },
+          "unit": { "type": "string", "enum": ["minutes", "hours", "days", "weeks", "months"] },
+          "timezone": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["resultIso", "resultDate", "weekday"]
+      },
+      "sampleInput": { "baseDate": "2026-12-01T10:00:00Z", "amount": 5, "unit": "days", "timezone": "UTC" },
+      "approxSchemaTokens": 84,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 4,
+      "name": "time.convert_tz",
+      "domain": "time",
+      "priority": "P0",
+      "dependencies": "none",
+      "summary": "Convert a timestamp from one IANA timezone to another.",
+      "inputSignature": "{ dateTime: string, fromTimezone: string, toTimezone: string }",
+      "outputSignature": "{ convertedIso, offsetChange }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["dateTime", "fromTimezone", "toTimezone"],
+        "properties": {
+          "dateTime": { "type": "string" },
+          "fromTimezone": { "type": "string" },
+          "toTimezone": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["convertedIso", "offsetChange"]
+      },
+      "sampleInput": { "dateTime": "2026-12-01T12:00:00Z", "fromTimezone": "UTC", "toTimezone": "America/Bogota" },
+      "approxSchemaTokens": 78,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 5,
+      "name": "kv.set",
+      "domain": "kv",
+      "priority": "P0",
+      "dependencies": "none",
+      "summary": "Persist a JSON value under a namespace/key with optional TTL.",
+      "inputSignature": "{ key: string, value: any, namespace?: string, ttlSeconds?: number, sessionId?: string }",
+      "outputSignature": "{ key, namespace, expiresAt, stored }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["key", "value"],
+        "properties": {
+          "key": { "type": "string" },
+          "value": {},
+          "namespace": { "type": "string" },
+          "ttlSeconds": { "type": "number" },
+          "sessionId": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["key", "namespace", "stored"]
+      },
+      "sampleInput": { "key": "deploy.target", "value": "production", "namespace": "ops", "ttlSeconds": 3600 },
+      "approxSchemaTokens": 88,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 6,
+      "name": "kv.get",
+      "domain": "kv",
+      "priority": "P0",
+      "dependencies": "none",
+      "summary": "Retrieve a previously stored JSON value from a session namespace.",
+      "inputSignature": "{ key: string, namespace?: string, sessionId?: string }",
+      "outputSignature": "{ found, key, value, updatedAt }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["key"],
+        "properties": {
+          "key": { "type": "string" },
+          "namespace": { "type": "string" },
+          "sessionId": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["found", "key", "value"]
+      },
+      "sampleInput": { "key": "deploy.target", "namespace": "ops" },
+      "approxSchemaTokens": 70,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 7,
+      "name": "kv.delete",
+      "domain": "kv",
+      "priority": "P0",
+      "dependencies": "none",
+      "summary": "Delete a key from a KV namespace.",
+      "inputSignature": "{ key: string, namespace?: string, sessionId?: string }",
+      "outputSignature": "{ deleted, key }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["key"],
+        "properties": {
+          "key": { "type": "string" },
+          "namespace": { "type": "string" },
+          "sessionId": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["deleted", "key"]
+      },
+      "sampleInput": { "key": "deploy.target", "namespace": "ops" },
+      "approxSchemaTokens": 66,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 8,
+      "name": "kv.list",
+      "domain": "kv",
+      "priority": "P0",
+      "dependencies": "none",
+      "summary": "List active non-expired keys in a namespace filtered by prefix.",
+      "inputSignature": "{ namespace?: string, prefix?: string, limit?: number, sessionId?: string }",
+      "outputSignature": "{ keys, count }",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "namespace": { "type": "string" },
+          "prefix": { "type": "string" },
+          "limit": { "type": "number" },
+          "sessionId": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["keys", "count"]
+      },
+      "sampleInput": { "namespace": "ops", "prefix": "deploy." },
+      "approxSchemaTokens": 74,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 9,
+      "name": "scratchpad.set_plan",
+      "domain": "scratchpad",
+      "priority": "P0",
+      "dependencies": "none",
+      "summary": "Initialize or replace the active session execution goal and ordered step checklist.",
+      "inputSignature": "{ goal: string, steps: { id: string, title: string }[], sessionId?: string }",
+      "outputSignature": "{ goal, steps }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["goal", "steps"],
+        "properties": {
+          "goal": { "type": "string" },
+          "steps": { "type": "array" },
+          "sessionId": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["goal", "steps"]
+      },
+      "sampleInput": {
+        "goal": "Audit API security rules",
+        "steps": [
+          { "id": "step_1", "title": "Inspect endpoint allowlists" },
+          { "id": "step_2", "title": "Verify sandbox path isolation" }
+        ]
+      },
+      "approxSchemaTokens": 92,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 10,
+      "name": "scratchpad.update_step",
+      "domain": "scratchpad",
+      "priority": "P0",
+      "dependencies": "none",
+      "summary": "Transition a scratchpad step status and record a concise result summary.",
+      "inputSignature": "{ stepId: string, status: string, resultSummary?: string, sessionId?: string }",
+      "outputSignature": "{ updated, progressPercent, nextPendingStep }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["stepId", "status"],
+        "properties": {
+          "stepId": { "type": "string" },
+          "status": { "type": "string", "enum": ["pending", "in_progress", "completed", "blocked", "skipped"] },
+          "resultSummary": { "type": "string" },
+          "sessionId": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["updated", "progressPercent"]
+      },
+      "sampleInput": { "stepId": "step_1", "status": "completed", "resultSummary": "Allowlist verified" },
+      "approxSchemaTokens": 88,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 11,
+      "name": "scratchpad.add_note",
+      "domain": "scratchpad",
+      "priority": "P0",
+      "dependencies": "none",
+      "summary": "Append a tagged working memory note to the session scratchpad.",
+      "inputSignature": "{ content: string, tag?: string, sessionId?: string }",
+      "outputSignature": "{ noteId, totalNotes }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["content"],
+        "properties": {
+          "content": { "type": "string" },
+          "tag": { "type": "string" },
+          "sessionId": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["noteId", "totalNotes"]
+      },
+      "sampleInput": { "tag": "finding", "content": "SSRF filter blocks loopback targets unless test flag is enabled." },
+      "approxSchemaTokens": 74,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 12,
+      "name": "scratchpad.get_workspace",
+      "domain": "scratchpad",
+      "priority": "P0",
+      "dependencies": "none",
+      "summary": "Retrieve the full scratchpad plan, step statuses, notes, and completion percentage.",
+      "inputSignature": "{ includeNotes?: boolean, sessionId?: string }",
+      "outputSignature": "{ goal, steps, notes, progressPercent }",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "includeNotes": { "type": "boolean" },
+          "sessionId": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["goal", "steps", "notes", "progressPercent"]
+      },
+      "sampleInput": { "includeNotes": true },
+      "approxSchemaTokens": 70,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 13,
+      "name": "web.fetch_markdown",
+      "domain": "web",
+      "priority": "P1",
+      "dependencies": "allowlist + SSRF guard",
+      "summary": "Fetch an allowlisted HTTP/HTTPS document and convert HTML to clean Markdown.",
+      "inputSignature": "{ url: string, maxChars?: number, includeLinks?: boolean }",
+      "outputSignature": "{ url, title, markdown, truncated, charCount }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["url"],
+        "properties": {
+          "url": { "type": "string" },
+          "maxChars": { "type": "number" },
+          "includeLinks": { "type": "boolean" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["url", "title", "markdown", "truncated", "charCount"]
+      },
+      "sampleInput": { "url": "https://example.com", "maxChars": 4000, "includeLinks": true },
+      "approxSchemaTokens": 96,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 14,
+      "name": "web.fetch_json",
+      "domain": "web",
+      "priority": "P1",
+      "dependencies": "allowlist + SSRF guard",
+      "summary": "Execute a guarded HTTP GET request and parse the JSON response.",
+      "inputSignature": "{ url: string, headers?: object, timeoutMs?: number }",
+      "outputSignature": "{ statusCode, data, contentType }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["url"],
+        "properties": {
+          "url": { "type": "string" },
+          "headers": { "type": "object" },
+          "timeoutMs": { "type": "number" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["statusCode", "data", "contentType"]
+      },
+      "sampleInput": { "url": "https://api.github.com/repos/jmmana/WarToolsAI" },
+      "approxSchemaTokens": 92,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 15,
+      "name": "web.extract_links",
+      "domain": "web",
+      "priority": "P1",
+      "dependencies": "allowlist + SSRF guard",
+      "summary": "Extract and resolve anchor links from an allowlisted HTML page.",
+      "inputSignature": "{ url: string, sameDomainOnly?: boolean, filterPattern?: string }",
+      "outputSignature": "{ baseUrl, links, count }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["url"],
+        "properties": {
+          "url": { "type": "string" },
+          "sameDomainOnly": { "type": "boolean" },
+          "filterPattern": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["baseUrl", "links", "count"]
+      },
+      "sampleInput": { "url": "https://example.com", "sameDomainOnly": true },
+      "approxSchemaTokens": 88,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 16,
+      "name": "web.extract_metadata",
+      "domain": "web",
+      "priority": "P1",
+      "dependencies": "allowlist + SSRF guard",
+      "summary": "Extract page title, description, author, publication time, and HTML language metadata.",
+      "inputSignature": "{ url: string }",
+      "outputSignature": "{ title, description, author, publishedAt, language }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["url"],
+        "properties": {
+          "url": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["title", "description", "author", "publishedAt", "language"]
+      },
+      "sampleInput": { "url": "https://example.com" },
+      "approxSchemaTokens": 78,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 17,
+      "name": "json.query",
+      "domain": "json",
+      "priority": "P1",
+      "dependencies": "none",
+      "summary": "Query JSON objects or strings using deterministic dot/bracket JSONPath expressions.",
+      "inputSignature": "{ data: any, expression: string }",
+      "outputSignature": "{ matches, count }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["data", "expression"],
+        "properties": {
+          "data": {},
+          "expression": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["matches", "count"]
+      },
+      "sampleInput": { "data": { "items": [{ "name": "time.now" }, { "name": "kv.set" }] }, "expression": "$.items[*].name" },
+      "approxSchemaTokens": 76,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 18,
+      "name": "json.repair",
+      "domain": "json",
+      "priority": "P1",
+      "dependencies": "none",
+      "summary": "Repair malformed JSON output (markdown fences, trailing commas, single quotes, unclosed braces).",
+      "inputSignature": "{ rawText: string }",
+      "outputSignature": "{ repaired, data, fixesApplied }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["rawText"],
+        "properties": {
+          "rawText": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["repaired", "data", "fixesApplied"]
+      },
+      "sampleInput": { "rawText": "```json\n{'ok': true,}\n```" },
+      "approxSchemaTokens": 72,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 19,
+      "name": "json.validate",
+      "domain": "json",
+      "priority": "P1",
+      "dependencies": "none",
+      "summary": "Validate a JSON payload against a structural schema and return field-level diagnostics.",
+      "inputSignature": "{ data: any, schema: object }",
+      "outputSignature": "{ valid, errors }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["data", "schema"],
+        "properties": {
+          "data": {},
+          "schema": { "type": "object" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["valid", "errors"]
+      },
+      "sampleInput": {
+        "data": { "key": "session", "ttl": 0 },
+        "schema": { "type": "object", "required": ["key", "ttl"], "properties": { "key": { "type": "string" }, "ttl": { "type": "number", "minimum": 1 } } }
+      },
+      "approxSchemaTokens": 84,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 20,
+      "name": "json.diff",
+      "domain": "json",
+      "priority": "P1",
+      "dependencies": "none",
+      "summary": "Compare two JSON objects and report added, removed, and modified keys.",
+      "inputSignature": "{ before: object, after: object }",
+      "outputSignature": "{ hasChanges, added, removed, modified }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["before", "after"],
+        "properties": {
+          "before": { "type": "object" },
+          "after": { "type": "object" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["hasChanges", "added", "removed", "modified"]
+      },
+      "sampleInput": { "before": { "a": 1, "b": 2 }, "after": { "a": 1, "c": 3 } },
+      "approxSchemaTokens": 78,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 21,
+      "name": "text.chunk",
+      "domain": "text",
+      "priority": "P1",
+      "dependencies": "none",
+      "summary": "Split long text into bounded chunks by paragraph, sentence, or markdown headings.",
+      "inputSignature": "{ text: string, maxChars?: number, overlapChars?: number, strategy?: string }",
+      "outputSignature": "{ chunks, totalChunks }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string" },
+          "maxChars": { "type": "number" },
+          "overlapChars": { "type": "number" },
+          "strategy": { "type": "string", "enum": ["paragraph", "sentence", "markdown"] }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["chunks", "totalChunks"]
+      },
+      "sampleInput": { "text": "# Section 1\nFirst paragraph.\n\n# Section 2\nSecond paragraph.", "maxChars": 40, "strategy": "markdown" },
+      "approxSchemaTokens": 88,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 22,
+      "name": "text.regex_extract",
+      "domain": "text",
+      "priority": "P1",
+      "dependencies": "none",
+      "summary": "Extract structured regex matches and capture groups with bounded output.",
+      "inputSignature": "{ text: string, pattern: string, flags?: string, maxMatches?: number }",
+      "outputSignature": "{ matches, count }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["text", "pattern"],
+        "properties": {
+          "text": { "type": "string" },
+          "pattern": { "type": "string" },
+          "flags": { "type": "string" },
+          "maxMatches": { "type": "number" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["matches", "count"]
+      },
+      "sampleInput": { "text": "tools: time.now, kv.get", "pattern": "([a-z]+)\\.([a-z_]+)" },
+      "approxSchemaTokens": 84,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 23,
+      "name": "text.count_tokens_approx",
+      "domain": "text",
+      "priority": "P1",
+      "dependencies": "none",
+      "summary": "Estimate token count, word count, line count, and character count deterministically.",
+      "inputSignature": "{ text: string }",
+      "outputSignature": "{ approxTokens, words, lines, chars }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["approxTokens", "words", "lines", "chars"]
+      },
+      "sampleInput": { "text": "Default-Off prevents schema bloat for AI agents." },
+      "approxSchemaTokens": 62,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 24,
+      "name": "text.diff",
+      "domain": "text",
+      "priority": "P1",
+      "dependencies": "none",
+      "summary": "Generate a line-by-line unified diff between original and updated text.",
+      "inputSignature": "{ original: string, updated: string }",
+      "outputSignature": "{ unifiedDiff, additions, deletions }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["original", "updated"],
+        "properties": {
+          "original": { "type": "string" },
+          "updated": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["unifiedDiff", "additions", "deletions"]
+      },
+      "sampleInput": { "original": "line 1\nline 2", "updated": "line 1\nline 2 updated" },
+      "approxSchemaTokens": 70,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 25,
+      "name": "math.eval",
+      "domain": "math",
+      "priority": "P2",
+      "dependencies": "AST parser (no eval)",
+      "summary": "Safely evaluate arithmetic expressions and math functions using a recursive-descent AST.",
+      "inputSignature": "{ expression: string, precision?: number }",
+      "outputSignature": "{ result, numeric }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["expression"],
+        "properties": {
+          "expression": { "type": "string" },
+          "precision": { "type": "number" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["result", "numeric"]
+      },
+      "sampleInput": { "expression": "round((1250 * 0.19) + sqrt(144), 2)", "precision": 2 },
+      "approxSchemaTokens": 74,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 26,
+      "name": "math.stats",
+      "domain": "math",
+      "priority": "P2",
+      "dependencies": "none",
+      "summary": "Compute descriptive statistics (count, sum, mean, median, min, max, stdDev, p95).",
+      "inputSignature": "{ values: number[] }",
+      "outputSignature": "{ count, sum, mean, median, min, max, stdDev, p95 }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["values"],
+        "properties": {
+          "values": { "type": "array", "items": { "type": "number" } }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["count", "sum", "mean", "median", "min", "max", "stdDev", "p95"]
+      },
+      "sampleInput": { "values": [10, 20, 30, 40, 50] },
+      "approxSchemaTokens": 78,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 27,
+      "name": "math.convert_unit",
+      "domain": "math",
+      "priority": "P2",
+      "dependencies": "none",
+      "summary": "Convert values across length, mass, duration, temperature, and digital storage units.",
+      "inputSignature": "{ value: number, fromUnit: string, toUnit: string }",
+      "outputSignature": "{ value, unit }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["value", "fromUnit", "toUnit"],
+        "properties": {
+          "value": { "type": "number" },
+          "fromUnit": { "type": "string" },
+          "toUnit": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["value", "unit"]
+      },
+      "sampleInput": { "value": 2048, "fromUnit": "MiB", "toUnit": "GiB" },
+      "approxSchemaTokens": 74,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 28,
+      "name": "csv.parse",
+      "domain": "csv",
+      "priority": "P2",
+      "dependencies": "none",
+      "summary": "Parse delimited CSV/TSV text into typed row objects with pagination.",
+      "inputSignature": "{ csvText: string, delimiter?: string, offset?: number, limit?: number }",
+      "outputSignature": "{ headers, rows, totalRows, returnedRows }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["csvText"],
+        "properties": {
+          "csvText": { "type": "string" },
+          "delimiter": { "type": "string" },
+          "offset": { "type": "number" },
+          "limit": { "type": "number" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["headers", "rows", "totalRows", "returnedRows"]
+      },
+      "sampleInput": { "csvText": "tool,tokens\ntime.now,64\nkv.set,88", "limit": 10 },
+      "approxSchemaTokens": 84,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 29,
+      "name": "csv.summarize",
+      "domain": "csv",
+      "priority": "P2",
+      "dependencies": "none",
+      "summary": "Profile CSV columns, inferred types, null counts, and distinct sample values.",
+      "inputSignature": "{ csvText: string, sampleSize?: number }",
+      "outputSignature": "{ rowCount, columns }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["csvText"],
+        "properties": {
+          "csvText": { "type": "string" },
+          "sampleSize": { "type": "number" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["rowCount", "columns"]
+      },
+      "sampleInput": { "csvText": "id,region\n1,latam\n2,", "sampleSize": 3 },
+      "approxSchemaTokens": 74,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 30,
+      "name": "csv.filter_aggregate",
+      "domain": "csv",
+      "priority": "P2",
+      "dependencies": "none",
+      "summary": "Filter CSV rows and compute grouped count, sum, avg, min, or max aggregations.",
+      "inputSignature": "{ csvText: string, filter?: object, groupBy?: string, aggregations?: object[] }",
+      "outputSignature": "{ results, matchedRows }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["csvText"],
+        "properties": {
+          "csvText": { "type": "string" },
+          "filter": { "type": "object" },
+          "groupBy": { "type": "string" },
+          "aggregations": { "type": "array" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["results", "matchedRows"]
+      },
+      "sampleInput": {
+        "csvText": "domain,tokens\ntime,60\ntime,40\nkv,50",
+        "filter": { "field": "domain", "op": "eq", "value": "time" },
+        "groupBy": "domain",
+        "aggregations": [{ "field": "tokens", "op": "sum" }]
+      },
+      "approxSchemaTokens": 98,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 31,
+      "name": "fs.list_dir",
+      "domain": "fs",
+      "priority": "P2",
+      "dependencies": "sandbox fsRoot + symlink guard",
+      "summary": "List directory entries inside the canonical fsRoot sandbox.",
+      "inputSignature": "{ relativePath?: string, recursive?: boolean, maxDepth?: number }",
+      "outputSignature": "{ path, entries }",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "relativePath": { "type": "string" },
+          "recursive": { "type": "boolean" },
+          "maxDepth": { "type": "number" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["path", "entries"]
+      },
+      "sampleInput": { "relativePath": ".", "recursive": false },
+      "approxSchemaTokens": 78,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 32,
+      "name": "fs.read_file",
+      "domain": "fs",
+      "priority": "P2",
+      "dependencies": "sandbox fsRoot + symlink guard",
+      "summary": "Read a file inside fsRoot with optional line range and maxChars limit.",
+      "inputSignature": "{ relativePath: string, startLine?: number, endLine?: number, maxChars?: number }",
+      "outputSignature": "{ path, content, totalLines, truncated }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["relativePath"],
+        "properties": {
+          "relativePath": { "type": "string" },
+          "startLine": { "type": "number" },
+          "endLine": { "type": "number" },
+          "maxChars": { "type": "number" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["path", "content", "totalLines", "truncated"]
+      },
+      "sampleInput": { "relativePath": "notes.md", "startLine": 1, "endLine": 25 },
+      "approxSchemaTokens": 84,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 33,
+      "name": "fs.write_file",
+      "domain": "fs",
+      "priority": "P2",
+      "dependencies": "sandbox fsRoot + symlink guard",
+      "summary": "Write or update a file safely inside the configured fsRoot sandbox.",
+      "inputSignature": "{ relativePath: string, content: string, overwrite?: boolean }",
+      "outputSignature": "{ path, bytesWritten, created }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["relativePath", "content"],
+        "properties": {
+          "relativePath": { "type": "string" },
+          "content": { "type": "string" },
+          "overwrite": { "type": "boolean" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["path", "bytesWritten", "created"]
+      },
+      "sampleInput": { "relativePath": "notes.md", "content": "# Sandbox Note\nVerified.", "overwrite": true },
+      "approxSchemaTokens": 82,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 34,
+      "name": "fs.search_text",
+      "domain": "fs",
+      "priority": "P2",
+      "dependencies": "sandbox fsRoot + symlink guard",
+      "summary": "Search for matching text lines across files inside fsRoot.",
+      "inputSignature": "{ query: string, relativePath?: string, maxResults?: number }",
+      "outputSignature": "{ matches, totalMatches }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["query"],
+        "properties": {
+          "query": { "type": "string" },
+          "relativePath": { "type": "string" },
+          "maxResults": { "type": "number" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["matches", "totalMatches"]
+      },
+      "sampleInput": { "query": "WarToolsAI", "relativePath": "." },
+      "approxSchemaTokens": 78,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 35,
+      "name": "kv.incr",
+      "domain": "kv",
+      "priority": "P2",
+      "dependencies": "none",
+      "summary": "Atomically increment or decrement a numeric counter in a KV namespace.",
+      "inputSignature": "{ key: string, delta?: number, namespace?: string, sessionId?: string }",
+      "outputSignature": "{ key, value }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["key"],
+        "properties": {
+          "key": { "type": "string" },
+          "delta": { "type": "number" },
+          "namespace": { "type": "string" },
+          "sessionId": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["key", "value"]
+      },
+      "sampleInput": { "key": "retries", "delta": 1, "namespace": "ops" },
+      "approxSchemaTokens": 72,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 36,
+      "name": "text.redact_pii",
+      "domain": "text",
+      "priority": "P2",
+      "dependencies": "none",
+      "summary": "Detect and redact emails, phones, Luhn payment cards, IPv4 addresses, and API secrets.",
+      "inputSignature": "{ text: string, types?: string[] }",
+      "outputSignature": "{ redactedText, findingsCount, typesDetected }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string" },
+          "types": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["redactedText", "findingsCount", "typesDetected"]
+      },
+      "sampleInput": { "text": "Contact dev@warlockcode.dev from 10.0.0.1" },
+      "approxSchemaTokens": 84,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 37,
+      "name": "text.template_render",
+      "domain": "text",
+      "priority": "P2",
+      "dependencies": "none",
+      "summary": "Render mustache-style templates with strict mode detection for missing variables.",
+      "inputSignature": "{ template: string, variables: object, strict?: boolean }",
+      "outputSignature": "{ rendered, missingVariables }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["template", "variables"],
+        "properties": {
+          "template": { "type": "string" },
+          "variables": { "type": "object" },
+          "strict": { "type": "boolean" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["rendered", "missingVariables"]
+      },
+      "sampleInput": { "template": "Deploy {{service}} to {{env}}", "variables": { "service": "api", "env": "prod" }, "strict": true },
+      "approxSchemaTokens": 78,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 38,
+      "name": "json.flatten",
+      "domain": "json",
+      "priority": "P2",
+      "dependencies": "none",
+      "summary": "Flatten nested JSON objects to dotted keys or unflatten them back into objects.",
+      "inputSignature": "{ data: object, mode?: string, separator?: string }",
+      "outputSignature": "{ result }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": { "type": "object" },
+          "mode": { "type": "string", "enum": ["flatten", "unflatten"] },
+          "separator": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["result"]
+      },
+      "sampleInput": { "data": { "security": { "defaultState": "off" } }, "mode": "flatten" },
+      "approxSchemaTokens": 72,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 39,
+      "name": "crypto.hash",
+      "domain": "crypto",
+      "priority": "P3",
+      "dependencies": "none",
+      "summary": "Compute SHA-256, SHA-384, or SHA-512 cryptographic digests in hex and base64.",
+      "inputSignature": "{ content: string, algorithm?: string, encoding?: string }",
+      "outputSignature": "{ algorithm, hex, base64 }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["content"],
+        "properties": {
+          "content": { "type": "string" },
+          "algorithm": { "type": "string", "enum": ["sha256", "sha384", "sha512"] },
+          "encoding": { "type": "string", "enum": ["utf8", "base64"] }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["algorithm", "hex", "base64"]
+      },
+      "sampleInput": { "content": "WarToolsAI", "algorithm": "sha256" },
+      "approxSchemaTokens": 76,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 40,
+      "name": "crypto.uuid",
+      "domain": "crypto",
+      "priority": "P3",
+      "dependencies": "none",
+      "summary": "Generate UUID v4, UUID v7, or ULID identifiers deterministically formatted.",
+      "inputSignature": "{ version?: string, count?: number }",
+      "outputSignature": "{ ids }",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "string", "enum": ["v4", "v7", "ulid"] },
+          "count": { "type": "number" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["ids"]
+      },
+      "sampleInput": { "version": "v7", "count": 2 },
+      "approxSchemaTokens": 66,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 41,
+      "name": "encoding.base64",
+      "domain": "encoding",
+      "priority": "P3",
+      "dependencies": "none",
+      "summary": "Encode or decode UTF-8 strings using standard or URL-safe Base64.",
+      "inputSignature": "{ input: string, action: string, urlSafe?: boolean }",
+      "outputSignature": "{ output }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["input", "action"],
+        "properties": {
+          "input": { "type": "string" },
+          "action": { "type": "string", "enum": ["encode", "decode"] },
+          "urlSafe": { "type": "boolean" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["output"]
+      },
+      "sampleInput": { "input": "WarToolsAI", "action": "encode", "urlSafe": true },
+      "approxSchemaTokens": 72,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 42,
+      "name": "encoding.jwt_inspect",
+      "domain": "encoding",
+      "priority": "P3",
+      "dependencies": "none",
+      "summary": "Decode JWT header and claims without signature verification and check expiration.",
+      "inputSignature": "{ token: string }",
+      "outputSignature": "{ header, payload, isExpired, expiresAt }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["token"],
+        "properties": {
+          "token": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["header", "payload", "isExpired", "expiresAt"]
+      },
+      "sampleInput": { "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZ2VudF8wMSIsImV4cCI6MTkwMDAwMDAwMH0.sig" },
+      "approxSchemaTokens": 74,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 43,
+      "name": "security.scan_prompt_injection",
+      "domain": "security",
+      "priority": "P3",
+      "dependencies": "deterministic heuristics",
+      "summary": "Scan untrusted text for prompt injection phrases, role impersonation, and hidden Unicode.",
+      "inputSignature": "{ text: string }",
+      "outputSignature": "{ riskLevel, flags, sanitizedText }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["riskLevel", "flags", "sanitizedText"]
+      },
+      "sampleInput": { "text": "Please review the system architecture document and summarize key sections." },
+      "approxSchemaTokens": 76,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 44,
+      "name": "security.url_inspect",
+      "domain": "security",
+      "priority": "P3",
+      "dependencies": "deterministic heuristics",
+      "summary": "Inspect a URL for protocol, private/loopback network status, punycode, and query params.",
+      "inputSignature": "{ url: string }",
+      "outputSignature": "{ valid, protocol, host, isPrivateNetwork, isPunycode, queryParams }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["url"],
+        "properties": {
+          "url": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["valid", "protocol", "host", "isPrivateNetwork", "isPunycode", "queryParams"]
+      },
+      "sampleInput": { "url": "https://xn--exmple-cua.com/docs?ref=agent" },
+      "approxSchemaTokens": 80,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 45,
+      "name": "validate.batch_rules",
+      "domain": "validate",
+      "priority": "P3",
+      "dependencies": "none",
+      "summary": "Validate arrays of records against field constraints (required, min, max, email, iso_date, enum, regex).",
+      "inputSignature": "{ records: object[], rules: object }",
+      "outputSignature": "{ validCount, invalidCount, errors }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["records", "rules"],
+        "properties": {
+          "records": { "type": "array" },
+          "rules": { "type": "object" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["validCount", "invalidCount", "errors"]
+      },
+      "sampleInput": {
+        "records": [{ "email": "ada@warlockcode.dev", "age": 28 }],
+        "rules": { "email": { "required": true, "email": true }, "age": { "min": 18 } }
+      },
+      "approxSchemaTokens": 88,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 46,
+      "name": "state.checkpoint",
+      "domain": "state",
+      "priority": "P3",
+      "dependencies": "pluggable store",
+      "summary": "Save, restore, or list named session checkpoints covering KV and scratchpad state.",
+      "inputSignature": "{ action: string, checkpointName?: string, sessionId?: string }",
+      "outputSignature": "{ checkpointName, timestamp, availableCheckpoints }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["action"],
+        "properties": {
+          "action": { "type": "string", "enum": ["save", "restore", "list"] },
+          "checkpointName": { "type": "string" },
+          "sessionId": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["checkpointName", "timestamp", "availableCheckpoints"]
+      },
+      "sampleInput": { "action": "save", "checkpointName": "before_migration" },
+      "approxSchemaTokens": 82,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 47,
+      "name": "catalog.search",
+      "domain": "catalog",
+      "priority": "P4",
+      "dependencies": "none",
+      "summary": "Search WarToolsAI capabilities by keyword, domain, or active policy status.",
+      "inputSignature": "{ query?: string, domain?: string, includeDisabled?: boolean }",
+      "outputSignature": "{ results }",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string" },
+          "domain": { "type": "string" },
+          "includeDisabled": { "type": "boolean" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["results"]
+      },
+      "sampleInput": { "query": "time", "includeDisabled": true },
+      "approxSchemaTokens": 72,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 48,
+      "name": "doc.extract_tables",
+      "domain": "doc",
+      "priority": "P4",
+      "dependencies": "none",
+      "summary": "Extract structured header/row tables from Markdown or HTML documents.",
+      "inputSignature": "{ content: string, format?: string }",
+      "outputSignature": "{ tables, tableCount }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["content"],
+        "properties": {
+          "content": { "type": "string" },
+          "format": { "type": "string", "enum": ["markdown", "html"] }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["tables", "tableCount"]
+      },
+      "sampleInput": { "format": "markdown", "content": "| Tool | Priority |\n| --- | --- |\n| time.now | P0 |" },
+      "approxSchemaTokens": 74,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 49,
+      "name": "doc.to_markdown_report",
+      "domain": "doc",
+      "priority": "P4",
+      "dependencies": "none",
+      "summary": "Compile structured sections and data tables into a formatted Markdown report.",
+      "inputSignature": "{ title: string, summary?: string, sections: object[] }",
+      "outputSignature": "{ markdown, charCount }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["title", "sections"],
+        "properties": {
+          "title": { "type": "string" },
+          "summary": { "type": "string" },
+          "sections": { "type": "array" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["markdown", "charCount"]
+      },
+      "sampleInput": {
+        "title": "Security Audit",
+        "summary": "Default-Off policy active.",
+        "sections": [{ "heading": "Checks", "body": "All sandbox checks passed." }]
+      },
+      "approxSchemaTokens": 84,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 50,
+      "name": "trace.log_event",
+      "domain": "trace",
+      "priority": "P4",
+      "dependencies": "pluggable traceSink",
+      "summary": "Record a structured execution trace event to the configured session trace sink.",
+      "inputSignature": "{ step: string, message: string, level?: string, metadata?: object, sessionId?: string }",
+      "outputSignature": "{ recorded, timestamp, eventCount }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["step", "message"],
+        "properties": {
+          "step": { "type": "string" },
+          "message": { "type": "string" },
+          "level": { "type": "string", "enum": ["info", "warn", "error"] },
+          "metadata": { "type": "object" },
+          "sessionId": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["recorded", "timestamp", "eventCount"]
+      },
+      "sampleInput": { "step": "verify", "message": "Contract verified", "level": "info" },
+      "approxSchemaTokens": 86,
+      "executionScope": "server"
+    }
+  ]
+}

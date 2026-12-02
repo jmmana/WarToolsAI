@@ -1,0 +1,64 @@
+{
+  "domain": "json",
+  "cases": [
+    {
+      "id": "json.query.disabled",
+      "tool": "json.query",
+      "config": { "preset": "none", "enable": [] },
+      "input": { "data": { "a": 1 }, "expression": "$.a" },
+      "expect": { "ok": false, "errorCode": "TOOL_DISABLED" }
+    },
+    {
+      "id": "json.query.happy",
+      "tool": "json.query",
+      "config": { "preset": "none", "enable": ["json.*"] },
+      "input": { "data": { "items": [{ "name": "t1" }, { "name": "t2" }] }, "expression": "$.items[*].name" },
+      "expect": { "ok": true, "dataEquals": { "matches": ["t1", "t2"], "count": 2 } }
+    },
+    {
+      "id": "json.repair.happy",
+      "tool": "json.repair",
+      "config": { "preset": "none", "enable": ["json.*"] },
+      "input": { "rawText": "```json\n{'ok': true,}\n```" },
+      "expect": { "ok": true, "dataEquals": { "repaired": true, "data": { "ok": true } } }
+    },
+    {
+      "id": "json.repair.invalid",
+      "tool": "json.repair",
+      "config": { "preset": "none", "enable": ["json.repair"] },
+      "input": { "rawText": "<<<not json>>>" },
+      "expect": { "ok": false, "errorCode": "REPAIR_FAILED" }
+    },
+    {
+      "id": "json.validate.errors",
+      "tool": "json.validate",
+      "config": { "preset": "none", "enable": ["json.validate"] },
+      "input": {
+        "data": { "ttl": 0 },
+        "schema": { "type": "object", "required": ["key", "ttl"], "properties": { "key": { "type": "string" }, "ttl": { "type": "number", "minimum": 1 } } }
+      },
+      "expect": { "ok": true, "dataEquals": { "valid": false } }
+    },
+    {
+      "id": "json.diff.happy",
+      "tool": "json.diff",
+      "config": { "preset": "none", "enable": ["json.diff"] },
+      "input": { "before": { "a": 1, "b": 2 }, "after": { "a": 1, "c": 3 } },
+      "expect": { "ok": true, "dataEquals": { "hasChanges": true, "added": { "c": 3 }, "removed": { "b": 2 }, "modified": {} } }
+    },
+    {
+      "id": "json.flatten.happy",
+      "tool": "json.flatten",
+      "config": { "preset": "none", "enable": ["json.flatten"] },
+      "input": { "data": { "a": { "b": 1 } }, "mode": "flatten" },
+      "expect": { "ok": true, "dataEquals": { "result": { "a.b": 1 } } }
+    },
+    {
+      "id": "json.output_truncated",
+      "tool": "json.flatten",
+      "config": { "preset": "none", "enable": ["json.flatten"], "security": { "maxOutputChars": 15 } },
+      "input": { "data": { "longKeyName": { "nested": "value_123456" } } },
+      "expect": { "ok": true, "metaTruncated": true }
+    }
+  ]
+}

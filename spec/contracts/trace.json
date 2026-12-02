@@ -1,0 +1,27 @@
+{
+  "domain": "trace",
+  "cases": [
+    {
+      "id": "trace.log_event.disabled",
+      "tool": "trace.log_event",
+      "config": { "preset": "none", "enable": [] },
+      "input": { "step": "init", "message": "ok" },
+      "expect": { "ok": false, "errorCode": "TOOL_DISABLED" }
+    },
+    {
+      "id": "trace.log_event.invalid",
+      "tool": "trace.log_event",
+      "config": { "preset": "none", "enable": ["trace.log_event"] },
+      "input": { "step": "", "message": "" },
+      "expect": { "ok": false, "errorCode": "INVALID_INPUT" }
+    },
+    {
+      "id": "trace.log_event.sink_and_export",
+      "tool": "trace.log_event",
+      "useTraceSink": true,
+      "config": { "preset": "none", "enable": ["trace.log_event"] },
+      "input": { "sessionId": "t1", "step": "verify", "message": "Contract verified", "level": "info" },
+      "expect": { "ok": true, "dataEquals": { "recorded": true, "eventCount": 1 } }
+    }
+  ]
+}

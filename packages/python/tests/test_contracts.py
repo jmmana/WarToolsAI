@@ -1,0 +1,190 @@
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+
+PKG_DIR = Path(__file__).resolve().parent.parent
+SRC_DIR = PKG_DIR / "src"
+ROOT_DIR = PKG_DIR.parent.parent
+CONTRACTS_DIR = ROOT_DIR / "spec" / "contracts"
+
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from warlockcode_wartools_ai import FileTraceSink, JsonFileKvStore, WarTools  # noqa: E402
+
+
+class _ContractHandler(BaseHTTPRequestHandler):
+    def log_message(self, format: str, *args: Any) -> None:
+        return
+
+    def do_GET(self) -> None:
+        if self.path == "/article":
+            html = (
+                '<!doctype html><html lang="en"><head><title>WarTools Article</title>'
+                '<meta name="description" content="Deterministic tool execution" />'
+                '<meta name="author" content="WarlockCode" /></head>'
+                '<body><h1>WarTools Article</h1><p>Hello World from local contract server.</p>'
+                '<a href="/docs">Internal Docs</a><a href="https://external.example.org/out">External</a></body></html>'
+            ).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(html)
+            return
+        if self.path == "/api/data":
+            body = json.dumps({"service": "wartools", "ok": True}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if self.path == "/slow":
+            time.sleep(0.4)
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"{}")
+            return
+        self.send_response(404)
+        self.end_headers()
+
+
+def _replace_placeholders(val: Any, vars_map: dict[str, str]) -> Any:
+    if isinstance(val, str):
+        out = val
+        for k, v in vars_map.items():
+            out = out.replace(f"{{{{{k}}}}}", v)
+        return out
+    if isinstance(val, list):
+        return [_replace_placeholders(x, vars_map) for x in val]
+    if isinstance(val, dict):
+        return {k: _replace_placeholders(v, vars_map) for k, v in val.items()}
+    return val
+
+
+class PythonContractsTest(unittest.TestCase):
+    server: ThreadingHTTPServer
+    base_url: str
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), _ContractHandler)
+        port = cls.server.server_address[1]
+        cls.base_url = f"http://127.0.0.1:{port}"
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def test_all_17_domain_contracts(self) -> None:
+        files = sorted(CONTRACTS_DIR.glob("*.json"))
+        self.assertEqual(len(files), 17)
+        vars_map = {"LOCAL_HTTP_URL": self.base_url}
+
+        for contract_file in files:
+            contract = json.loads(contract_file.read_text(encoding="utf-8"))
+            for case in contract["cases"]:
+                with self.subTest(domain=contract["domain"], case=case["id"]):
+                    tmp = Path(tempfile.mkdtemp(prefix="wartools-py-"))
+                    try:
+                        fs_root = tmp / "sandbox"
+                        fs_root.mkdir(parents=True, exist_ok=True)
+                        store_file = tmp / "store.json"
+                        trace_file = tmp / "trace.jsonl"
+
+                        if case.get("createSymlinkEscape"):
+                            outside = tmp / "outside_secret.txt"
+                            outside.write_text("SECRET", encoding="utf-8")
+                            os.symlink(outside, fs_root / case["createSymlinkEscape"]["linkName"])
+
+                        cfg = case.get("config") or {}
+                        sec = dict(cfg.get("security") or {})
+                        if case.get("useSandboxFs"):
+                            sec["fsRoot"] = str(fs_root)
+
+                        def build_kit() -> WarTools:
+                            return WarTools.create(
+                                preset=cfg.get("preset", "none"),
+                                enable=cfg.get("enable", []),
+                                security=sec,
+                                store=JsonFileKvStore(str(store_file)) if case.get("persistentStore") else None,
+                                trace_sink=FileTraceSink(str(trace_file)) if case.get("useTraceSink") else None,
+                            )
+
+                        kit = build_kit()
+                        for step in case.get("setup") or []:
+                            res = kit.execute(step["tool"], _replace_placeholders(step.get("input") or {}, vars_map))
+                            self.assertTrue(res["ok"], f"Setup failed in {case['id']}: {res['error']}")
+
+                        if case.get("restartInstance"):
+                            kit = build_kit()
+
+                        for step in case.get("preInput") or []:
+                            res = kit.execute(step["tool"], _replace_placeholders(step.get("input") or {}, vars_map))
+                            self.assertTrue(res["ok"], f"PreInput failed in {case['id']}: {res['error']}")
+
+                        res = kit.execute(case["tool"], _replace_placeholders(case.get("input") or {}, vars_map))
+                        expect = case["expect"]
+                        self.assertEqual(res["ok"], expect["ok"], f"{case['id']} -> {res['error']}")
+
+                        if not expect["ok"] and expect.get("errorCode"):
+                            self.assertEqual(res["error"]["code"], expect["errorCode"])
+
+                        if "metaTruncated" in expect:
+                            self.assertEqual(res["meta"]["truncated"], expect["metaTruncated"])
+
+                        for key in expect.get("dataKeys") or []:
+                            self.assertIn(key, res["data"])
+
+                        for k, v in (expect.get("dataEquals") or {}).items():
+                            self.assertEqual(res["data"][k], v, f"{case['id']} field {k}")
+
+                        for k, substr in (expect.get("dataContains") or {}).items():
+                            self.assertIn(substr, str(res["data"].get(k, "")))
+
+                        if case.get("useTraceSink") and res["ok"]:
+                            self.assertTrue(trace_file.exists())
+                            exported = kit.export_traces((case.get("input") or {}).get("sessionId", "default"))
+                            self.assertEqual(len(exported), 1)
+                    finally:
+                        shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_mcp_stdio_default_off(self) -> None:
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(SRC_DIR)
+        reqs = "\n".join([
+            json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize"}),
+            json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
+            json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "kv.get", "arguments": {"key": "x"}}}),
+        ]) + "\n"
+        proc = subprocess.run(
+            [sys.executable, "-m", "warlockcode_wartools_ai.mcp", "--enable", "time.now"],
+            input=reqs,
+            text=True,
+            capture_output=True,
+            env=env,
+            timeout=10,
+            check=True,
+        )
+        lines = [json.loads(l) for l in proc.stdout.strip().splitlines() if l.strip()]
+        self.assertEqual(len(lines), 3)
+        self.assertEqual([t["name"] for t in lines[1]["result"]["tools"]], ["time.now"])
+        self.assertTrue(lines[2]["result"]["isError"])
+        self.assertEqual(json.loads(lines[2]["result"]["content"][0]["text"])["error"]["code"], "TOOL_DISABLED")
+
+
+if __name__ == "__main__":
+    unittest.main()

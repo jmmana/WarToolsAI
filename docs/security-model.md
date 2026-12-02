@@ -1,12 +1,18 @@
-# Security model
+# Security Model
 
-These requirements apply as tools are implemented.
+WarToolsAI enforces defense-in-depth across every runtime implementation:
 
-- **Activation.** A host opts into tools explicitly, and execution checks the active set even when invoked directly.
-- **Network.** Restrict requests to explicitly allowed destinations with bounded sizes and timeouts. Apply the same destination policy after DNS resolution and at each redirect. Keep credentials out of arguments, results and traces unless the host supplies a dedicated secure integration.
-- **Files.** Scope all file access to the configured root, enforce the boundary when opening files, and constrain recursion, file size and write behavior.
-- **Evaluation.** Use restricted parsers for expressions and templates, and bound the resource use of regular expressions and input processing.
-- **Session state.** Isolate storage and traces by trusted host session. Limit stored data and exclude secrets from telemetry.
-- **Untrusted results.** Treat fetched content and documents as data. Surface prompt-injection indicators as advisory signals.
-
-Use [SECURITY.md](../SECURITY.md) for reporting.
+1. **Default-Off Execution Policy**: Calling any disabled tool immediately returns `ok: false` with `error.code = "TOOL_DISABLED"`.
+2. **Filesystem Sandboxing (`fs.*`)**:
+   - All paths are resolved relative to canonical `fsRoot`.
+   - `../` traversal, absolute paths, and symlink targets pointing outside `fsRoot` (verified via `realpath`) are rejected with `SANDBOX_PATH_DENIED`.
+3. **Outbound Web SSRF Protection (`web.*`)**:
+   - Only `http:` and `https:` protocols are permitted (`UNSUPPORTED_PROTOCOL`).
+   - Targets must match `security.httpAllowDomains` and not match `security.httpBlockDomains` (`DOMAIN_NOT_ALLOWED`).
+   - Literal and DNS-resolved private, loopback, and link-local IP addresses are blocked (`PRIVATE_NETWORK_BLOCKED`).
+   - Redirects (`3xx`) are handled manually and re-validated at every hop.
+   - Request timeouts return structured `TIMEOUT` errors.
+4. **AST-Only Math (`math.eval`)**:
+   - Uses a recursive-descent parser with no `eval()` or dynamic code execution (`EXPRESSION_ERROR`, `DIVISION_BY_ZERO`).
+5. **Bounded Outputs**:
+   - Every response tracks `meta.truncated` against `security.maxOutputChars`.

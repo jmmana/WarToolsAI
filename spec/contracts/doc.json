@@ -1,0 +1,33 @@
+{
+  "domain": "doc",
+  "cases": [
+    {
+      "id": "doc.extract_tables.disabled",
+      "tool": "doc.extract_tables",
+      "config": { "preset": "none", "enable": [] },
+      "input": { "content": "| a |\n| --- |\n| 1 |", "format": "markdown" },
+      "expect": { "ok": false, "errorCode": "TOOL_DISABLED" }
+    },
+    {
+      "id": "doc.extract_tables.markdown",
+      "tool": "doc.extract_tables",
+      "config": { "preset": "none", "enable": ["doc.*"] },
+      "input": { "format": "markdown", "content": "| Tool | Priority |\n| --- | --- |\n| time.now | P0 |" },
+      "expect": { "ok": true, "dataEquals": { "tableCount": 1 } }
+    },
+    {
+      "id": "doc.to_markdown_report.happy",
+      "tool": "doc.to_markdown_report",
+      "config": { "preset": "none", "enable": ["doc.to_markdown_report"] },
+      "input": { "title": "Audit", "summary": "Summary", "sections": [{ "heading": "S1", "body": "Body" }] },
+      "expect": { "ok": true, "dataContains": { "markdown": "# Audit" } }
+    },
+    {
+      "id": "doc.output_truncated",
+      "tool": "doc.to_markdown_report",
+      "config": { "preset": "none", "enable": ["doc.to_markdown_report"], "security": { "maxOutputChars": 20 } },
+      "input": { "title": "Long Title Report", "sections": [{ "heading": "H", "body": "Long body content" }] },
+      "expect": { "ok": true, "metaTruncated": true }
+    }
+  ]
+}

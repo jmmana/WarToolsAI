@@ -1,44 +1,7 @@
-import type { PresetName, ToolDescriptor, WarToolsConfig } from './types';
+import manifest from '../../spec/registry-manifest.json';
+import type { PresetDefinition, PresetName, ToolDescriptor, WarToolsConfig } from './types';
 
-export interface PresetDefinition {
-  name: PresetName;
-  label: string;
-  selectors: string[];
-  description: string;
-}
-
-export const OFFICIAL_PRESETS: PresetDefinition[] = [
-  {
-    name: 'none',
-    label: 'none',
-    selectors: [],
-    description: 'Default. Zero tools active until explicitly enabled.',
-  },
-  {
-    name: 'minimal',
-    label: 'minimal',
-    selectors: ['time.now', 'kv.get', 'kv.set', 'scratchpad.add_note'],
-    description: 'Lightweight assistant tools for clock, session KV, and quick notes.',
-  },
-  {
-    name: 'agent-core',
-    label: 'agent-core',
-    selectors: ['time.*', 'scratchpad.*', 'kv.*'],
-    description: 'Autonomous multi-step agents with clock, scratchpad plan, and KV state.',
-  },
-  {
-    name: 'research',
-    label: 'research',
-    selectors: ['time.now', 'web.*', 'text.chunk', 'scratchpad.*'],
-    description: 'Web retrieval, chunking, and structured note-taking.',
-  },
-  {
-    name: 'data-ops',
-    label: 'data-ops',
-    selectors: ['json.*', 'csv.*', 'text.*', 'math.*'],
-    description: 'Deterministic data transformation, JSON/CSV analysis, and exact arithmetic.',
-  },
-];
+export const PRESET_DEFINITIONS: PresetDefinition[] = manifest.presets as PresetDefinition[];
 
 export const DEFAULT_CONFIG: WarToolsConfig = {
   defaultState: 'off',
@@ -46,18 +9,20 @@ export const DEFAULT_CONFIG: WarToolsConfig = {
   enable: [],
   security: {
     fsRoot: './workspace',
-    httpAllowDomains: ['example.com', 'httpbin.org', 'api.github.com'],
+    httpAllowDomains: ['api.github.com', 'example.com'],
+    httpBlockDomains: [],
+    allowPrivateTestLoopback: false,
     maxOutputChars: 16000,
     timeoutMs: 10000,
   },
 };
 
-export function resolveSelectors(
+export function resolveActiveTools(
   catalog: ToolDescriptor[],
   preset: PresetName,
   explicitEnable: string[],
 ): Set<string> {
-  const presetObj = OFFICIAL_PRESETS.find((p) => p.name === preset);
+  const presetObj = PRESET_DEFINITIONS.find((p) => p.name === preset);
   const selectors = new Set<string>([
     ...(presetObj ? presetObj.selectors : []),
     ...explicitEnable.map((s) => s.trim()).filter(Boolean),
@@ -72,9 +37,7 @@ export function resolveSelectors(
     if (selector.endsWith('.*')) {
       const domain = selector.slice(0, -2);
       for (const tool of catalog) {
-        if (tool.domain === domain) {
-          active.add(tool.name);
-        }
+        if (tool.domain === domain) active.add(tool.name);
       }
       continue;
     }

@@ -1,0 +1,80 @@
+{
+  "domain": "kv",
+  "cases": [
+    {
+      "id": "kv.set.disabled",
+      "tool": "kv.set",
+      "config": { "preset": "none", "enable": [] },
+      "input": { "key": "a", "value": 1 },
+      "expect": { "ok": false, "errorCode": "TOOL_DISABLED" }
+    },
+    {
+      "id": "kv.set_and_get.happy",
+      "tool": "kv.set",
+      "config": { "preset": "none", "enable": ["kv.*"] },
+      "input": { "key": "session.flag", "value": { "ready": true }, "namespace": "ns1", "ttlSeconds": 120 },
+      "expect": { "ok": true, "dataEquals": { "key": "session.flag", "namespace": "ns1", "stored": true } }
+    },
+    {
+      "id": "kv.get.happy",
+      "tool": "kv.get",
+      "config": { "preset": "none", "enable": ["kv.*"] },
+      "setup": [{ "tool": "kv.set", "input": { "key": "k1", "value": "v1", "namespace": "ns_get" } }],
+      "input": { "key": "k1", "namespace": "ns_get" },
+      "expect": { "ok": true, "dataEquals": { "found": true, "key": "k1", "value": "v1" } }
+    },
+    {
+      "id": "kv.list.prefix",
+      "tool": "kv.list",
+      "config": { "preset": "none", "enable": ["kv.*"] },
+      "setup": [
+        { "tool": "kv.set", "input": { "key": "user:1", "value": "a", "namespace": "ns_list" } },
+        { "tool": "kv.set", "input": { "key": "user:2", "value": "b", "namespace": "ns_list" } },
+        { "tool": "kv.set", "input": { "key": "other:1", "value": "c", "namespace": "ns_list" } }
+      ],
+      "input": { "namespace": "ns_list", "prefix": "user:" },
+      "expect": { "ok": true, "dataEquals": { "count": 2 } }
+    },
+    {
+      "id": "kv.delete.happy",
+      "tool": "kv.delete",
+      "config": { "preset": "none", "enable": ["kv.*"] },
+      "setup": [{ "tool": "kv.set", "input": { "key": "delme", "value": 42, "namespace": "ns_del" } }],
+      "input": { "key": "delme", "namespace": "ns_del" },
+      "expect": { "ok": true, "dataEquals": { "deleted": true, "key": "delme" } }
+    },
+    {
+      "id": "kv.incr.happy",
+      "tool": "kv.incr",
+      "config": { "preset": "none", "enable": ["kv.*"] },
+      "setup": [{ "tool": "kv.incr", "input": { "key": "retries", "delta": 2, "namespace": "ns_incr" } }],
+      "input": { "key": "retries", "delta": 3, "namespace": "ns_incr" },
+      "expect": { "ok": true, "dataEquals": { "key": "retries", "value": 5 } }
+    },
+    {
+      "id": "kv.invalid_key",
+      "tool": "kv.get",
+      "config": { "preset": "none", "enable": ["kv.get"] },
+      "input": { "key": "" },
+      "expect": { "ok": false, "errorCode": "INVALID_INPUT" }
+    },
+    {
+      "id": "kv.persistent_ttl_across_restart",
+      "tool": "kv.get",
+      "persistentStore": true,
+      "config": { "preset": "none", "enable": ["kv.*"] },
+      "setup": [{ "tool": "kv.set", "input": { "key": "persist_key", "value": "hello", "namespace": "persist", "ttlSeconds": 600 } }],
+      "restartInstance": true,
+      "input": { "key": "persist_key", "namespace": "persist" },
+      "expect": { "ok": true, "dataEquals": { "found": true, "value": "hello" } }
+    },
+    {
+      "id": "kv.output_truncated",
+      "tool": "kv.get",
+      "config": { "preset": "none", "enable": ["kv.*"], "security": { "maxOutputChars": 25 } },
+      "setup": [{ "tool": "kv.set", "input": { "key": "big", "value": "012345678901234567890123456789" } }],
+      "input": { "key": "big" },
+      "expect": { "ok": true, "metaTruncated": true }
+    }
+  ]
+}

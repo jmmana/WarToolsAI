@@ -1,0 +1,31 @@
+{
+  "name": "@warlockcode/wartools-ai",
+  "version": "0.1.0",
+  "description": "Modular, Default-Off tool runtime and MCP server for AI agents.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/cjs/index.cjs",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.cjs"
+    }
+  },
+  "bin": {
+    "wartools-ai": "./dist/esm/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/contracts.test.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

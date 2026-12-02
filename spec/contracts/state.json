@@ -1,0 +1,34 @@
+{
+  "domain": "state",
+  "cases": [
+    {
+      "id": "state.checkpoint.disabled",
+      "tool": "state.checkpoint",
+      "config": { "preset": "none", "enable": [] },
+      "input": { "action": "list" },
+      "expect": { "ok": false, "errorCode": "TOOL_DISABLED" }
+    },
+    {
+      "id": "state.checkpoint.save_and_restore_across_restart",
+      "tool": "kv.get",
+      "persistentStore": true,
+      "config": { "preset": "none", "enable": ["state.*", "kv.*", "scratchpad.*"] },
+      "setup": [
+        { "tool": "kv.set", "input": { "sessionId": "s_cp", "key": "step", "value": "v1" } },
+        { "tool": "state.checkpoint", "input": { "sessionId": "s_cp", "action": "save", "checkpointName": "cp1" } },
+        { "tool": "kv.set", "input": { "sessionId": "s_cp", "key": "step", "value": "v2_mutated" } }
+      ],
+      "restartInstance": true,
+      "preInput": [{ "tool": "state.checkpoint", "input": { "sessionId": "s_cp", "action": "restore", "checkpointName": "cp1" } }],
+      "input": { "sessionId": "s_cp", "key": "step" },
+      "expect": { "ok": true, "dataEquals": { "found": true, "value": "v1" } }
+    },
+    {
+      "id": "state.checkpoint.not_found",
+      "tool": "state.checkpoint",
+      "config": { "preset": "none", "enable": ["state.checkpoint"] },
+      "input": { "action": "restore", "checkpointName": "missing" },
+      "expect": { "ok": false, "errorCode": "CHECKPOINT_NOT_FOUND" }
+    }
+  ]
+}

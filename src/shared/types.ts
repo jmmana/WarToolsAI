@@ -1,5 +1,4 @@
 export type ToolPriority = 'P0' | 'P1' | 'P2' | 'P3' | 'P4';
-
 export type PresetName = 'none' | 'minimal' | 'agent-core' | 'research' | 'data-ops';
 
 export interface ToolDescriptor {
@@ -12,23 +11,31 @@ export interface ToolDescriptor {
   inputSignature: string;
   outputSignature: string;
   inputSchema: Record<string, unknown>;
+  outputSchema?: Record<string, unknown>;
   sampleInput: Record<string, unknown>;
   approxSchemaTokens: number;
   executionScope: 'local' | 'server';
 }
 
-export interface WarToolsSecurityConfig {
-  fsRoot: string;
-  httpAllowDomains: string[];
-  maxOutputChars: number;
-  timeoutMs: number;
+export interface PresetDefinition {
+  name: PresetName;
+  label: string;
+  selectors: string[];
+  description: string;
 }
 
 export interface WarToolsConfig {
   defaultState: 'off';
   preset: PresetName;
   enable: string[];
-  security: WarToolsSecurityConfig;
+  security: {
+    fsRoot: string;
+    httpAllowDomains: string[];
+    httpBlockDomains?: string[];
+    allowPrivateTestLoopback?: boolean;
+    maxOutputChars: number;
+    timeoutMs: number;
+  };
 }
 
 export interface WarToolError {

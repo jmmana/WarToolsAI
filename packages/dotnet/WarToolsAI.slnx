@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/WarlockCode.WarToolsAI/WarlockCode.WarToolsAI.csproj" />
+  <Project Path="tests/WarlockCode.WarToolsAI.Tests/WarlockCode.WarToolsAI.Tests.csproj" />
+</Solution>

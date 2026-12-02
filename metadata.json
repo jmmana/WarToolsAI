@@ -1,5 +1,5 @@
 {
   "name": "WarToolsAI",
-  "description": "Modular tools for AI agents, with explicit Default-Off opt-in, 50-tool catalog, live registry sandbox, and technical documentation.",
+  "description": "Modular Default-Off tool runtime, MCP server, multi-language SDKs (Node, Python, .NET), and interactive capability workbench for AI agents.",
   "requestFramePermissions": []
 }

@@ -1,0 +1,40 @@
+{
+  "domain": "crypto",
+  "cases": [
+    {
+      "id": "crypto.hash.disabled",
+      "tool": "crypto.hash",
+      "config": { "preset": "none", "enable": [] },
+      "input": { "content": "hello" },
+      "expect": { "ok": false, "errorCode": "TOOL_DISABLED" }
+    },
+    {
+      "id": "crypto.hash.sha256",
+      "tool": "crypto.hash",
+      "config": { "preset": "none", "enable": ["crypto.hash"] },
+      "input": { "content": "WarToolsAI", "algorithm": "sha256", "encoding": "utf8" },
+      "expect": { "ok": true, "dataKeys": ["algorithm", "hex", "base64"], "dataEquals": { "algorithm": "sha256" } }
+    },
+    {
+      "id": "crypto.hash.invalid_algo",
+      "tool": "crypto.hash",
+      "config": { "preset": "none", "enable": ["crypto.hash"] },
+      "input": { "content": "WarToolsAI", "algorithm": "md5" },
+      "expect": { "ok": false, "errorCode": "INVALID_INPUT" }
+    },
+    {
+      "id": "crypto.uuid.v7_and_ulid",
+      "tool": "crypto.uuid",
+      "config": { "preset": "none", "enable": ["crypto.uuid"] },
+      "input": { "version": "v7", "count": 3 },
+      "expect": { "ok": true, "dataKeys": ["ids"] }
+    },
+    {
+      "id": "crypto.output_truncated",
+      "tool": "crypto.hash",
+      "config": { "preset": "none", "enable": ["crypto.hash"], "security": { "maxOutputChars": 20 } },
+      "input": { "content": "WarToolsAI" },
+      "expect": { "ok": true, "metaTruncated": true }
+    }
+  ]
+}

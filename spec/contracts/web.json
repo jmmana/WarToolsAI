@@ -1,0 +1,66 @@
+{
+  "domain": "web",
+  "cases": [
+    {
+      "id": "web.fetch_markdown.disabled",
+      "tool": "web.fetch_markdown",
+      "config": { "preset": "none", "enable": [] },
+      "input": { "url": "https://example.com" },
+      "expect": { "ok": false, "errorCode": "TOOL_DISABLED" }
+    },
+    {
+      "id": "web.fetch_markdown.domain_not_allowed",
+      "tool": "web.fetch_markdown",
+      "config": { "preset": "none", "enable": ["web.*"], "security": { "httpAllowDomains": ["allowed.test"] } },
+      "input": { "url": "https://blocked.test/page" },
+      "expect": { "ok": false, "errorCode": "DOMAIN_NOT_ALLOWED" }
+    },
+    {
+      "id": "web.fetch_markdown.private_ip_blocked",
+      "tool": "web.fetch_markdown",
+      "config": { "preset": "none", "enable": ["web.*"], "security": { "httpAllowDomains": ["127.0.0.1", "localhost"] } },
+      "input": { "url": "http://127.0.0.1:8080/secret" },
+      "expect": { "ok": false, "errorCode": "PRIVATE_NETWORK_BLOCKED" }
+    },
+    {
+      "id": "web.fetch_markdown.local_server_happy",
+      "tool": "web.fetch_markdown",
+      "useLocalHttpServer": true,
+      "config": { "preset": "none", "enable": ["web.*"], "security": { "httpAllowDomains": ["127.0.0.1"], "allowPrivateTestLoopback": true, "maxOutputChars": 16000 } },
+      "input": { "url": "{{LOCAL_HTTP_URL}}/article", "maxChars": 2000 },
+      "expect": { "ok": true, "dataContains": { "title": "WarTools Article", "markdown": "Hello World" } }
+    },
+    {
+      "id": "web.fetch_json.local_server_happy",
+      "tool": "web.fetch_json",
+      "useLocalHttpServer": true,
+      "config": { "preset": "none", "enable": ["web.*"], "security": { "httpAllowDomains": ["127.0.0.1"], "allowPrivateTestLoopback": true } },
+      "input": { "url": "{{LOCAL_HTTP_URL}}/api/data" },
+      "expect": { "ok": true, "dataEquals": { "statusCode": 200, "data": { "service": "wartools", "ok": true } } }
+    },
+    {
+      "id": "web.extract_links.local_server_happy",
+      "tool": "web.extract_links",
+      "useLocalHttpServer": true,
+      "config": { "preset": "none", "enable": ["web.*"], "security": { "httpAllowDomains": ["127.0.0.1"], "allowPrivateTestLoopback": true } },
+      "input": { "url": "{{LOCAL_HTTP_URL}}/article", "sameDomainOnly": true },
+      "expect": { "ok": true, "dataEquals": { "count": 1 } }
+    },
+    {
+      "id": "web.extract_metadata.local_server_happy",
+      "tool": "web.extract_metadata",
+      "useLocalHttpServer": true,
+      "config": { "preset": "none", "enable": ["web.*"], "security": { "httpAllowDomains": ["127.0.0.1"], "allowPrivateTestLoopback": true } },
+      "input": { "url": "{{LOCAL_HTTP_URL}}/article" },
+      "expect": { "ok": true, "dataEquals": { "title": "WarTools Article", "language": "en", "author": "WarlockCode" } }
+    },
+    {
+      "id": "web.fetch_json.timeout",
+      "tool": "web.fetch_json",
+      "useLocalHttpServer": true,
+      "config": { "preset": "none", "enable": ["web.*"], "security": { "httpAllowDomains": ["127.0.0.1"], "allowPrivateTestLoopback": true, "timeoutMs": 150 } },
+      "input": { "url": "{{LOCAL_HTTP_URL}}/slow", "timeoutMs": 100 },
+      "expect": { "ok": false, "errorCode": "TIMEOUT" }
+    }
+  ]
+}

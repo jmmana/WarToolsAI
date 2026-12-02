@@ -1,19 +1,16 @@
-# Architecture
+# WarToolsAI Architecture
 
-The planned runtime separates tool metadata, activation, validation, execution, and transport. A registry holds descriptors and handler references. Registration has zero tools active by default. The host resolves explicit names, domain selectors and presets before building the active tool list. Disabled or unknown tools return a controlled error. Implementations load when needed and use the same public contract from SDK and MCP.
+WarToolsAI separates specification, runtime policy, transport, and workbench presentation into four clean layers:
 
-```mermaid
-flowchart TD
-    A["CLI, environment, config, SDK"] --> B["Activation policy"]
-    C["Tool catalog"] --> B
-    B --> D["Active registry"]
-    D --> E["SDK"]
-    D --> F["MCP"]
-    E --> G["Validation and lazy dispatch"]
-    F --> G
-    G --> H["Tool handler and result envelope"]
-```
-
-The first delivery targets time, key-value storage and scratchpad tools. State belongs to the host's session. Contract fixtures will cover envelope shape and consistent behavior across .NET, Python and TypeScript. Availability and publication depend on implementation and contract tests in each runtime.
-
-See the [technical specification](../WarToolsAI.md) and [preset definitions](presets.md).
+1. **Canonical Spec (`spec/`)**:
+   - `spec/registry-manifest.json` defines all 50 tools (`#1`–`#50`), 17 domains, 5 presets, input/output schemas, and schema token estimates.
+   - `spec/contracts/<domain>.json` defines language-agnostic test fixtures covering happy paths, `TOOL_DISABLED`, invalid input handling, `maxOutputChars` truncation (`meta.truncated`), SSRF blocking, symlink sandbox escape detection (`SANDBOX_PATH_DENIED`), persistent KV TTL across restarts, and trace sink exports.
+2. **Default-Off Policy Engine**:
+   - Every runtime (`packages/node`, `packages/python`, `packages/dotnet`) initializes with `preset = "none"` and `enable = []`.
+   - Selectors expand `*`, `<domain>.*`, or exact tool names (`time.now`) against the manifest.
+3. **Pluggable Persistence & Traceability**:
+   - `KvStore` / `IKvStore` supports `MemoryKvStore` and `JsonFileKvStore` (persisting KV entries with `ttlSeconds`, scratchpad state, and checkpoints per `sessionId`).
+   - `TraceSink` / `ITraceSink` supports `MemoryTraceSink` and `FileTraceSink` JSONL export.
+4. **Transports & Workbench**:
+   - Node and Python provide MCP JSON-RPC servers (`stdio`, plus `HTTP SSE` in Node).
+   - Root `server.ts` mounts the workbench API (`/api/catalog`, `/api/tools/execute`, `/api/session`, `/api/docs`) delegating directly to `packages/node/src`.

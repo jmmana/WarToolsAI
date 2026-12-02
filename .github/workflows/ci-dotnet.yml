@@ -1,0 +1,20 @@
+name: CI .NET
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  dotnet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+      - run: python3 scripts/sync-manifest.py
+      - run: dotnet build packages/dotnet/WarToolsAI.slnx -c Release
+      - run: dotnet test packages/dotnet/WarToolsAI.slnx -c Release --no-build

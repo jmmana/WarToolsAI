@@ -1,0 +1,35 @@
+{
+  "domain": "validate",
+  "cases": [
+    {
+      "id": "validate.batch_rules.disabled",
+      "tool": "validate.batch_rules",
+      "config": { "preset": "none", "enable": [] },
+      "input": { "records": [], "rules": {} },
+      "expect": { "ok": false, "errorCode": "TOOL_DISABLED" }
+    },
+    {
+      "id": "validate.batch_rules.mixed",
+      "tool": "validate.batch_rules",
+      "config": { "preset": "none", "enable": ["validate.batch_rules"] },
+      "input": {
+        "records": [
+          { "email": "ada@warlockcode.dev", "age": 28 },
+          { "email": "invalid", "age": 12 }
+        ],
+        "rules": {
+          "email": { "required": true, "email": true },
+          "age": { "required": true, "min": 18 }
+        }
+      },
+      "expect": { "ok": true, "dataEquals": { "validCount": 1, "invalidCount": 1 } }
+    },
+    {
+      "id": "validate.output_truncated",
+      "tool": "validate.batch_rules",
+      "config": { "preset": "none", "enable": ["validate.batch_rules"], "security": { "maxOutputChars": 15 } },
+      "input": { "records": [{ "a": 1 }], "rules": { "a": { "required": true } } },
+      "expect": { "ok": true, "metaTruncated": true }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "domain": "catalog",
+  "cases": [
+    {
+      "id": "catalog.search.disabled",
+      "tool": "catalog.search",
+      "config": { "preset": "none", "enable": [] },
+      "input": { "query": "time" },
+      "expect": { "ok": false, "errorCode": "TOOL_DISABLED" }
+    },
+    {
+      "id": "catalog.search.happy",
+      "tool": "catalog.search",
+      "config": { "preset": "none", "enable": ["catalog.search", "time.now"] },
+      "input": { "query": "now", "domain": "time", "includeDisabled": false },
+      "expect": { "ok": true, "dataEquals": { "results": [{ "name": "time.now", "domain": "time", "enabled": true, "summary": "Return current date/time in ISO-8601, Unix ms, weekday, and requested IANA timezone." }] } }
+    },
+    {
+      "id": "catalog.output_truncated",
+      "tool": "catalog.search",
+      "config": { "preset": "none", "enable": ["catalog.search"], "security": { "maxOutputChars": 30 } },
+      "input": { "query": "", "includeDisabled": true },
+      "expect": { "ok": true, "metaTruncated": true }
+    }
+  ]
+}

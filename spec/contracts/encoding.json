@@ -1,0 +1,40 @@
+{
+  "domain": "encoding",
+  "cases": [
+    {
+      "id": "encoding.base64.disabled",
+      "tool": "encoding.base64",
+      "config": { "preset": "none", "enable": [] },
+      "input": { "input": "hello", "action": "encode" },
+      "expect": { "ok": false, "errorCode": "TOOL_DISABLED" }
+    },
+    {
+      "id": "encoding.base64.encode_decode",
+      "tool": "encoding.base64",
+      "config": { "preset": "none", "enable": ["encoding.*"] },
+      "input": { "input": "WarToolsAI", "action": "encode", "urlSafe": true },
+      "expect": { "ok": true, "dataEquals": { "output": "V2FyVG9vbHNBSQ" } }
+    },
+    {
+      "id": "encoding.base64.invalid_action",
+      "tool": "encoding.base64",
+      "config": { "preset": "none", "enable": ["encoding.base64"] },
+      "input": { "input": "abc", "action": "rot13" },
+      "expect": { "ok": false, "errorCode": "INVALID_INPUT" }
+    },
+    {
+      "id": "encoding.jwt_inspect.happy",
+      "tool": "encoding.jwt_inspect",
+      "config": { "preset": "none", "enable": ["encoding.jwt_inspect"] },
+      "input": { "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZ2VudF8wMSIsImV4cCI6MTkwMDAwMDAwMH0.sig" },
+      "expect": { "ok": true, "dataEquals": { "isExpired": false } }
+    },
+    {
+      "id": "encoding.jwt_inspect.invalid",
+      "tool": "encoding.jwt_inspect",
+      "config": { "preset": "none", "enable": ["encoding.jwt_inspect"] },
+      "input": { "token": "not-a-jwt" },
+      "expect": { "ok": false, "errorCode": "INVALID_JWT" }
+    }
+  ]
+}

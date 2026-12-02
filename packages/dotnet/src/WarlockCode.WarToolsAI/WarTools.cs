@@ -1,0 +1,207 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
+using WarlockCode.WarToolsAI.Tools;
+
+namespace WarlockCode.WarToolsAI
+{
+    public sealed class WarTools
+    {
+        public WarToolsSecurityConfig Security { get; }
+        public IKvStore Store { get; }
+        public ITraceSink TraceSink { get; }
+        public IReadOnlyList<ToolDescriptor> Catalog { get; }
+        public IReadOnlyList<PresetDescriptor> Presets { get; }
+        private readonly HashSet<string> _activeTools;
+
+        private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true
+        };
+
+        public WarTools(WarToolsOptions? options = null)
+        {
+            var opts = options ?? new WarToolsOptions();
+            var manifest = LoadManifest(opts.ManifestPath);
+            Catalog = manifest.Tools;
+            Presets = manifest.Presets;
+            Security = opts.Security ?? new WarToolsSecurityConfig();
+            Store = opts.Store ?? new MemoryKvStore();
+            TraceSink = opts.TraceSink ?? new MemoryTraceSink();
+            _activeTools = ResolveSelectors(Catalog, Presets, opts.Preset, opts.Enable);
+        }
+
+        public static WarTools Create(WarToolsOptions? options = null) => new WarTools(options);
+
+        public static RegistryManifest LoadManifest(string? explicitPath = null)
+        {
+            var candidates = new List<string>();
+            if (!string.IsNullOrEmpty(explicitPath)) candidates.Add(explicitPath!);
+            var baseDir = AppContext.BaseDirectory;
+            candidates.Add(Path.Combine(baseDir, "registry-manifest.json"));
+            candidates.Add(Path.Combine(baseDir, "spec", "registry-manifest.json"));
+            candidates.Add(Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "spec", "registry-manifest.json")));
+
+            var probe = new DirectoryInfo(baseDir);
+            for (var i = 0; i < 8 && probe != null; i++)
+            {
+                candidates.Add(Path.Combine(probe.FullName, "spec", "registry-manifest.json"));
+                probe = probe.Parent;
+            }
+
+            foreach (var c in candidates)
+            {
+                if (File.Exists(c))
+                {
+                    var text = File.ReadAllText(c, Encoding.UTF8);
+                    var parsed = JsonSerializer.Deserialize<RegistryManifest>(text, JsonOptions);
+                    if (parsed != null) return parsed;
+                }
+            }
+
+            throw new FileNotFoundException("Could not locate spec/registry-manifest.json");
+        }
+
+        public static HashSet<string> ResolveSelectors(
+            IReadOnlyList<ToolDescriptor> catalog,
+            IReadOnlyList<PresetDescriptor> presets,
+            string preset,
+            IEnumerable<string> explicitEnable)
+        {
+            var active = new HashSet<string>(StringComparer.Ordinal);
+            var selectors = new List<string>();
+            var presetObj = presets.FirstOrDefault(p => string.Equals(p.Name, preset, StringComparison.Ordinal));
+            if (presetObj != null) selectors.AddRange(presetObj.Selectors);
+            if (explicitEnable != null)
+            {
+                foreach (var s in explicitEnable)
+                {
+                    if (!string.IsNullOrWhiteSpace(s)) selectors.Add(s.Trim());
+                }
+            }
+
+            var known = new HashSet<string>(catalog.Select(t => t.Name), StringComparer.Ordinal);
+            foreach (var sel in selectors)
+            {
+                if (sel == "*")
+                {
+                    foreach (var n in known) active.Add(n);
+                }
+                else if (sel.EndsWith(".*", StringComparison.Ordinal))
+                {
+                    var domain = sel.Substring(0, sel.Length - 2);
+                    foreach (var t in catalog)
+                    {
+                        if (string.Equals(t.Domain, domain, StringComparison.Ordinal)) active.Add(t.Name);
+                    }
+                }
+                else if (known.Contains(sel))
+                {
+                    active.Add(sel);
+                }
+            }
+            return active;
+        }
+
+        public IReadOnlyCollection<string> GetActiveToolNames() => _activeTools.OrderBy(x => x, StringComparer.Ordinal).ToList();
+        public bool IsEnabled(string toolName) => _activeTools.Contains(toolName);
+        public List<TraceEvent> ExportTraces(string sessionId = "default") => TraceSink.Export(sessionId);
+
+        public async Task<WarToolEnvelope> ExecuteAsync(string toolName, object? input = null)
+        {
+            var sw = Stopwatch.StartNew();
+            var descriptor = Catalog.FirstOrDefault(t => string.Equals(t.Name, toolName, StringComparison.Ordinal));
+            if (descriptor == null)
+            {
+                return new WarToolEnvelope
+                {
+                    Ok = false,
+                    Tool = toolName,
+                    Error = new WarToolError
+                    {
+                        Code = "TOOL_NOT_FOUND",
+                        Message = $"Tool \"{toolName}\" is not registered in the WarToolsAI catalog.",
+                        Recoverable = false
+                    },
+                    Meta = new WarToolMeta { DurationMs = Math.Max(1, sw.ElapsedMilliseconds), Truncated = false }
+                };
+            }
+
+            if (!_activeTools.Contains(toolName))
+            {
+                return new WarToolEnvelope
+                {
+                    Ok = false,
+                    Tool = toolName,
+                    Error = new WarToolError
+                    {
+                        Code = "TOOL_DISABLED",
+                        Message = $"Tool \"{toolName}\" is disabled under the active Default-Off policy.",
+                        Recoverable = true
+                    },
+                    Meta = new WarToolMeta { DurationMs = Math.Max(1, sw.ElapsedMilliseconds), Truncated = false }
+                };
+            }
+
+            try
+            {
+                var inputMap = ToInputDictionary(input);
+                var data = await ToolDispatcher.DispatchAsync(toolName, inputMap, Security, Store, TraceSink, Catalog, _activeTools).ConfigureAwait(false);
+                var serialized = JsonSerializer.Serialize(data);
+                var truncated = serialized.Length > Security.MaxOutputChars;
+                return new WarToolEnvelope
+                {
+                    Ok = true,
+                    Tool = toolName,
+                    Data = data,
+                    Error = null,
+                    Meta = new WarToolMeta { DurationMs = Math.Max(1, sw.ElapsedMilliseconds), Truncated = truncated }
+                };
+            }
+            catch (ToolExecutionException ex)
+            {
+                return new WarToolEnvelope
+                {
+                    Ok = false,
+                    Tool = toolName,
+                    Error = new WarToolError { Code = ex.Code, Message = ex.Message, Recoverable = ex.Recoverable },
+                    Meta = new WarToolMeta { DurationMs = Math.Max(1, sw.ElapsedMilliseconds), Truncated = false }
+                };
+            }
+            catch (Exception ex)
+            {
+                return new WarToolEnvelope
+                {
+                    Ok = false,
+                    Tool = toolName,
+                    Error = new WarToolError { Code = "EXECUTION_ERROR", Message = ex.Message, Recoverable = true },
+                    Meta = new WarToolMeta { DurationMs = Math.Max(1, sw.ElapsedMilliseconds), Truncated = false }
+                };
+            }
+        }
+
+        private static Dictionary<string, JsonElement> ToInputDictionary(object? input)
+        {
+            if (input == null) return new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+            if (input is JsonElement elem && elem.ValueKind == JsonValueKind.Object)
+            {
+                var dict = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+                foreach (var prop in elem.EnumerateObject()) dict[prop.Name] = prop.Value.Clone();
+                return dict;
+            }
+            var json = JsonSerializer.Serialize(input);
+            using var doc = JsonDocument.Parse(json);
+            var outMap = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+            if (doc.RootElement.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var prop in doc.RootElement.EnumerateObject()) outMap[prop.Name] = prop.Value.Clone();
+            }
+            return outMap;
+        }
+    }
+}

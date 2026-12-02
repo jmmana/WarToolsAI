@@ -1,0 +1,68 @@
+{
+  "domain": "text",
+  "cases": [
+    {
+      "id": "text.chunk.disabled",
+      "tool": "text.chunk",
+      "config": { "preset": "none", "enable": [] },
+      "input": { "text": "hello", "maxChars": 50 },
+      "expect": { "ok": false, "errorCode": "TOOL_DISABLED" }
+    },
+    {
+      "id": "text.chunk.happy",
+      "tool": "text.chunk",
+      "config": { "preset": "none", "enable": ["text.*"] },
+      "input": { "text": "# H1\nAlpha paragraph.\n\n# H2\nBeta paragraph.", "maxChars": 30, "strategy": "markdown" },
+      "expect": { "ok": true, "dataEquals": { "totalChunks": 2 } }
+    },
+    {
+      "id": "text.regex_extract.happy",
+      "tool": "text.regex_extract",
+      "config": { "preset": "none", "enable": ["text.*"] },
+      "input": { "text": "tools: time.now, kv.get", "pattern": "([a-z]+)\\.([a-z_]+)" },
+      "expect": { "ok": true, "dataEquals": { "count": 2 } }
+    },
+    {
+      "id": "text.regex_extract.invalid",
+      "tool": "text.regex_extract",
+      "config": { "preset": "none", "enable": ["text.regex_extract"] },
+      "input": { "text": "abc", "pattern": "[unclosed" },
+      "expect": { "ok": false, "errorCode": "INVALID_REGEX" }
+    },
+    {
+      "id": "text.count_tokens_approx.happy",
+      "tool": "text.count_tokens_approx",
+      "config": { "preset": "none", "enable": ["text.*"] },
+      "input": { "text": "one two three\nfour" },
+      "expect": { "ok": true, "dataEquals": { "words": 4, "lines": 2, "chars": 18 } }
+    },
+    {
+      "id": "text.diff.happy",
+      "tool": "text.diff",
+      "config": { "preset": "none", "enable": ["text.diff"] },
+      "input": { "original": "a\nb", "updated": "a\nc" },
+      "expect": { "ok": true, "dataEquals": { "additions": 1, "deletions": 1 } }
+    },
+    {
+      "id": "text.redact_pii.happy",
+      "tool": "text.redact_pii",
+      "config": { "preset": "none", "enable": ["text.redact_pii"] },
+      "input": { "text": "Email dev@warlockcode.dev from 10.0.0.1" },
+      "expect": { "ok": true, "dataEquals": { "findingsCount": 2 } }
+    },
+    {
+      "id": "text.template_render.strict_missing",
+      "tool": "text.template_render",
+      "config": { "preset": "none", "enable": ["text.template_render"] },
+      "input": { "template": "Hi {{name}}", "variables": {}, "strict": true },
+      "expect": { "ok": false, "errorCode": "MISSING_TEMPLATE_VARIABLES" }
+    },
+    {
+      "id": "text.output_truncated",
+      "tool": "text.template_render",
+      "config": { "preset": "none", "enable": ["text.template_render"], "security": { "maxOutputChars": 20 } },
+      "input": { "template": "Hello {{name}}", "variables": { "name": "WarToolsAI_Long_String" } },
+      "expect": { "ok": true, "metaTruncated": true }
+    }
+  ]
+}

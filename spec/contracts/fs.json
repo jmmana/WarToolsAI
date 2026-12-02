@@ -1,0 +1,73 @@
+{
+  "domain": "fs",
+  "cases": [
+    {
+      "id": "fs.read_file.disabled",
+      "tool": "fs.read_file",
+      "config": { "preset": "none", "enable": [] },
+      "input": { "relativePath": "note.txt" },
+      "expect": { "ok": false, "errorCode": "TOOL_DISABLED" }
+    },
+    {
+      "id": "fs.write_and_read.happy",
+      "tool": "fs.read_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "setup": [{ "tool": "fs.write_file", "input": { "relativePath": "sub/demo.txt", "content": "line1\nline2\nline3", "overwrite": true } }],
+      "input": { "relativePath": "sub/demo.txt", "startLine": 1, "endLine": 2 },
+      "expect": { "ok": true, "dataEquals": { "path": "sub/demo.txt", "content": "line1\nline2", "totalLines": 3, "truncated": true } }
+    },
+    {
+      "id": "fs.list_dir.happy",
+      "tool": "fs.list_dir",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "setup": [{ "tool": "fs.write_file", "input": { "relativePath": "listed.txt", "content": "ok", "overwrite": true } }],
+      "input": { "relativePath": ".", "recursive": false },
+      "expect": { "ok": true, "dataEquals": { "path": "." } }
+    },
+    {
+      "id": "fs.search_text.happy",
+      "tool": "fs.search_text",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "setup": [{ "tool": "fs.write_file", "input": { "relativePath": "grep.txt", "content": "alpha\nWarToolsMatch\nomega", "overwrite": true } }],
+      "input": { "query": "WarToolsMatch" },
+      "expect": { "ok": true, "dataEquals": { "totalMatches": 1 } }
+    },
+    {
+      "id": "fs.read_file.traversal_denied",
+      "tool": "fs.read_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "../../etc/passwd" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.write_file.absolute_denied",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "/tmp/outside.txt", "content": "nope" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.read_file.symlink_escape_denied",
+      "tool": "fs.read_file",
+      "useSandboxFs": true,
+      "createSymlinkEscape": { "linkName": "escape_link.txt" },
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "escape_link.txt" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.read_file.output_truncated",
+      "tool": "fs.read_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"], "security": { "maxOutputChars": 25 } },
+      "setup": [{ "tool": "fs.write_file", "input": { "relativePath": "long.txt", "content": "012345678901234567890123456789", "overwrite": true } }],
+      "input": { "relativePath": "long.txt", "maxChars": 10 },
+      "expect": { "ok": true, "metaTruncated": true }
+    }
+  ]
+}

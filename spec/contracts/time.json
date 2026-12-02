@@ -1,0 +1,68 @@
+{
+  "domain": "time",
+  "cases": [
+    {
+      "id": "time.now.disabled",
+      "tool": "time.now",
+      "config": { "preset": "none", "enable": [] },
+      "input": { "timezone": "UTC" },
+      "expect": { "ok": false, "errorCode": "TOOL_DISABLED" }
+    },
+    {
+      "id": "time.now.happy",
+      "tool": "time.now",
+      "config": { "preset": "none", "enable": ["time.now"] },
+      "input": { "timezone": "America/Bogota" },
+      "expect": { "ok": true, "dataKeys": ["iso", "unixMs", "date", "time", "weekday", "timezone"], "dataEquals": { "timezone": "America/Bogota" } }
+    },
+    {
+      "id": "time.now.invalid_tz",
+      "tool": "time.now",
+      "config": { "preset": "none", "enable": ["time.*"] },
+      "input": { "timezone": "Invalid/Zone_999" },
+      "expect": { "ok": false, "errorCode": "INVALID_TIMEZONE" }
+    },
+    {
+      "id": "time.diff.happy",
+      "tool": "time.diff",
+      "config": { "preset": "none", "enable": ["time.diff"] },
+      "input": { "start": "2026-12-01T00:00:00Z", "end": "2026-12-02T12:00:00Z" },
+      "expect": { "ok": true, "dataEquals": { "totalSeconds": 129600, "totalHours": 36, "totalDays": 1.5 } }
+    },
+    {
+      "id": "time.diff.invalid",
+      "tool": "time.diff",
+      "config": { "preset": "none", "enable": ["time.diff"] },
+      "input": { "start": "not-a-date", "end": "2026-12-02T12:00:00Z" },
+      "expect": { "ok": false, "errorCode": "INVALID_INPUT" }
+    },
+    {
+      "id": "time.add.happy",
+      "tool": "time.add",
+      "config": { "preset": "none", "enable": ["time.add"] },
+      "input": { "baseDate": "2026-12-01T10:00:00Z", "amount": 5, "unit": "days", "timezone": "UTC" },
+      "expect": { "ok": true, "dataEquals": { "resultDate": "2026-12-06", "weekday": "Sunday" } }
+    },
+    {
+      "id": "time.add.invalid_unit",
+      "tool": "time.add",
+      "config": { "preset": "none", "enable": ["time.add"] },
+      "input": { "amount": 1, "unit": "centuries" },
+      "expect": { "ok": false, "errorCode": "INVALID_INPUT" }
+    },
+    {
+      "id": "time.convert_tz.happy",
+      "tool": "time.convert_tz",
+      "config": { "preset": "none", "enable": ["time.convert_tz"] },
+      "input": { "dateTime": "2026-12-01T12:00:00Z", "fromTimezone": "UTC", "toTimezone": "America/Bogota" },
+      "expect": { "ok": true, "dataContains": { "convertedIso": "2026-12-01T07:00:00-05:00" } }
+    },
+    {
+      "id": "time.output_truncated_meta",
+      "tool": "time.now",
+      "config": { "preset": "none", "enable": ["time.now"], "security": { "maxOutputChars": 20 } },
+      "input": { "timezone": "UTC" },
+      "expect": { "ok": true, "metaTruncated": true }
+    }
+  ]
+}

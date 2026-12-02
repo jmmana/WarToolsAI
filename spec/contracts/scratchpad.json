@@ -1,0 +1,42 @@
+{
+  "domain": "scratchpad",
+  "cases": [
+    {
+      "id": "scratchpad.disabled",
+      "tool": "scratchpad.set_plan",
+      "config": { "preset": "none", "enable": [] },
+      "input": { "goal": "Test", "steps": [{ "id": "s1", "title": "Step 1" }] },
+      "expect": { "ok": false, "errorCode": "TOOL_DISABLED" }
+    },
+    {
+      "id": "scratchpad.set_plan.invalid",
+      "tool": "scratchpad.set_plan",
+      "config": { "preset": "none", "enable": ["scratchpad.*"] },
+      "input": { "goal": "", "steps": [] },
+      "expect": { "ok": false, "errorCode": "INVALID_INPUT" }
+    },
+    {
+      "id": "scratchpad.workflow_and_isolation",
+      "tool": "scratchpad.get_workspace",
+      "persistentStore": true,
+      "config": { "preset": "none", "enable": ["scratchpad.*"] },
+      "setup": [
+        { "tool": "scratchpad.set_plan", "input": { "sessionId": "alpha", "goal": "Ship v1", "steps": [{ "id": "s1", "title": "Build" }, { "id": "s2", "title": "Test" }] } },
+        { "tool": "scratchpad.update_step", "input": { "sessionId": "alpha", "stepId": "s1", "status": "completed", "resultSummary": "Done" } },
+        { "tool": "scratchpad.add_note", "input": { "sessionId": "alpha", "tag": "release", "content": "Ready" } },
+        { "tool": "scratchpad.set_plan", "input": { "sessionId": "beta", "goal": "Other session", "steps": [{ "id": "b1", "title": "Wait" }] } }
+      ],
+      "restartInstance": true,
+      "input": { "sessionId": "alpha", "includeNotes": true },
+      "expect": { "ok": true, "dataEquals": { "goal": "Ship v1", "progressPercent": 50 } }
+    },
+    {
+      "id": "scratchpad.output_truncated",
+      "tool": "scratchpad.get_workspace",
+      "config": { "preset": "none", "enable": ["scratchpad.*"], "security": { "maxOutputChars": 20 } },
+      "setup": [{ "tool": "scratchpad.add_note", "input": { "content": "Long note content exceeding limit" } }],
+      "input": { "includeNotes": true },
+      "expect": { "ok": true, "metaTruncated": true }
+    }
+  ]
+}
