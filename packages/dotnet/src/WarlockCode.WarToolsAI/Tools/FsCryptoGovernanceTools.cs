@@ -24,6 +24,43 @@ namespace WarlockCode.WarToolsAI.Tools
             return "..";
         }
 
+#if NET8_0_OR_GREATER
+        // Linux filesystems are case-sensitive; Windows/macOS defaults are not.
+        private static readonly StringComparison PathComparison =
+            System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Linux)
+                ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+
+        private static string RealPath(string path)
+        {
+            var seps = new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar };
+            var full = Path.GetFullPath(path);
+            var current = Path.GetPathRoot(full) ?? "";
+            var pending = new List<string>(full.Substring(current.Length).Split(seps, StringSplitOptions.RemoveEmptyEntries));
+            var hops = 0;
+            while (pending.Count > 0)
+            {
+                var part = pending[0];
+                pending.RemoveAt(0);
+                if (part == ".") continue;
+                // ".." applies to the already-resolved path, never textually to a link target.
+                if (part == "..") { current = Path.GetDirectoryName(current) ?? current; continue; }
+                var next = Path.Combine(current, part);
+                FileSystemInfo fsi = Directory.Exists(next) ? new DirectoryInfo(next) : new FileInfo(next);
+                string? target;
+                try { target = fsi.LinkTarget; }
+                catch (FileNotFoundException) { target = null; }
+                catch (DirectoryNotFoundException) { target = null; }
+                catch (Exception) { throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Unable to resolve symlink inside fsRoot."); }
+                if (target == null) { current = next; continue; }
+                if (++hops > 40) throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Too many symlink hops.");
+                var targetRoot = Path.IsPathRooted(target) ? Path.GetPathRoot(target) ?? "" : "";
+                if (targetRoot.Length > 0) current = targetRoot;
+                pending.InsertRange(0, target.Substring(targetRoot.Length).Split(seps, StringSplitOptions.RemoveEmptyEntries));
+            }
+            return current;
+        }
+#endif
+
         private static (string root, string target, string rel) ResolveSandboxPath(string fsRoot, string relativePath)
         {
             var relInp = string.IsNullOrEmpty(relativePath) ? "." : relativePath;
@@ -37,19 +74,41 @@ namespace WarlockCode.WarToolsAI.Tools
             if (rel.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(rel))
                 throw new ToolExecutionException("SANDBOX_PATH_DENIED", $"Requested path escapes configured fsRoot ({fsRoot}).");
 
-            var info = new FileInfo(candidate);
-            if ((info.Attributes & FileAttributes.ReparsePoint) != 0)
-            {
 #if NET8_0_OR_GREATER
-                var linkTarget = info.ResolveLinkTarget(true);
-                if (linkTarget != null)
-                {
-                    var targetRel = GetRelativePathCompat(root, Path.GetFullPath(linkTarget.FullName));
-                    if (targetRel.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(targetRel))
-                        throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Symlink target escapes configured fsRoot.");
-                }
-#endif
+            var realRoot = RealPath(root);
+            var probe = candidate;
+            // Dangling symlinks report !Exists but must still be resolved, so stop on them too.
+            static bool IsLink(string p) { try { return new FileInfo(p).LinkTarget != null; } catch (FileNotFoundException) { return false; } catch (DirectoryNotFoundException) { return false; } }
+            while (!File.Exists(probe) && !Directory.Exists(probe) && !IsLink(probe))
+            {
+                var parent = Path.GetDirectoryName(probe);
+                if (string.IsNullOrEmpty(parent) || parent == probe) break;
+                probe = parent;
             }
+            var realProbe = RealPath(probe);
+            var rootSep = realRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            var probeNorm = realProbe.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (!string.Equals(probeNorm, rootSep.TrimEnd(Path.DirectorySeparatorChar), PathComparison)
+                && !(probeNorm + Path.DirectorySeparatorChar).StartsWith(rootSep, PathComparison))
+                throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Path resolves outside configured fsRoot via symlink.");
+#else
+            // No LinkTarget API: fail closed on any existing reparse point below root.
+            var cur = candidate;
+            var rootTrim = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            while (cur.Length > rootTrim.Length && !string.Equals(cur.TrimEnd(Path.DirectorySeparatorChar), rootTrim, StringComparison.OrdinalIgnoreCase))
+            {
+                // GetAttributes does not follow the final link, so dangling symlinks are caught too.
+                FileAttributes? attrs = null;
+                try { attrs = File.GetAttributes(cur); }
+                catch (FileNotFoundException) { }
+                catch (DirectoryNotFoundException) { }
+                if (attrs.HasValue && (attrs.Value & FileAttributes.ReparsePoint) != 0)
+                    throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Symlink or reparse point inside fsRoot is not permitted.");
+                var up = Path.GetDirectoryName(cur);
+                if (string.IsNullOrEmpty(up) || up == cur) break;
+                cur = up;
+            }
+#endif
             return (root, candidate, rel);
         }
 
@@ -313,7 +372,8 @@ namespace WarlockCode.WarToolsAI.Tools
                         var ok = true;
                         foreach (var ruleKv in rules)
                         {
-                            var hasVal = rec.ValueKind == JsonValueKind.Object && rec.TryGetProperty(ruleKv.Key, out var val) && val.ValueKind != JsonValueKind.Null;
+                            JsonElement val = default;
+                            var hasVal = rec.ValueKind == JsonValueKind.Object && rec.TryGetProperty(ruleKv.Key, out val) && val.ValueKind != JsonValueKind.Null;
                             var rule = ruleKv.Value;
                             if (rule.TryGetProperty("required", out var req) && req.ValueKind == JsonValueKind.True &&
                                 (!hasVal || (val.ValueKind == JsonValueKind.String && string.IsNullOrEmpty(val.GetString()))))
