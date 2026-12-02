@@ -171,9 +171,9 @@ class PythonContractsTest(unittest.TestCase):
 
                         # Substring checks over the whole JSON-serialized data (e.g. nested entries/matches).
                         if "dataContainsText" in expect:
-                            self.assertIn(expect["dataContainsText"], json.dumps(res["data"]), case["id"])
+                            self.assertIn(expect["dataContainsText"], json.dumps(res["data"], ensure_ascii=False), case["id"])
                         if "dataNotContainsText" in expect:
-                            self.assertNotIn(expect["dataNotContainsText"], json.dumps(res["data"]), case["id"])
+                            self.assertNotIn(expect["dataNotContainsText"], json.dumps(res["data"], ensure_ascii=False), case["id"])
 
                         if case.get("useTraceSink") and res["ok"]:
                             self.assertTrue(trace_file.exists())

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Threading.Tasks;
 using WarlockCode.WarToolsAI;
@@ -14,6 +15,7 @@ namespace WarlockCode.WarToolsAI.Tests
 {
     public sealed class ContractTests : IDisposable
     {
+        private static readonly JsonSerializerOptions RawJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
         private readonly HttpListener _listener;
         private readonly string _baseUrl;
 
@@ -173,6 +175,8 @@ namespace WarlockCode.WarToolsAI.Tests
                             Assert.Equal(ec.GetString(), res.Error?.Code);
                         if (expect.TryGetProperty("metaTruncated", out var mt))
                             Assert.Equal(mt.GetBoolean(), res.Meta.Truncated);
+                        if (expect.TryGetProperty("dataKeys", out _) || expect.TryGetProperty("dataEquals", out _) || expect.TryGetProperty("dataContains", out _))
+                            Assert.True(res.Data is not null && JsonSerializer.SerializeToElement(res.Data).ValueKind == JsonValueKind.Object, $"{id}: expected data to be a non-null object");
                         if (res.Data is not null && JsonSerializer.SerializeToElement(res.Data) is { ValueKind: JsonValueKind.Object } dataEl)
                         {
                             if (expect.TryGetProperty("dataKeys", out var dk))
@@ -194,9 +198,9 @@ namespace WarlockCode.WarToolsAI.Tests
                         }
                         // Substring checks over the whole JSON-serialized data (e.g. nested entries/matches).
                         if (expect.TryGetProperty("dataContainsText", out var dct))
-                            Assert.True(JsonSerializer.Serialize(res.Data).Contains(dct.GetString()!), $"{id}: data did not contain \"{dct.GetString()}\"");
+                            Assert.True(JsonSerializer.Serialize(res.Data, RawJson).Contains(dct.GetString()!), $"{id}: data did not contain \"{dct.GetString()}\"");
                         if (expect.TryGetProperty("dataNotContainsText", out var dnct))
-                            Assert.False(JsonSerializer.Serialize(res.Data).Contains(dnct.GetString()!), $"{id}: data leaked \"{dnct.GetString()}\"");
+                            Assert.False(JsonSerializer.Serialize(res.Data, RawJson).Contains(dnct.GetString()!), $"{id}: data leaked \"{dnct.GetString()}\"");
                     }
                     finally
                     {

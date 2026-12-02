@@ -166,6 +166,10 @@ for (const file of contractFiles) {
           assert.equal(res.meta.truncated, c.expect.metaTruncated, `${c.id}: meta.truncated mismatch`);
         }
 
+        if (c.expect.dataKeys || c.expect.dataEquals || c.expect.dataContains) {
+          assert.ok(res.data !== null && typeof res.data === 'object', `${c.id}: expected data to be a non-null object`);
+        }
+
         if (c.expect.dataKeys && res.data && typeof res.data === 'object') {
           for (const key of c.expect.dataKeys) {
             assert.ok(key in res.data, `${c.id}: missing expected key "${key}"`);
