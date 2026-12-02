@@ -86,6 +86,22 @@
       "expect": { "ok": false, "errorCode": "INVALID_INPUT" }
     },
     {
+      "id": "fs.write_file.missing_content",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "nocontent.txt" },
+      "expect": { "ok": false, "errorCode": "INVALID_INPUT" }
+    },
+    {
+      "id": "fs.write_file.non_string_content",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "num.txt", "content": 5 },
+      "expect": { "ok": false, "errorCode": "INVALID_INPUT" }
+    },
+    {
       "id": "fs.write_file.overwrite_false_existing",
       "tool": "fs.write_file",
       "useSandboxFs": true,
