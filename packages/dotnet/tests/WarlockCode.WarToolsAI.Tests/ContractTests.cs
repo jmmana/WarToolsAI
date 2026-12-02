@@ -217,6 +217,7 @@ namespace WarlockCode.WarToolsAI.Tests
                     Directory.CreateSymbolicLink(Path.Combine(root, "linkout"), outside);
                     Directory.CreateSymbolicLink(Path.Combine(root, "linkin"), Path.Combine(root, "inside"));
                     File.CreateSymbolicLink(Path.Combine(root, "dangling.txt"), Path.Combine(outside, "ghost.txt"));
+                    File.CreateSymbolicLink(Path.Combine(root, "dangling_in.txt"), Path.Combine(root, "inside", "ghost.txt"));
                     // "b2/../inside2" must resolve ".." after following b2 (-> outside/sub), i.e. to outside/inside2.
                     Directory.CreateDirectory(Path.Combine(outside, "sub"));
                     Directory.CreateDirectory(Path.Combine(outside, "inside2"));
@@ -247,6 +248,11 @@ namespace WarlockCode.WarToolsAI.Tests
                 Assert.False(wd.Ok);
                 Assert.Equal("SANDBOX_PATH_DENIED", wd.Error?.Code);
                 Assert.False(File.Exists(Path.Combine(outside, "ghost.txt")));
+
+                var wdi = await kit.ExecuteAsync("fs.write_file", J("{\"relativePath\":\"dangling_in.txt\",\"content\":\"x\"}"));
+                Assert.False(wdi.Ok);
+                Assert.Equal("SANDBOX_PATH_DENIED", wdi.Error?.Code);
+                Assert.False(File.Exists(Path.Combine(root, "inside", "ghost.txt")));
 
                 var wc = await kit.ExecuteAsync("fs.write_file", J("{\"relativePath\":\"a2/new.txt\",\"content\":\"x\"}"));
                 Assert.False(wc.Ok);

@@ -63,6 +63,11 @@ namespace WarlockCode.WarToolsAI.Tools
                 catch (DirectoryNotFoundException) { target = null; }
                 catch (Exception) { throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Unable to resolve symlink inside fsRoot."); }
                 if (target == null) { current = next; continue; }
+                // Existing link whose target cannot be resolved (dangling): deny, same as Node/Python.
+                var linkDir = Path.GetDirectoryName(next) ?? current;
+                var linkDest = Path.GetFullPath(Path.Combine(linkDir, target));
+                if (!File.Exists(linkDest) && !Directory.Exists(linkDest))
+                    throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Dangling symlink inside fsRoot.");
                 if (++hops > 40) throw new ToolExecutionException("SANDBOX_PATH_DENIED", "Too many symlink hops.");
                 var targetRoot = Path.IsPathRooted(target) ? Path.GetPathRoot(target) ?? "" : "";
                 if (targetRoot.Length > 0) current = targetRoot;
@@ -169,7 +174,9 @@ namespace WarlockCode.WarToolsAI.Tools
                 case "fs.write_file":
                 {
                     var relInp = ToolDispatcher.GetString(input, "relativePath");
-                    var content = ToolDispatcher.GetString(input, "content");
+                    if (!input.TryGetValue("content", out var contentEl) || contentEl.ValueKind != JsonValueKind.String)
+                        throw new ToolExecutionException("INVALID_INPUT", "content is required and must be a string.");
+                    var content = contentEl.GetString() ?? "";
                     if (string.IsNullOrEmpty(relInp)) throw new ToolExecutionException("INVALID_INPUT", "relativePath is required.");
                     var (_, target, rel) = ResolveSandboxPath(sec.FsRoot, relInp);
                     var overwrite = ToolDispatcher.GetBool(input, "overwrite", true);
