@@ -13,15 +13,26 @@ namespace WarlockCode.WarToolsAI.Tools
 {
     internal static class FsTools
     {
+        // Lexical containment is case-sensitive (like Node/Python): "../SANDBOX/x" escapes "sandbox"
+        // even where the filesystem is case-insensitive, and is a different directory where it is not.
         private static string GetRelativePathCompat(string root, string full)
         {
             var r = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             var f = full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            if (string.Equals(full.TrimEnd(Path.DirectorySeparatorChar), root.TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(full.TrimEnd(Path.DirectorySeparatorChar), root.TrimEnd(Path.DirectorySeparatorChar), StringComparison.Ordinal))
                 return ".";
-            if (f.StartsWith(r, StringComparison.OrdinalIgnoreCase))
+            if (f.StartsWith(r, StringComparison.Ordinal))
                 return f.Substring(r.Length).Replace('\\', '/');
             return "..";
+        }
+
+        // Symlinks/reparse points met while walking a directory are skipped (not listed, followed or read),
+        // like Node/Python, so recursion can never leave fsRoot. Fails closed if attributes can't be read.
+        private static bool IsLinkEntry(string path)
+        {
+            try { return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0; }
+            catch (IOException) { return true; }
+            catch (UnauthorizedAccessException) { return true; }
         }
 
 #if NET8_0_OR_GREATER
@@ -124,14 +135,14 @@ namespace WarlockCode.WarToolsAI.Tools
                     var entries = new List<object>();
                     void Walk(string dir, string prefix, int depth)
                     {
-                        foreach (var d in Directory.GetDirectories(dir).OrderBy(x => x, StringComparer.Ordinal))
+                        foreach (var d in Directory.GetDirectories(dir).Where(x => !IsLinkEntry(x)).OrderBy(x => x, StringComparer.Ordinal))
                         {
                             var name = Path.GetFileName(d);
                             var disp = string.IsNullOrEmpty(prefix) ? name : $"{prefix}/{name}";
                             entries.Add(new { name = disp, type = "dir", sizeBytes = 0L });
                             if (recursive && depth < maxDepth) Walk(d, disp, depth + 1);
                         }
-                        foreach (var f in Directory.GetFiles(dir).OrderBy(x => x, StringComparer.Ordinal))
+                        foreach (var f in Directory.GetFiles(dir).Where(x => !IsLinkEntry(x)).OrderBy(x => x, StringComparer.Ordinal))
                         {
                             var name = Path.GetFileName(f);
                             var disp = string.IsNullOrEmpty(prefix) ? name : $"{prefix}/{name}";
@@ -178,7 +189,7 @@ namespace WarlockCode.WarToolsAI.Tools
                     var matches = new List<object>();
                     void Scan(string dir)
                     {
-                        foreach (var f in Directory.GetFiles(dir).OrderBy(x => x, StringComparer.Ordinal))
+                        foreach (var f in Directory.GetFiles(dir).Where(x => !IsLinkEntry(x)).OrderBy(x => x, StringComparer.Ordinal))
                         {
                             if (matches.Count >= maxResults) return;
                             var lines = File.ReadAllLines(f, Encoding.UTF8);
@@ -191,7 +202,7 @@ namespace WarlockCode.WarToolsAI.Tools
                                 }
                             }
                         }
-                        foreach (var d in Directory.GetDirectories(dir).OrderBy(x => x, StringComparer.Ordinal))
+                        foreach (var d in Directory.GetDirectories(dir).Where(x => !IsLinkEntry(x)).OrderBy(x => x, StringComparer.Ordinal))
                         {
                             if (matches.Count >= maxResults) return;
                             Scan(d);
