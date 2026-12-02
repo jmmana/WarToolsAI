@@ -1,0 +1,5 @@
+{
+  "name": "WarToolsAI",
+  "description": "Modular tools for AI agents, with explicit Default-Off opt-in, 50-tool catalog, live registry sandbox, and technical documentation.",
+  "requestFramePermissions": []
+}
