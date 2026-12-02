@@ -105,6 +105,9 @@ class PythonContractsTest(unittest.TestCase):
                         store_file = tmp / "store.json"
                         trace_file = tmp / "trace.jsonl"
 
+                        (tmp / "sandbox2").mkdir()
+                        (tmp / "sandbox2" / "secret.txt").write_text("SECRET_OUTSIDE_SANDBOX", encoding="utf-8")
+
                         if case.get("createSymlinkEscape"):
                             # kind: "file" (default) -> outside file, "dir" -> outside dir holding a secret file, "dangling" -> missing outside file
                             kind = case["createSymlinkEscape"].get("kind", "file")

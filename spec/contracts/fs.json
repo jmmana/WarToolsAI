@@ -74,8 +74,8 @@
       "tool": "fs.write_file",
       "useSandboxFs": true,
       "config": { "preset": "none", "enable": ["fs.*"] },
-      "input": { "relativePath": "nested/dir/new.txt", "content": "hello", "overwrite": false },
-      "expect": { "ok": true, "dataEquals": { "path": "nested/dir/new.txt", "bytesWritten": 5, "created": true } }
+      "input": { "relativePath": "nested/dir/new.txt", "content": "h\u00e9llo", "overwrite": false },
+      "expect": { "ok": true, "dataEquals": { "path": "nested/dir/new.txt", "bytesWritten": 6, "created": true } }
     },
     {
       "id": "fs.write_file.invalid_input",
@@ -233,6 +233,30 @@
       "useSandboxFs": true,
       "config": { "preset": "none", "enable": ["fs.*"] },
       "input": { "relativePath": "../sandbox2" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.read_file.nul_byte_denied",
+      "tool": "fs.read_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "a\u0000b.txt" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.read_file.sibling_prefix_denied",
+      "tool": "fs.read_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "../sandbox2/secret.txt" },
+      "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
+    },
+    {
+      "id": "fs.write_file.sibling_prefix_denied",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"] },
+      "input": { "relativePath": "../sandbox2/new.txt", "content": "x" },
       "expect": { "ok": false, "errorCode": "SANDBOX_PATH_DENIED" }
     },
     {

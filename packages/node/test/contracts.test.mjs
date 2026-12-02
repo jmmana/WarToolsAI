@@ -101,6 +101,9 @@ for (const file of contractFiles) {
         const storeFile = path.join(tmpDir, 'store.json');
         const traceFile = path.join(tmpDir, 'trace.jsonl');
 
+        fs.mkdirSync(path.join(tmpDir, 'sandbox2'));
+        fs.writeFileSync(path.join(tmpDir, 'sandbox2', 'secret.txt'), 'SECRET_OUTSIDE_SANDBOX', 'utf-8');
+
         if (c.createSymlinkEscape) {
           // kind: "file" (default) -> outside file, "dir" -> outside dir holding a secret file, "dangling" -> missing outside file
           const kind = c.createSymlinkEscape.kind ?? 'file';

@@ -98,6 +98,9 @@ namespace WarlockCode.WarToolsAI.Tests
                         var storeFile = Path.Combine(tmp, "store.json");
                         var traceFile = Path.Combine(tmp, "trace.jsonl");
 
+                        Directory.CreateDirectory(Path.Combine(tmp, "sandbox2"));
+                        File.WriteAllText(Path.Combine(tmp, "sandbox2", "secret.txt"), "SECRET_OUTSIDE_SANDBOX");
+
                         if (c.TryGetProperty("createSymlinkEscape", out var sym))
                         {
                             // kind: "file" (default) -> outside file, "dir" -> outside dir holding a secret file, "dangling" -> missing outside file
