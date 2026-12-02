@@ -245,6 +245,8 @@ namespace WarlockCode.WarToolsAI.Tools
                 case "crypto.uuid":
                 {
                     var version = ToolDispatcher.GetString(input, "version", "v4");
+                    if (version != "v4" && version != "v7" && version != "ulid")
+                        throw new ToolExecutionException("INVALID_INPUT", "version must be v4, v7, or ulid.");
                     var count = Math.Max(1, Math.Min((int)(ToolDispatcher.GetDouble(input, "count") ?? 1), 50));
                     var ids = new List<string>();
                     using var rng = RandomNumberGenerator.Create();

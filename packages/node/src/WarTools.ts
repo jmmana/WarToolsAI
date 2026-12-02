@@ -1453,6 +1453,9 @@ export class WarTools {
       }
       case 'crypto.uuid': {
         const version = String(input.version ?? 'v4');
+        if (version !== 'v4' && version !== 'v7' && version !== 'ulid') {
+          throw new ToolExecutionError('INVALID_INPUT', 'version must be v4, v7, or ulid.');
+        }
         const count = Math.max(1, Math.min(Number(input.count ?? 1), 50));
         const ids: string[] = [];
         for (let i = 0; i < count; i++) {

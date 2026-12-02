@@ -1262,6 +1262,8 @@ def dispatch_tool(
 
     if tool_name == "crypto.uuid":
         version = str(inp.get("version") or "v4")
+        if version not in ("v4", "v7", "ulid"):
+            raise ToolExecutionError("INVALID_INPUT", "version must be v4, v7, or ulid.")
         count = max(1, min(int(inp.get("count") or 1), 50))
         ids: List[str] = []
         for _ in range(count):
