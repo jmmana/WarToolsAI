@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import http from 'node:http';
 import readline from 'node:readline';
+import { isIP } from 'node:net';
 import type { WarTools } from './WarTools.js';
 
 interface JsonRpcRequest {
@@ -82,13 +83,78 @@ const MAX_BODY_BYTES = 1024 * 1024;
 const LOOPBACK_HOST_RE = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i;
 const LOOPBACK_ORIGIN_RE = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i;
 
-function isLoopbackBind(host: string): boolean {
-  return host === '127.0.0.1' || host === 'localhost' || host === '::1' || host === '[::1]';
+export function isLoopbackBind(host: string): boolean {
+  let h = host.trim().toLowerCase();
+  if (h.startsWith('[') && h.endsWith(']')) h = h.slice(1, -1);
+  if (h === 'localhost') return true;
+  const family = isIP(h);
+  if (family === 4) return h.split('.')[0] === '127';
+  if (family === 6) {
+    const groups = expandIPv6(h);
+    if (!groups) return false;
+    if (groups.slice(0, 7).every((g) => g === 0) && groups[7] === 1) return true;
+    // ::ffff:127.x.y.z (IPv4-mapped)
+    return groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff && (groups[6]! >> 8) === 127;
+  }
+  return false;
 }
 
-export function startMcpSseServer(kit: WarTools, port = 3333, host = '127.0.0.1'): Promise<http.Server> {
+function expandIPv6(addr: string): number[] | null {
+  let a = addr;
+  const zone = a.indexOf('%');
+  if (zone >= 0) a = a.slice(0, zone);
+  const lastColon = a.lastIndexOf(':');
+  const tail = a.slice(lastColon + 1);
+  if (tail.includes('.')) {
+    if (isIP(tail) !== 4) return null;
+    const o = tail.split('.').map(Number);
+    a = a.slice(0, lastColon + 1) + (((o[0]! << 8) | o[1]!).toString(16)) + ':' + (((o[2]! << 8) | o[3]!).toString(16));
+  }
+  const halves = a.split('::');
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(':') : [];
+  const rest = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  const fill = halves.length === 2 ? 8 - head.length - rest.length : 0;
+  if (fill < 0 || (halves.length === 1 && head.length !== 8)) return null;
+  const all = [...head, ...Array(fill).fill('0'), ...rest].map((g) => parseInt(g, 16));
+  return all.length === 8 && all.every((n) => Number.isInteger(n)) ? all : null;
+}
+
+export interface McpSseOptions {
+  /** Allow binding to a non-loopback host. The server is unauthenticated; default false. */
+  allowRemote?: boolean;
+}
+
+export function startMcpSseServer(
+  kit: WarTools,
+  port = 3333,
+  host = '127.0.0.1',
+  options: McpSseOptions = {},
+): Promise<http.Server> {
   const clients = new Map<string, http.ServerResponse>();
   const loopback = isLoopbackBind(host);
+  if (!loopback && !options.allowRemote) {
+    return Promise.reject(
+      new Error(
+        `Refusing to bind the unauthenticated MCP SSE server to non-loopback host "${host}". Pass --allow-remote (allowRemote: true) to override.`,
+      ),
+    );
+  }
+  if (!loopback) {
+    process.stderr.write(
+      `WARNING: MCP SSE server bound to non-loopback host "${host}" without authentication; anyone who can reach it can run enabled tools.\n`,
+    );
+  }
+  const boundHost = host.trim().toLowerCase().replace(/^\[(.*)\]$/, '$1');
+  const hostAllowed = (hdr: string | undefined): boolean => {
+    if (loopback && LOOPBACK_HOST_RE.test(hdr ?? '')) return true;
+    if (!hdr) return false;
+    let name = hdr.toLowerCase();
+    const m = /^(\[[^\]]+\]|[^:]+)(:\d+)?$/.exec(name);
+    if (!m) return false;
+    name = m[1]!.replace(/^\[(.*)\]$/, '$1');
+    return name === boundHost || LOOPBACK_HOST_RE.test(hdr);
+  };
 
   const reject = (res: http.ServerResponse, status: number, message: string): void => {
     res.writeHead(status, { 'Content-Type': 'application/json', Connection: 'close' });
@@ -98,7 +164,7 @@ export function startMcpSseServer(kit: WarTools, port = 3333, host = '127.0.0.1'
   const server = http.createServer((req, res) => {
     const origin = req.headers.origin;
     if (origin !== undefined && !LOOPBACK_ORIGIN_RE.test(origin)) return reject(res, 403, 'Forbidden origin');
-    if (loopback && !LOOPBACK_HOST_RE.test(req.headers.host ?? '')) return reject(res, 403, 'Forbidden host');
+    if (!hostAllowed(req.headers.host)) return reject(res, 403, 'Forbidden host');
 
     const url = new URL(req.url ?? '/', 'http://localhost');
 
