@@ -46,7 +46,7 @@ namespace WarlockCode.WarToolsAI.Tests
                     var path = ctx.Request.Url?.AbsolutePath ?? "/";
                     if (path == "/article")
                     {
-                        var html = Encoding.UTF8.GetBytes("<!doctype html><html lang=\"en\"><head><title>WarTools Article</title><meta name=\"author\" content=\"WarlockCode\" /></head><body><h1>WarTools Article</h1><p>Hello World</p><a href=\"/docs\">Docs</a><a href=\"https://external.example.org\">Ext</a></body></html>");
+                        var html = Encoding.UTF8.GetBytes("<!doctype html><html lang=\"en\"><head><title>WarTools Article</title><meta name=\"description\" content=\"Deterministic tool execution\" /><meta name=\"author\" content=\"WarlockCode\" /></head><body><h1>WarTools Article</h1><p>Hello World from local contract server.</p><a href=\"/docs\">Internal Docs</a><a href=\"https://external.example.org/out\">External Link</a></body></html>");
                         ctx.Response.ContentType = "text/html; charset=utf-8";
                         await ctx.Response.OutputStream.WriteAsync(html, 0, html.Length);
                     }
@@ -168,6 +168,25 @@ namespace WarlockCode.WarToolsAI.Tests
                             Assert.Equal(ec.GetString(), res.Error?.Code);
                         if (expect.TryGetProperty("metaTruncated", out var mt))
                             Assert.Equal(mt.GetBoolean(), res.Meta.Truncated);
+                        if (res.Data is not null && JsonSerializer.SerializeToElement(res.Data) is { ValueKind: JsonValueKind.Object } dataEl)
+                        {
+                            if (expect.TryGetProperty("dataKeys", out var dk))
+                                foreach (var key in dk.EnumerateArray())
+                                    Assert.True(dataEl.TryGetProperty(key.GetString()!, out _), $"{id}: missing expected key \"{key.GetString()}\"");
+                            if (expect.TryGetProperty("dataEquals", out var de))
+                                foreach (var kv in de.EnumerateObject())
+                                {
+                                    var has = dataEl.TryGetProperty(kv.Name, out var actual);
+                                    Assert.True(has && JsonDeepEquals(actual, kv.Value), $"{id}: data.{kv.Name} mismatch (expected {kv.Value.GetRawText()}, got {(has ? actual.GetRawText() : "<missing>")})");
+                                }
+                            if (expect.TryGetProperty("dataContains", out var dc))
+                                foreach (var kv in dc.EnumerateObject())
+                                {
+                                    var text = dataEl.TryGetProperty(kv.Name, out var v) ? JsString(v) : "";
+                                    var sub = JsString(kv.Value);
+                                    Assert.True(text.Contains(sub, StringComparison.Ordinal), $"{id}: data.{kv.Name} did not contain \"{sub}\"");
+                                }
+                        }
                         // Substring checks over the whole JSON-serialized data (e.g. nested entries/matches).
                         if (expect.TryGetProperty("dataContainsText", out var dct))
                             Assert.True(JsonSerializer.Serialize(res.Data).Contains(dct.GetString()!), $"{id}: data did not contain \"{dct.GetString()}\"");
@@ -246,6 +265,35 @@ namespace WarlockCode.WarToolsAI.Tests
             finally
             {
                 try { Directory.Delete(tmp, true); } catch { }
+            }
+        }
+
+        private static string JsString(JsonElement v) => v.ValueKind switch
+        {
+            JsonValueKind.String => v.GetString() ?? "",
+            JsonValueKind.Null => "",
+            JsonValueKind.True => "true",
+            JsonValueKind.False => "false",
+            _ => v.GetRawText()
+        };
+
+        private static bool JsonDeepEquals(JsonElement a, JsonElement b)
+        {
+            if (a.ValueKind != b.ValueKind)
+                return (a.ValueKind == JsonValueKind.True || a.ValueKind == JsonValueKind.False) && (b.ValueKind == JsonValueKind.True || b.ValueKind == JsonValueKind.False) && a.GetBoolean() == b.GetBoolean();
+            switch (a.ValueKind)
+            {
+                case JsonValueKind.Object:
+                    var pa = a.EnumerateObject().ToDictionary(p => p.Name, p => p.Value);
+                    var pb = b.EnumerateObject().ToDictionary(p => p.Name, p => p.Value);
+                    return pa.Count == pb.Count && pa.All(kv => pb.TryGetValue(kv.Key, out var o) && JsonDeepEquals(kv.Value, o));
+                case JsonValueKind.Array:
+                    var la = a.EnumerateArray().ToList();
+                    var lb = b.EnumerateArray().ToList();
+                    return la.Count == lb.Count && la.Zip(lb, JsonDeepEquals).All(x => x);
+                case JsonValueKind.Number: return a.GetDouble() == b.GetDouble();
+                case JsonValueKind.String: return a.GetString() == b.GetString();
+                default: return true;
             }
         }
 
