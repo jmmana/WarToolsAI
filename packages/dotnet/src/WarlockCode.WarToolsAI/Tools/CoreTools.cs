@@ -336,7 +336,7 @@ namespace WarlockCode.WarToolsAI.Tools
                     if (string.IsNullOrEmpty(key)) throw new ToolExecutionException("INVALID_INPUT", "key is required.");
                     var delta = ToolDispatcher.GetDouble(input, "delta") ?? 1;
                     var existing = store.Get(sessionId, ns, key);
-                    var current = existing?.Value is IConvertible conv ? Convert.ToDouble(conv, CultureInfo.InvariantCulture) : 0;
+                    var current = existing?.Value is long or int or double or float or decimal ? Convert.ToDouble(existing.Value, CultureInfo.InvariantCulture) : 0;
                     var next = current + delta;
                     object boxed = Math.Abs(next % 1) < 1e-9 ? (object)(long)next : next;
                     store.Set(sessionId, ns, key, new KvRecord
