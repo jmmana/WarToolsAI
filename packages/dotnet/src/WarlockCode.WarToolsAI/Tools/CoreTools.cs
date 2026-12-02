@@ -266,8 +266,21 @@ namespace WarlockCode.WarToolsAI.Tools
                     var fromTz = ToolDispatcher.GetString(input, "fromTimezone", "UTC");
                     var toTz = ToolDispatcher.GetString(input, "toTimezone", "UTC");
                     if (string.IsNullOrEmpty(dtRaw)) throw new ToolExecutionException("INVALID_INPUT", "dateTime is required.");
-                    if (!DateTimeOffset.TryParse(dtRaw, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var instant))
-                        throw new ToolExecutionException("INVALID_INPUT", "Invalid dateTime.");
+                    DateTimeOffset instant;
+                    if (System.Text.RegularExpressions.Regex.IsMatch(dtRaw, @"(Z|[+-]\d{2}:?\d{2})$"))
+                    {
+                        if (!DateTimeOffset.TryParse(dtRaw, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out instant))
+                            throw new ToolExecutionException("INVALID_INPUT", "Invalid dateTime.");
+                    }
+                    else
+                    {
+                        if (!DateTime.TryParse(dtRaw, CultureInfo.InvariantCulture, DateTimeStyles.None, out var naive))
+                            throw new ToolExecutionException("INVALID_INPUT", "Invalid dateTime.");
+                        var srcZone = ResolveTz(fromTz);
+                        naive = DateTime.SpecifyKind(naive, DateTimeKind.Unspecified);
+                        var utc = TimeZoneInfo.ConvertTimeToUtc(naive, srcZone);
+                        instant = new DateTimeOffset(utc, TimeSpan.Zero);
+                    }
                     var fromLocal = TimeZoneInfo.ConvertTime(instant, ResolveTz(fromTz));
                     var toLocal = TimeZoneInfo.ConvertTime(instant, ResolveTz(toTz));
                     return new
