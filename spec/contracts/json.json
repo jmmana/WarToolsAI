@@ -20,7 +20,21 @@
       "tool": "json.repair",
       "config": { "preset": "none", "enable": ["json.*"] },
       "input": { "rawText": "```json\n{'ok': true,}\n```" },
-      "expect": { "ok": true, "dataEquals": { "repaired": true, "data": { "ok": true } } }
+      "expect": { "ok": true, "dataEquals": { "repaired": true, "data": { "ok": true }, "repairsApplied": ["stripped_markdown_fence", "removed_trailing_commas", "normalized_single_quotes"] } }
+    },
+    {
+      "id": "json.repair.literal_newlines",
+      "tool": "json.repair",
+      "config": { "preset": "none", "enable": ["json.repair"] },
+      "input": { "rawText": "{\"a\": \"x\ny\"" },
+      "expect": { "ok": true, "dataEquals": { "data": { "a": "x\ny" }, "repairsApplied": ["escaped_newlines_in_strings", "closed_missing_braces"] } }
+    },
+    {
+      "id": "json.repair.no_repairs",
+      "tool": "json.repair",
+      "config": { "preset": "none", "enable": ["json.repair"] },
+      "input": { "rawText": "{\"a\":1}" },
+      "expect": { "ok": true, "dataEquals": { "data": { "a": 1 }, "repairsApplied": [], "fixesApplied": [] } }
     },
     {
       "id": "json.repair.invalid",

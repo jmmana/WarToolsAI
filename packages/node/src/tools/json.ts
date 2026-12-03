@@ -78,6 +78,26 @@ function queryJsonPath(root: unknown, expr: string): unknown[] {
   return current;
 }
 
+function escapeNewlinesInStrings(raw: string): string {
+  let out = '';
+  let inStr = false;
+  let esc = false;
+  for (const ch of raw) {
+    if (inStr) {
+      if (esc) { esc = false; out += ch; continue; }
+      if (ch === '\\') { esc = true; out += ch; continue; }
+      if (ch === '"') { inStr = false; out += ch; continue; }
+      if (ch === '\n') { out += '\\n'; continue; }
+      if (ch === '\r') { out += '\\r'; continue; }
+      out += ch;
+    } else {
+      if (ch === '"') inStr = true;
+      out += ch;
+    }
+  }
+  return out;
+}
+
 export const jsonHandlers: ToolHandlerMap = {
   'json.query': ({ input }) => {
     let parsed = input.data;
@@ -108,6 +128,11 @@ export const jsonHandlers: ToolHandlerMap = {
       raw = raw.replace(/'/g, '"');
       fixesApplied.push('normalized_single_quotes');
     }
+    const escaped = escapeNewlinesInStrings(raw);
+    if (escaped !== raw) {
+      raw = escaped;
+      fixesApplied.push('escaped_newlines_in_strings');
+    }
     const openBraces = (raw.match(/\{/g) || []).length - (raw.match(/\}/g) || []).length;
     if (openBraces > 0) {
       raw += '}'.repeat(openBraces);
@@ -119,7 +144,7 @@ export const jsonHandlers: ToolHandlerMap = {
       fixesApplied.push('closed_missing_brackets');
     }
     try {
-      return { repaired: true, data: JSON.parse(raw), fixesApplied };
+      return { repaired: true, data: JSON.parse(raw), fixesApplied, repairsApplied: [...fixesApplied] };
     } catch {
       throw new ToolExecutionError('REPAIR_FAILED', 'Could not repair malformed JSON input.');
     }
