@@ -1,0 +1,5 @@
+{
+  "greeting": "hola",
+  "emoji": "\ud83d\ude00",
+  "pattern": "[0-9]+"
+}

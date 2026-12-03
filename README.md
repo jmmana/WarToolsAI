@@ -174,7 +174,7 @@ Full schemas live in [`spec/registry-manifest.json`](./spec/registry-manifest.js
 | `none` | 0 | — | Strict default |
 | `minimal` | 9 | `time.*`, `kv.get/set/delete/list`, `catalog.search` | Light stateful agents |
 | `agent-core` | 16 | `time.*`, `kv.*`, `scratchpad.*`, `state.checkpoint`, `catalog.search`, `trace.log_event` | Planning, memory, tracing |
-| `research` | 13 | `time.now`, `web.*`, `text.*`, `doc.*`, `security.url_inspect` | Web and document pipelines |
+| `research` | 14 | `time.now`, `web.*`, `text.*`, `doc.*`, `security.url_inspect` | Web and document pipelines |
 | `data-ops` | 16 | `json.*`, `csv.*`, `math.*`, `validate.batch_rules`, `crypto.*`, `encoding.*` | Deterministic data work |
 
 Presets and `enable` combine; see [`docs/presets.md`](./docs/presets.md).

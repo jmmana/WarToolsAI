@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -17,6 +18,7 @@ from warlockcode_wartools_ai import tools  # noqa: E402
 from warlockcode_wartools_ai._lib.errors import ToolExecutionError  # noqa: E402
 from warlockcode_wartools_ai.handlers import REGISTRY  # noqa: E402
 from warlockcode_wartools_ai.handlers.context import ToolContext  # noqa: E402
+from warlockcode_wartools_ai.registry import resolve_selectors  # noqa: E402
 
 
 class HandlerRegistryTest(unittest.TestCase):
@@ -51,6 +53,26 @@ class HandlerRegistryTest(unittest.TestCase):
             [sys.executable, "-c", "import warlockcode_wartools_ai.handlers"],
             env=env, check=True, timeout=20,
         )
+
+    def test_presets_frozen(self) -> None:
+        m = load_manifest()
+        cat, presets = m["tools"], m["presets"]
+        counts = {"none": 0, "minimal": 9, "agent-core": 16, "research": 14, "data-ops": 16}
+        for name, n in counts.items():
+            self.assertEqual(len(resolve_selectors(cat, presets, name, [])), n, name)
+        extra = cat + [{"name": "time.extra", "domain": "time"}]
+        self.assertEqual(len(resolve_selectors(extra, presets, "minimal", [])), 9)
+        self.assertEqual(len(resolve_selectors(cat, presets, "minimal", ["text.*"])), 16)
+        self.assertEqual(len(resolve_selectors(cat, presets, "none", ["*"])), 51)
+
+    def test_presets_match_pre_freeze_expansion(self) -> None:
+        m = load_manifest()
+        legacy = json.loads((PKG_DIR.parent.parent / "spec" / "unit" / "preset-legacy.json").read_text(encoding="utf-8"))
+        baseline = [t for t in m["tools"] if t["name"] not in legacy["postBaselineTools"]]
+        for p in m["presets"]:
+            sel = legacy["presets"][p["name"]]
+            expanded = resolve_selectors(baseline, m["presets"], "none", sel)
+            self.assertEqual(sorted(p["selectors"]), sorted(expanded), p["name"])
 
     def test_context_session_id(self) -> None:
         def build(inp):

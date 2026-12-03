@@ -78,7 +78,7 @@ namespace WarlockCode.WarToolsAI
             var active = new HashSet<string>(StringComparer.Ordinal);
             var selectors = new List<string>();
             var presetObj = presets.FirstOrDefault(p => string.Equals(p.Name, preset, StringComparison.Ordinal));
-            if (presetObj != null) selectors.AddRange(presetObj.Selectors);
+            // Presets are frozen explicit tool-name lists: exact names only, never glob-expanded.
             if (explicitEnable != null)
             {
                 foreach (var s in explicitEnable)
@@ -88,6 +88,13 @@ namespace WarlockCode.WarToolsAI
             }
 
             var known = new HashSet<string>(catalog.Select(t => t.Name), StringComparer.Ordinal);
+            if (presetObj != null)
+            {
+                foreach (var n in presetObj.Selectors)
+                {
+                    if (known.Contains(n)) active.Add(n);
+                }
+            }
             foreach (var sel in selectors)
             {
                 if (sel == "*")

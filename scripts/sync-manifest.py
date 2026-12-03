@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -67,6 +69,36 @@ def main() -> int:
         if cdata.get("domain") != dom or len(cdata.get("cases", [])) < 3:
             print(f"FAIL: Contract {cpath} invalid or under-covered", file=sys.stderr)
             return 1
+
+    # Presets are frozen explicit tool-name lists
+    tool_names = set(names)
+    for p in presets:
+        sel = p.get("selectors", [])
+        label = p.get("label", "")
+        bad = [s for s in sel if "*" in s or s not in tool_names]
+        if bad:
+            print(f"FAIL: preset {p['name']} selectors must be exact tool names: {bad}", file=sys.stderr)
+            return 1
+        if len(sel) != len(set(sel)):
+            print(f"FAIL: preset {p['name']} has duplicate selectors", file=sys.stderr)
+            return 1
+        if p["name"] == "none" and sel:
+            print("FAIL: preset none must be empty", file=sys.stderr)
+            return 1
+        m = re.search(r"\((\d+) tools?\)", label)
+        if m and int(m.group(1)) != len(sel):
+            print(f"FAIL: preset {p['name']} label says {m.group(1)} tools but lists {len(sel)}", file=sys.stderr)
+            return 1
+
+    # Generated shared data must be up to date
+    gspec = importlib.util.spec_from_file_location("gen_shared_data", ROOT / "scripts" / "gen-shared-data.py")
+    gen = importlib.util.module_from_spec(gspec)
+    gspec.loader.exec_module(gen)
+    problems = gen.check()
+    if problems:
+        for pr in problems:
+            print(f"FAIL: {pr}", file=sys.stderr)
+        return 1
 
     # Verify Node, Python, and .NET implementations reference every tool name in the manifest
     node_src = _read_tree(ROOT / "packages" / "node" / "src", "**/*.ts")
