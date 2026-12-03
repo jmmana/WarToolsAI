@@ -6,6 +6,7 @@ import { webHandlers } from './web.js';
 import { jsonHandlers } from './json.js';
 import { textHandlers } from './text.js';
 import { textPatchHandlers } from './text-patch.js';
+import { textRerankHandlers } from './text-rerank.js';
 import { mathHandlers } from './math.js';
 import { timeBusinessHandlers } from './time-business.js';
 import { csvHandlers } from './csv.js';
@@ -28,6 +29,7 @@ const DOMAIN_MAPS: ToolHandlerMap[] = [
   jsonHandlers,
   textHandlers,
   textPatchHandlers,
+  textRerankHandlers,
   mathHandlers,
   csvHandlers,
   fsHandlers,

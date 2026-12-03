@@ -31,8 +31,8 @@ namespace WarlockCode.WarToolsAI.Tests
             };
             foreach (var kv in counts)
                 Assert.Equal(kv.Value, WarTools.ResolveSelectors(m.Tools, m.Presets, kv.Key, new string[0]).Count);
-            Assert.Equal(16, WarTools.ResolveSelectors(m.Tools, m.Presets, "minimal", new[] { "text.*" }).Count);
-            Assert.Equal(52, WarTools.ResolveSelectors(m.Tools, m.Presets, "none", new[] { "*" }).Count);
+            Assert.Equal(17, WarTools.ResolveSelectors(m.Tools, m.Presets, "minimal", new[] { "text.*" }).Count);
+            Assert.Equal(53, WarTools.ResolveSelectors(m.Tools, m.Presets, "none", new[] { "*" }).Count);
         }
 
         private static string SpecPath(string rel)
