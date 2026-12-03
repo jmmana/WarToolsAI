@@ -252,6 +252,7 @@ function formatInTimezone(date: Date, timezone: string) {
     const match = offsetRaw.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
     if (match) {
       offsetIso = `${match[1]}${match[2].padStart(2, '0')}:${(match[3] ?? '00').padStart(2, '0')}`;
+      if (Number(match[2]) === 0 && Number(match[3] ?? '0') === 0) offsetIso = 'Z'; // ICU may print "GMT+0" for UTC
     }
 
     const weekday = new Intl.DateTimeFormat('en-US', { timeZone: timezone, weekday: 'long' }).format(date);
