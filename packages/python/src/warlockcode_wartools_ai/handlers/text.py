@@ -5,6 +5,7 @@ import re
 from typing import Any, Callable, Dict, List
 
 from .._lib.errors import ToolExecutionError
+from .._lib.udiff import build_unified_diff
 from .context import Handler, ToolContext
 
 
@@ -91,25 +92,16 @@ def text_diff(ctx: ToolContext) -> Any:
     inp = ctx.input
     if not isinstance(inp.get("original"), str) or not isinstance(inp.get("updated"), str):
         raise ToolExecutionError("INVALID_INPUT", "original and updated must be strings.")
-    a = inp["original"].split("\n")
-    b = inp["updated"].split("\n")
-    lines = ["--- original", "+++ updated"]
-    additions = 0
-    deletions = 0
-    for i in range(max(len(a), len(b))):
-        va = a[i] if i < len(a) else None
-        vb = b[i] if i < len(b) else None
-        if va == vb:
-            if va is not None:
-                lines.append(f" {va}")
-        else:
-            if va is not None:
-                lines.append(f"-{va}")
-                deletions += 1
-            if vb is not None:
-                lines.append(f"+{vb}")
-                additions += 1
-    return {"unifiedDiff": "\n".join(lines), "additions": additions, "deletions": deletions}
+    ctx = 3
+    raw_ctx = inp.get("contextLines")
+    if raw_ctx is not None:
+        if isinstance(raw_ctx, bool) or not isinstance(raw_ctx, (int, float)):
+            raise ToolExecutionError("INVALID_INPUT", "contextLines must be a number.")
+        ctx = raw_ctx
+    result = build_unified_diff(inp["original"], inp["updated"], ctx)
+    if result is None:
+        raise ToolExecutionError("INPUT_TOO_LARGE", "Inputs differ in too many lines to diff.")
+    return result
 
 
 def text_redact_pii(ctx: ToolContext) -> Any:

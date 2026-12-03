@@ -114,22 +114,15 @@ namespace WarlockCode.WarToolsAI.Tools
             var input = c.Input;
             if (!input.TryGetValue("original", out var originalEl) || originalEl.ValueKind != JsonValueKind.String) throw new ToolExecutionException("INVALID_INPUT", "original must be a string.");
             if (!input.TryGetValue("updated", out var updatedEl) || updatedEl.ValueKind != JsonValueKind.String) throw new ToolExecutionException("INVALID_INPUT", "updated must be a string.");
-            var a = GetString(input, "original").Split('\n');
-            var b = GetString(input, "updated").Split('\n');
-            var lines = new List<string> { "--- original", "+++ updated" };
-            int additions = 0, deletions = 0;
-            for (var i = 0; i < Math.Max(a.Length, b.Length); i++)
+            double ctx = 3;
+            if (input.TryGetValue("contextLines", out var ctxEl) && ctxEl.ValueKind != JsonValueKind.Null)
             {
-                var va = i < a.Length ? a[i] : null;
-                var vb = i < b.Length ? b[i] : null;
-                if (va == vb) { if (va != null) lines.Add($" {va}"); }
-                else
-                {
-                    if (va != null) { lines.Add($"-{va}"); deletions++; }
-                    if (vb != null) { lines.Add($"+{vb}"); additions++; }
-                }
+                if (ctxEl.ValueKind != JsonValueKind.Number) throw new ToolExecutionException("INVALID_INPUT", "contextLines must be a number.");
+                ctx = ctxEl.GetDouble();
             }
-            return new { unifiedDiff = string.Join("\n", lines), additions, deletions };
+            var result = Lib.UnifiedDiff.Build(GetString(input, "original"), GetString(input, "updated"), ctx);
+            if (result == null) throw new ToolExecutionException("INPUT_TOO_LARGE", "Inputs differ in too many lines to diff.");
+            return new { unifiedDiff = result.Diff, additions = result.Additions, deletions = result.Deletions };
         }
 
         private static object RedactPii(ToolContext c)

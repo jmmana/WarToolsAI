@@ -648,14 +648,15 @@
       "priority": "P1",
       "dependencies": "none",
       "summary": "Generate a line-by-line unified diff between original and updated text.",
-      "inputSignature": "{ original: string, updated: string }",
+      "inputSignature": "{ original: string, updated: string, contextLines?: number }",
       "outputSignature": "{ unifiedDiff, additions, deletions }",
       "inputSchema": {
         "type": "object",
         "required": ["original", "updated"],
         "properties": {
           "original": { "type": "string" },
-          "updated": { "type": "string" }
+          "updated": { "type": "string" },
+          "contextLines": { "type": "number", "description": "Context lines per hunk (default 3, max 20)" }
         }
       },
       "outputSchema": {
