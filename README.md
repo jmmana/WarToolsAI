@@ -29,7 +29,7 @@ Most tool servers advertise everything they have. Every tool schema you send cos
 WarToolsAI starts with **zero tools**. Nothing is registered, serialized into the model's context or executable until you enable it by name, glob or preset:
 
 ```text
-enable: ["time.now", "kv.*"]        →  5 tools exposed, everything else invisible
+enable: ["time.now", "kv.*"]        →  6 tools exposed, everything else invisible
 preset: "none" (default)            →  0 tools, 0 schema tokens
 ```
 
