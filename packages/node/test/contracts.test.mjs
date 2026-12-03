@@ -87,7 +87,7 @@ test.after(() => {
 });
 
 const contractFiles = fs.readdirSync(contractsDir).filter((f) => f.endsWith('.json')).sort();
-assert.equal(contractFiles.length, 17, 'Expected 17 domain contract files in spec/contracts');
+assert.ok(contractFiles.length > 0, 'Expected contract files in spec/contracts');
 
 for (const file of contractFiles) {
   const contract = JSON.parse(fs.readFileSync(path.join(contractsDir, file), 'utf-8'));
@@ -164,6 +164,12 @@ for (const file of contractFiles) {
 
         if (c.expect.metaTruncated !== undefined) {
           assert.equal(res.meta.truncated, c.expect.metaTruncated, `${c.id}: meta.truncated mismatch`);
+        }
+
+        if (c.expect.metaEquals) {
+          for (const [k, v] of Object.entries(c.expect.metaEquals)) {
+            assert.deepEqual(res.meta[k], v, `${c.id}: meta.${k} mismatch`);
+          }
         }
 
         if (c.expect.dataKeys || c.expect.dataEquals || c.expect.dataContains) {

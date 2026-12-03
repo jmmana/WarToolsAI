@@ -24,14 +24,20 @@ for (const sub of ['esm', 'cjs']) {
 // Mark dist/cjs as CommonJS and rename .js -> .cjs (recursively updating local requires)
 const cjsDir = path.join(distDir, 'cjs');
 fs.writeFileSync(path.join(cjsDir, 'package.json'), JSON.stringify({ type: 'commonjs' }, null, 2));
-for (const entry of fs.readdirSync(cjsDir)) {
-  if (entry.endsWith('.js')) {
-    const full = path.join(cjsDir, entry);
-    let content = fs.readFileSync(full, 'utf-8');
-    content = content.replace(/require\("\.\/([^"]+)\.js"\)/g, 'require("./$1.cjs")');
-    fs.writeFileSync(path.join(cjsDir, entry.replace(/\.js$/, '.cjs')), content);
-    fs.rmSync(full);
+function collectJs(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...collectJs(full));
+    else if (entry.name.endsWith('.js')) out.push(full);
   }
+  return out;
+}
+for (const full of collectJs(cjsDir)) {
+  let content = fs.readFileSync(full, 'utf-8');
+  content = content.replace(/require\("(\.{1,2}\/[^"]+)\.js"\)/g, 'require("$1.cjs")');
+  fs.writeFileSync(full.replace(/\.js$/, '.cjs'), content);
+  fs.rmSync(full);
 }
 fs.writeFileSync(
   path.join(distDir, 'esm', 'dir.js'),

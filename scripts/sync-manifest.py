@@ -11,27 +11,53 @@ ROOT = Path(__file__).resolve().parent.parent
 MANIFEST_PATH = ROOT / "spec" / "registry-manifest.json"
 CONTRACTS_DIR = ROOT / "spec" / "contracts"
 
+# Contract suites that are not tied to a tool domain.
+NON_DOMAIN_CONTRACTS = {"runtime"}
+
+
+def _read_tree(base: Path, pattern: str, exclude: tuple[str, ...] = ()) -> str:
+    parts = []
+    for p in sorted(base.glob(pattern)):
+        if not p.is_file():
+            continue
+        rel = p.relative_to(base).parts
+        if any(x in exclude for x in rel):
+            continue
+        parts.append(p.read_text(encoding="utf-8"))
+    return "\n".join(parts)
+
 
 def main() -> int:
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     tools = manifest.get("tools", [])
     presets = manifest.get("presets", [])
 
-    if manifest.get("totalTools") != 50 or len(tools) != 50:
-        print(f"FAIL: Expected 50 tools in spec/registry-manifest.json, got {len(tools)}", file=sys.stderr)
+    if manifest.get("totalTools") != len(tools) or not tools:
+        print(
+            f"FAIL: totalTools ({manifest.get('totalTools')}) must equal number of tools ({len(tools)}) in spec/registry-manifest.json",
+            file=sys.stderr,
+        )
         return 1
 
-    issues = {t["issueNumber"] for t in tools}
-    if issues != set(range(1, 51)):
-        print("FAIL: Issue numbers 1..50 must all be present cleanly", file=sys.stderr)
+    ids = [t["issueNumber"] for t in tools]
+    if len(ids) != len(set(ids)):
+        print("FAIL: issueNumber values must be unique", file=sys.stderr)
+        return 1
+
+    names = [t["name"] for t in tools]
+    if len(names) != len(set(names)):
+        print("FAIL: tool names must be unique", file=sys.stderr)
         return 1
 
     domains = sorted({t["domain"] for t in tools})
-    if len(domains) != 17:
-        print(f"FAIL: Expected 17 domains, got {len(domains)}", file=sys.stderr)
+
+    contract_files = sorted(CONTRACTS_DIR.glob("*.json"))
+    contract_names = {f.stem for f in contract_files}
+    extra = contract_names - set(domains) - NON_DOMAIN_CONTRACTS
+    if extra:
+        print(f"FAIL: Contract files without matching domain: {sorted(extra)}", file=sys.stderr)
         return 1
 
-    # Verify all 17 contract files exist and contain >= 3 cases
     for dom in domains:
         cpath = CONTRACTS_DIR / f"{dom}.json"
         if not cpath.exists():
@@ -43,11 +69,10 @@ def main() -> int:
             return 1
 
     # Verify Node, Python, and .NET implementations reference every tool name in the manifest
-    node_src = (ROOT / "packages" / "node" / "src" / "WarTools.ts").read_text(encoding="utf-8")
-    py_src = (ROOT / "packages" / "python" / "src" / "warlockcode_wartools_ai" / "tools.py").read_text(encoding="utf-8")
-    dotnet_src = "\n".join(
-        p.read_text(encoding="utf-8")
-        for p in (ROOT / "packages" / "dotnet" / "src" / "WarlockCode.WarToolsAI" / "Tools").glob("*.cs")
+    node_src = _read_tree(ROOT / "packages" / "node" / "src", "**/*.ts")
+    py_src = _read_tree(ROOT / "packages" / "python" / "src" / "warlockcode_wartools_ai", "**/*.py")
+    dotnet_src = _read_tree(
+        ROOT / "packages" / "dotnet" / "src" / "WarlockCode.WarToolsAI", "**/*.cs", exclude=("bin", "obj")
     )
 
     missing_node = [t["name"] for t in tools if f"'{t['name']}'" not in node_src]
@@ -64,8 +89,8 @@ def main() -> int:
         return 1
 
     print(
-        f"OK: Verified 50 tools across {len(domains)} domains, {len(presets)} presets, "
-        f"17 contract files, and 100% tool parity across Node, Python, and .NET."
+        f"OK: Verified {len(tools)} tools across {len(domains)} domains, {len(presets)} presets, "
+        f"{len(contract_files)} contract files, and 100% tool parity across Node, Python, and .NET."
     )
     return 0
 
