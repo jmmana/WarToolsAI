@@ -5,7 +5,7 @@
     "none": [],
     "minimal": ["time.*", "kv.set", "kv.get", "kv.delete", "kv.list", "catalog.search"],
     "agent-core": ["time.*", "kv.*", "scratchpad.*", "state.checkpoint", "catalog.search", "trace.log_event"],
-    "research": ["web.*", "text.*", "doc.*", "security.url_inspect"],
+    "research": ["time.now", "web.*", "text.*", "doc.*", "security.url_inspect"],
     "data-ops": ["json.*", "csv.*", "math.*", "validate.*", "crypto.*", "encoding.*"]
   }
 }

@@ -29,7 +29,7 @@ test('CJS build loads tools/ and lib/ subfolders', () => {
 test('presets are frozen explicit lists', async () => {
   const m = await import(path.join(pkgDir, 'dist', 'esm', 'manifest.js'));
   const cat = m.getManifestTools();
-  const counts = { none: 0, minimal: 9, 'agent-core': 16, research: 13, 'data-ops': 16 };
+  const counts = { none: 0, minimal: 9, 'agent-core': 16, research: 14, 'data-ops': 16 };
   for (const [name, n] of Object.entries(counts)) {
     assert.equal(m.resolveSelectors(cat, name, []).size, n, name);
   }

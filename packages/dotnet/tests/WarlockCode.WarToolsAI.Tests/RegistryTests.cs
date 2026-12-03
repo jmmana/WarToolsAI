@@ -27,7 +27,7 @@ namespace WarlockCode.WarToolsAI.Tests
             var m = WarTools.LoadManifest();
             var counts = new System.Collections.Generic.Dictionary<string, int>
             {
-                { "none", 0 }, { "minimal", 9 }, { "agent-core", 16 }, { "research", 13 }, { "data-ops", 16 }
+                { "none", 0 }, { "minimal", 9 }, { "agent-core", 16 }, { "research", 14 }, { "data-ops", 16 }
             };
             foreach (var kv in counts)
                 Assert.Equal(kv.Value, WarTools.ResolveSelectors(m.Tools, m.Presets, kv.Key, new string[0]).Count);

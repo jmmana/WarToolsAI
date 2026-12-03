@@ -57,7 +57,7 @@ class HandlerRegistryTest(unittest.TestCase):
     def test_presets_frozen(self) -> None:
         m = load_manifest()
         cat, presets = m["tools"], m["presets"]
-        counts = {"none": 0, "minimal": 9, "agent-core": 16, "research": 13, "data-ops": 16}
+        counts = {"none": 0, "minimal": 9, "agent-core": 16, "research": 14, "data-ops": 16}
         for name, n in counts.items():
             self.assertEqual(len(resolve_selectors(cat, presets, name, [])), n, name)
         extra = cat + [{"name": "time.extra", "domain": "time"}]

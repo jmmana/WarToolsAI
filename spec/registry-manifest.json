@@ -26,8 +26,8 @@
     },
     {
       "name": "research",
-      "label": "Web & Document Research (13 tools)",
-      "selectors": ["web.fetch_markdown", "web.fetch_json", "web.extract_links", "web.extract_metadata", "text.chunk", "text.regex_extract", "text.count_tokens_approx", "text.diff", "text.redact_pii", "text.template_render", "doc.extract_tables", "doc.to_markdown_report", "security.url_inspect"],
+      "label": "Web & Document Research (14 tools)",
+      "selectors": ["time.now", "web.fetch_markdown", "web.fetch_json", "web.extract_links", "web.extract_metadata", "text.chunk", "text.regex_extract", "text.count_tokens_approx", "text.diff", "text.redact_pii", "text.template_render", "doc.extract_tables", "doc.to_markdown_report", "security.url_inspect"],
       "description": "SSRF-guarded web extraction, chunking, table extraction, and markdown reporting."
     },
     {
