@@ -63,7 +63,7 @@ class HandlerRegistryTest(unittest.TestCase):
         extra = cat + [{"name": "time.extra", "domain": "time"}]
         self.assertEqual(len(resolve_selectors(extra, presets, "minimal", [])), 9)
         self.assertEqual(len(resolve_selectors(cat, presets, "minimal", ["text.*"])), 17)
-        self.assertEqual(len(resolve_selectors(cat, presets, "none", ["*"])), 53)
+        self.assertEqual(len(resolve_selectors(cat, presets, "none", ["*"])), 54)
 
     def test_presets_match_pre_freeze_expansion(self) -> None:
         m = load_manifest()

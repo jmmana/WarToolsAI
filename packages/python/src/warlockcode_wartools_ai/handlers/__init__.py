@@ -7,6 +7,7 @@ from .context import Handler, ToolContext
 from .crypto import HANDLERS as _CRYPTO
 from .csv import HANDLERS as _CSV
 from .doc import HANDLERS as _DOC
+from .doc_detect import HANDLERS as _DOC_DETECT
 from .encoding import HANDLERS as _ENCODING
 from .fs import HANDLERS as _FS
 from .json import HANDLERS as _JSON
@@ -27,7 +28,7 @@ from .web import HANDLERS as _WEB
 REGISTRY: Dict[str, Handler] = {}
 for _mod in (
     _TIME, _TIME_BUSINESS, _KV, _SCRATCHPAD, _WEB, _JSON, _TEXT, _TEXT_PATCH, _TEXT_RERANK, _MATH, _CSV, _FS,
-    _CRYPTO, _ENCODING, _SECURITY, _VALIDATE, _STATE, _CATALOG, _DOC, _TRACE,
+    _CRYPTO, _ENCODING, _SECURITY, _VALIDATE, _STATE, _CATALOG, _DOC, _DOC_DETECT, _TRACE,
 ):
     for _name, _handler in _mod.items():
         if _name in REGISTRY:

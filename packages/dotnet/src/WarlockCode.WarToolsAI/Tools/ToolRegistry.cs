@@ -32,6 +32,7 @@ namespace WarlockCode.WarToolsAI.Tools
             StateTools.Register(map);
             CatalogTools.Register(map);
             DocTools.Register(map);
+            DocDetectTools.Register(map);
             TraceTools.Register(map);
             return map;
         }

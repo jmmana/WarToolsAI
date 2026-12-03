@@ -4,7 +4,7 @@
     "requiresApproval": "Optional per-tool boolean. When true the runtime approval gate (runtime.approval.mode != 'off') blocks the call until a host approves a single-use approvalId bound to tool + argsHash."
   },
   "defaultState": "off",
-  "totalTools": 53,
+  "totalTools": 54,
   "presets": [
     {
       "name": "none",
@@ -726,6 +726,30 @@
     },
     {
       "issueNumber": 58, "name": "text.rerank_chunks", "domain": "text", "priority": "P1", "dependencies": "none", "summary": "Rerank text chunks against a query with deterministic BM25 (no embeddings, no network).", "inputSignature": "{ query: string, chunks: (string | { id?: string, text: string })[], topK?: number }", "outputSignature": "{ ranked: { index, id?, score, text }[], totalChunks }", "inputSchema": { "type": "object", "required": ["query", "chunks"], "properties": { "query": { "type": "string" }, "chunks": { "type": "array", "description": "Strings or { id?, text } objects (max 1000)" }, "topK": { "type": "integer", "description": "Return only the best K chunks" } } }, "outputSchema": { "type": "object", "required": ["ranked", "totalChunks"] }, "sampleInput": { "query": "cat", "chunks": ["dog", "cat"] }, "approxSchemaTokens": 90, "executionScope": "server" },
+    {
+      "issueNumber": 63,
+      "name": "doc.detect_type",
+      "domain": "doc",
+      "priority": "P2",
+      "dependencies": "none",
+      "summary": "Detect document type (json, csv, markdown, html, yaml, code, text, empty) from the first 512 code points and suggest a tool; never enables anything.",
+      "inputSignature": "{ text: string }",
+      "outputSignature": "{ type, suggestedTool }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["type", "suggestedTool"]
+      },
+      "sampleInput": { "text": "a,b\n1,2" },
+      "approxSchemaTokens": 60,
+      "executionScope": "server"
+    },
     {
       "issueNumber": 25,
       "name": "math.eval",

@@ -1,6 +1,14 @@
 {
   "domain": "text",
   "cases": [
+    {"id":"doc.detect_type.json","tool":"doc.detect_type","config":{"preset":"none","enable":["doc.detect_type"]},"input":{"text":"{\"a\":1}"},"expect":{"ok":true,"dataEquals":{"type":"json","suggestedTool":"json.query"}}},
+    {"id":"doc.detect_type.csv","tool":"doc.detect_type","config":{"preset":"none","enable":["doc.detect_type"]},"input":{"text":"a,b\n1,2\n3,4"},"expect":{"ok":true,"dataEquals":{"type":"csv","suggestedTool":"csv.parse"}}},
+    {"id":"doc.detect_type.markdown","tool":"doc.detect_type","config":{"preset":"none","enable":["doc.detect_type"]},"input":{"text":"# Title\n\nSome text"},"expect":{"ok":true,"dataEquals":{"type":"markdown","suggestedTool":"doc.extract_tables"}}},
+    {"id":"doc.detect_type.plain_text","tool":"doc.detect_type","config":{"preset":"none","enable":["doc.detect_type"]},"input":{"text":"Hello world, this is plain."},"expect":{"ok":true,"dataEquals":{"type":"text","suggestedTool":"text.chunk"}}},
+    {"id":"doc.detect_type.empty","tool":"doc.detect_type","config":{"preset":"none","enable":["doc.detect_type"]},"input":{"text":"   "},"expect":{"ok":true,"dataEquals":{"type":"empty","suggestedTool":null}}},
+    {"id":"doc.detect_type.yaml","tool":"doc.detect_type","config":{"preset":"none","enable":["doc.detect_type"]},"input":{"text":"name: x\nage: 3"},"expect":{"ok":true,"dataEquals":{"type":"yaml","suggestedTool":"text.chunk"}}},
+    {"id":"doc.detect_type.invalid_input","tool":"doc.detect_type","config":{"preset":"none","enable":["doc.detect_type"]},"input":{},"expect":{"ok":false,"errorCode":"INVALID_INPUT"}},
+    {"id":"doc.detect_type.tool_disabled","tool":"doc.detect_type","config":{"preset":"none","enable":[]},"input":{"text":"x"},"expect":{"ok":false,"errorCode":"TOOL_DISABLED"}},
     {"id":"text.rerank_chunks.ranks_relevant_first","tool":"text.rerank_chunks","config":{"enable":["text.rerank_chunks"]},"input":{"query":"cat","chunks":["dog","cat"]},"expect":{"ok":true,"dataEquals":{"ranked":[{"index":1,"score":0.6931,"text":"cat"},{"index":0,"score":0,"text":"dog"}],"totalChunks":2}}},
     {"id":"text.rerank_chunks.top_k_limit","tool":"text.rerank_chunks","config":{"enable":["text.rerank_chunks"]},"input":{"query":"cat","chunks":["dog","cat"],"topK":1},"expect":{"ok":true,"dataEquals":{"ranked":[{"index":1,"score":0.6931,"text":"cat"}],"totalChunks":2}}},
     {"id":"text.rerank_chunks.object_chunks_with_id","tool":"text.rerank_chunks","config":{"enable":["text.rerank_chunks"]},"input":{"query":"cat","chunks":[{"id":"a","text":"dog"},{"id":"b","text":"cat"}],"topK":1},"expect":{"ok":true,"dataEquals":{"ranked":[{"index":1,"id":"b","score":0.6931,"text":"cat"}],"totalChunks":2}}},
