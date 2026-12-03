@@ -47,12 +47,13 @@ export function resolveSelectors(
 ): Set<string> {
   const presets = getManifestPresets();
   const presetObj = presets.find((p) => p.name === preset);
-  const selectors = new Set<string>([
-    ...(presetObj ? presetObj.selectors : []),
-    ...explicitEnable.map((s) => s.trim()).filter(Boolean),
-  ]);
+  const selectors = new Set<string>(explicitEnable.map((s) => s.trim()).filter(Boolean));
 
+  // Presets are frozen explicit tool-name lists: exact names only, never glob-expanded.
   const active = new Set<string>();
+  for (const name of presetObj ? presetObj.selectors : []) {
+    if (catalog.some((t) => t.name === name)) active.add(name);
+  }
   for (const selector of selectors) {
     if (selector === '*') {
       for (const tool of catalog) active.add(tool.name);

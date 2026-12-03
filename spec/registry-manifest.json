@@ -15,25 +15,25 @@
     {
       "name": "minimal",
       "label": "Minimal Core (9 tools)",
-      "selectors": ["time.*", "kv.get", "kv.set", "kv.delete", "kv.list", "catalog.search"],
+      "selectors": ["time.now", "time.diff", "time.add", "time.convert_tz", "kv.set", "kv.get", "kv.delete", "kv.list", "catalog.search"],
       "description": "Deterministic clock, basic KV memory, and catalog discovery for lightweight agents."
     },
     {
       "name": "agent-core",
       "label": "Agent Core (16 tools)",
-      "selectors": ["time.*", "kv.*", "scratchpad.*", "state.checkpoint", "catalog.search", "trace.log_event"],
+      "selectors": ["time.now", "time.diff", "time.add", "time.convert_tz", "kv.set", "kv.get", "kv.delete", "kv.list", "kv.incr", "scratchpad.set_plan", "scratchpad.update_step", "scratchpad.add_note", "scratchpad.get_workspace", "state.checkpoint", "catalog.search", "trace.log_event"],
       "description": "Full planning scratchpad, persistent KV state, checkpoints, and observability traces."
     },
     {
       "name": "research",
       "label": "Web & Document Research (13 tools)",
-      "selectors": ["time.now", "web.*", "text.*", "doc.*", "security.url_inspect"],
+      "selectors": ["web.fetch_markdown", "web.fetch_json", "web.extract_links", "web.extract_metadata", "text.chunk", "text.regex_extract", "text.count_tokens_approx", "text.diff", "text.redact_pii", "text.template_render", "doc.extract_tables", "doc.to_markdown_report", "security.url_inspect"],
       "description": "SSRF-guarded web extraction, chunking, table extraction, and markdown reporting."
     },
     {
       "name": "data-ops",
       "label": "Data & Validation Ops (16 tools)",
-      "selectors": ["json.*", "csv.*", "math.*", "validate.batch_rules", "crypto.*", "encoding.*"],
+      "selectors": ["json.query", "json.repair", "json.validate", "json.diff", "json.flatten", "csv.parse", "csv.summarize", "csv.filter_aggregate", "math.eval", "math.stats", "math.convert_unit", "validate.batch_rules", "crypto.hash", "crypto.uuid", "encoding.base64", "encoding.jwt_inspect"],
       "description": "Structured JSON/CSV normalization, AST math evaluation, batch validation, and cryptographic helpers."
     }
   ],

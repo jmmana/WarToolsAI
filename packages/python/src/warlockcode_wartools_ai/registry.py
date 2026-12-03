@@ -31,9 +31,10 @@ def resolve_selectors(
     explicit_enable: List[str],
 ) -> Set[str]:
     preset_obj = next((p for p in presets if p["name"] == preset), None)
-    selectors = list(preset_obj["selectors"] if preset_obj else []) + [s.strip() for s in explicit_enable if s and s.strip()]
-    active: Set[str] = set()
     known_names = {t["name"] for t in catalog}
+    # Presets are frozen explicit tool-name lists: exact names only, never glob-expanded.
+    active: Set[str] = {n for n in (preset_obj["selectors"] if preset_obj else []) if n in known_names}
+    selectors = [s.strip() for s in explicit_enable if s and s.strip()]
     for sel in selectors:
         if sel == "*":
             active.update(known_names)
