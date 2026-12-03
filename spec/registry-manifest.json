@@ -4,7 +4,7 @@
     "requiresApproval": "Optional per-tool boolean. When true the runtime approval gate (runtime.approval.mode != 'off') blocks the call until a host approves a single-use approvalId bound to tool + argsHash."
   },
   "defaultState": "off",
-  "totalTools": 51,
+  "totalTools": 52,
   "presets": [
     {
       "name": "none",
@@ -145,6 +145,35 @@
       },
       "sampleInput": { "dateTime": "2026-12-01T12:00:00Z", "fromTimezone": "UTC", "toTimezone": "America/Bogota" },
       "approxSchemaTokens": 78,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 55,
+      "name": "time.business_days",
+      "domain": "time",
+      "priority": "P2",
+      "dependencies": "none",
+      "summary": "Count business days between two dates or add/subtract business days, with custom weekend and holidays.",
+      "inputSignature": "{ start: string, end?: string, add?: number, inclusive?: boolean, weekend?: number[], holidays?: string[] }",
+      "outputSignature": "{ start, end, inclusive, businessDays, calendarDays } | { start, added, result, resultWeekday, calendarDays }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["start"],
+        "properties": {
+          "start": { "type": "string", "description": "YYYY-MM-DD" },
+          "end": { "type": "string", "description": "YYYY-MM-DD; exclusive unless inclusive=true. Exactly one of end/add." },
+          "add": { "type": "integer", "description": "Business days to add (negative subtracts). Exactly one of end/add." },
+          "inclusive": { "type": "boolean" },
+          "weekend": { "type": "array", "items": { "type": "integer" }, "description": "ISO weekdays 1-7 treated as weekend (default [6,7])" },
+          "holidays": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["start", "calendarDays"]
+      },
+      "sampleInput": { "start": "2026-12-01", "end": "2026-12-08" },
+      "approxSchemaTokens": 120,
       "executionScope": "server"
     },
     {

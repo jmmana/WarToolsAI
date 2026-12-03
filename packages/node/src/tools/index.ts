@@ -7,6 +7,7 @@ import { jsonHandlers } from './json.js';
 import { textHandlers } from './text.js';
 import { textPatchHandlers } from './text-patch.js';
 import { mathHandlers } from './math.js';
+import { timeBusinessHandlers } from './time-business.js';
 import { csvHandlers } from './csv.js';
 import { fsHandlers } from './fs.js';
 import { cryptoHandlers } from './crypto.js';
@@ -20,6 +21,7 @@ import { traceHandlers } from './trace.js';
 
 const DOMAIN_MAPS: ToolHandlerMap[] = [
   timeHandlers,
+  timeBusinessHandlers,
   kvHandlers,
   scratchpadHandlers,
   webHandlers,

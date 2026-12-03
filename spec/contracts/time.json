@@ -1,6 +1,10 @@
 {
   "domain": "time",
   "cases": [
+    {"id":"business_days.count_end_exclusive","tool":"time.business_days","config":{"enable":["time.business_days"]},"input":{"start":"2026-12-01","end":"2026-12-08"},"expect":{"ok":true,"dataEquals":{"start":"2026-12-01","end":"2026-12-08","inclusive":false,"businessDays":5,"calendarDays":7}}},
+    {"id":"business_days.add_skips_weekend","tool":"time.business_days","config":{"enable":["time.business_days"]},"input":{"start":"2026-12-04","add":1},"expect":{"ok":true,"dataEquals":{"start":"2026-12-04","added":1,"result":"2026-12-07","resultWeekday":1,"calendarDays":3}}},
+    {"id":"business_days.invalid_both_end_and_add","tool":"time.business_days","config":{"enable":["time.business_days"]},"input":{"start":"2026-12-01","end":"2026-12-08","add":2},"expect":{"ok":false,"errorCode":"INVALID_INPUT"}},
+    {"id":"business_days.tool_disabled","tool":"time.business_days","config":{},"input":{"start":"2026-12-01","add":1},"expect":{"ok":false,"errorCode":"TOOL_DISABLED"}},
     {
       "id": "time.now.disabled",
       "tool": "time.now",
