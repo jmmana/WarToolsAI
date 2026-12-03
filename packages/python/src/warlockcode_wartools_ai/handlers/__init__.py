@@ -16,6 +16,7 @@ from .scratchpad import HANDLERS as _SCRATCHPAD
 from .security import HANDLERS as _SECURITY
 from .state import HANDLERS as _STATE
 from .text import HANDLERS as _TEXT
+from .text_patch import HANDLERS as _TEXT_PATCH
 from .time import HANDLERS as _TIME
 from .trace import HANDLERS as _TRACE
 from .validate import HANDLERS as _VALIDATE
@@ -23,7 +24,7 @@ from .web import HANDLERS as _WEB
 
 REGISTRY: Dict[str, Handler] = {}
 for _mod in (
-    _TIME, _KV, _SCRATCHPAD, _WEB, _JSON, _TEXT, _MATH, _CSV, _FS,
+    _TIME, _KV, _SCRATCHPAD, _WEB, _JSON, _TEXT, _TEXT_PATCH, _MATH, _CSV, _FS,
     _CRYPTO, _ENCODING, _SECURITY, _VALIDATE, _STATE, _CATALOG, _DOC, _TRACE,
 ):
     for _name, _handler in _mod.items():

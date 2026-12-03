@@ -19,6 +19,7 @@ namespace WarlockCode.WarToolsAI.Tools
             WebTools.Register(map);
             JsonTools.Register(map);
             TextTools.Register(map);
+            TextPatchTools.Register(map);
             MathTools.Register(map);
             CsvTools.Register(map);
             FsTools.Register(map);

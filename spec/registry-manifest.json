@@ -4,7 +4,7 @@
     "requiresApproval": "Optional per-tool boolean. When true the runtime approval gate (runtime.approval.mode != 'off') blocks the call until a host approves a single-use approvalId bound to tool + argsHash."
   },
   "defaultState": "off",
-  "totalTools": 50,
+  "totalTools": 51,
   "presets": [
     {
       "name": "none",
@@ -668,6 +668,31 @@
       },
       "sampleInput": { "original": "line 1\nline 2", "updated": "line 1\nline 2 updated" },
       "approxSchemaTokens": 70,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 56,
+      "name": "text.apply_patch",
+      "domain": "text",
+      "priority": "P1",
+      "dependencies": "text.diff unified format",
+      "summary": "Apply a unified diff to text, tolerating line offsets and CRLF; fails atomically with PATCH_CONFLICT.",
+      "inputSignature": "{ original: string, patch: string }",
+      "outputSignature": "{ patched, hunksApplied, additions, deletions }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["original", "patch"],
+        "properties": {
+          "original": { "type": "string" },
+          "patch": { "type": "string", "description": "Unified diff with @@ -a,b +c,d @@ hunks" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["patched", "hunksApplied", "additions", "deletions"]
+      },
+      "sampleInput": { "original": "a\nb\n", "patch": "@@ -1,2 +1,2 @@\n a\n-b\n+c\n" },
+      "approxSchemaTokens": 80,
       "executionScope": "server"
     },
     {
