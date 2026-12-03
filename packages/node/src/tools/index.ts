@@ -5,6 +5,7 @@ import { scratchpadHandlers } from './scratchpad.js';
 import { webHandlers } from './web.js';
 import { jsonHandlers } from './json.js';
 import { textHandlers } from './text.js';
+import { textPatchHandlers } from './text-patch.js';
 import { mathHandlers } from './math.js';
 import { csvHandlers } from './csv.js';
 import { fsHandlers } from './fs.js';
@@ -24,6 +25,7 @@ const DOMAIN_MAPS: ToolHandlerMap[] = [
   webHandlers,
   jsonHandlers,
   textHandlers,
+  textPatchHandlers,
   mathHandlers,
   csvHandlers,
   fsHandlers,
