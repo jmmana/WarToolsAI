@@ -1,0 +1,42 @@
+import net from 'node:net';
+import { isPrivateIp } from '../lib/net.js';
+import type { ToolHandlerMap } from './context.js';
+
+export const securityHandlers: ToolHandlerMap = {
+  'security.scan_prompt_injection': ({ input }) => {
+    const text = String(input.text ?? '');
+    const flags: string[] = [];
+    if (/ignore (?:all |previous |prior )+instructions/i.test(text)) flags.push('instruction_override_phrase');
+    if (/(?:reveal|print|dump|leak).{0,24}(?:system prompt|secret|api key)/i.test(text)) flags.push('secret_or_prompt_exfiltration');
+    if (/(?:^|\n)\s*(?:system|developer|assistant)\s*:/i.test(text) || /<\|im_start\|>/i.test(text)) flags.push('role_impersonation_marker');
+    if (/[\u200B-\u200F\u202A-\u202E\uFEFF]/.test(text)) flags.push('hidden_unicode_control_chars');
+    const riskLevel = flags.length >= 2 ? 'high' : flags.length === 1 ? 'medium' : 'low';
+    return { riskLevel, flags, sanitizedText: text.replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, '') };
+  },
+  'security.url_inspect': ({ input }) => {
+    let parsed: URL;
+    try {
+      parsed = new URL(String(input.url ?? ''));
+    } catch {
+      return { valid: false, protocol: '', host: '', isPrivateNetwork: false, isPunycode: false, queryParams: {} };
+    }
+    const host = parsed.hostname.toLowerCase();
+    const isLocal =
+      host === 'localhost' ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      (net.isIP(host) !== 0 && isPrivateIp(host));
+    const queryParams: Record<string, string> = {};
+    parsed.searchParams.forEach((v, k) => {
+      queryParams[k] = v;
+    });
+    return {
+      valid: true,
+      protocol: parsed.protocol.replace(/:$/, ''),
+      host,
+      isPrivateNetwork: isLocal,
+      isPunycode: host.includes('xn--'),
+      queryParams,
+    };
+  },
+};
