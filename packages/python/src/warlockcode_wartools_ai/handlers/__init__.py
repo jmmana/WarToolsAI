@@ -1,0 +1,39 @@
+from __future__ import annotations
+
+from typing import Dict, Optional
+
+from .catalog import HANDLERS as _CATALOG
+from .context import Handler, ToolContext
+from .crypto import HANDLERS as _CRYPTO
+from .csv import HANDLERS as _CSV
+from .doc import HANDLERS as _DOC
+from .encoding import HANDLERS as _ENCODING
+from .fs import HANDLERS as _FS
+from .json import HANDLERS as _JSON
+from .kv import HANDLERS as _KV
+from .math import HANDLERS as _MATH
+from .scratchpad import HANDLERS as _SCRATCHPAD
+from .security import HANDLERS as _SECURITY
+from .state import HANDLERS as _STATE
+from .text import HANDLERS as _TEXT
+from .time import HANDLERS as _TIME
+from .trace import HANDLERS as _TRACE
+from .validate import HANDLERS as _VALIDATE
+from .web import HANDLERS as _WEB
+
+REGISTRY: Dict[str, Handler] = {}
+for _mod in (
+    _TIME, _KV, _SCRATCHPAD, _WEB, _JSON, _TEXT, _MATH, _CSV, _FS,
+    _CRYPTO, _ENCODING, _SECURITY, _VALIDATE, _STATE, _CATALOG, _DOC, _TRACE,
+):
+    for _name, _handler in _mod.items():
+        if _name in REGISTRY:
+            raise RuntimeError(f"Duplicate tool handler: {_name}")
+        REGISTRY[_name] = _handler
+
+
+def get_handler(name: str) -> Optional[Handler]:
+    return REGISTRY.get(name)
+
+
+__all__ = ["REGISTRY", "get_handler", "ToolContext", "Handler"]
