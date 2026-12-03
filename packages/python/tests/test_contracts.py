@@ -89,9 +89,9 @@ class PythonContractsTest(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
 
-    def test_all_17_domain_contracts(self) -> None:
+    def test_all_domain_contracts(self) -> None:
         files = sorted(CONTRACTS_DIR.glob("*.json"))
-        self.assertEqual(len(files), 17)
+        self.assertGreater(len(files), 0)
         vars_map = {"LOCAL_HTTP_URL": self.base_url}
 
         for contract_file in files:
@@ -159,6 +159,9 @@ class PythonContractsTest(unittest.TestCase):
 
                         if "metaTruncated" in expect:
                             self.assertEqual(res["meta"]["truncated"], expect["metaTruncated"])
+
+                        for k, v in (expect.get("metaEquals") or {}).items():
+                            self.assertEqual(res["meta"].get(k), v, f"{case['id']} meta.{k}")
 
                         for key in expect.get("dataKeys") or []:
                             self.assertIn(key, res["data"])

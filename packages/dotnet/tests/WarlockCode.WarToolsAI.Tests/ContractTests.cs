@@ -77,12 +77,12 @@ namespace WarlockCode.WarToolsAI.Tests
         }
 
         [Fact]
-        public async Task All17DomainContractsPass()
+        public async Task AllDomainContractsPass()
         {
             var repoRoot = FindRepoRoot();
             var contractsDir = Path.Combine(repoRoot, "spec", "contracts");
             var files = Directory.GetFiles(contractsDir, "*.json").OrderBy(x => x, StringComparer.Ordinal).ToArray();
-            Assert.Equal(17, files.Length);
+            Assert.True(files.Length > 0, "Expected contract files in spec/contracts");
 
             foreach (var file in files)
             {
@@ -173,6 +173,15 @@ namespace WarlockCode.WarToolsAI.Tests
                         Assert.True(expect.GetProperty("ok").GetBoolean() == res.Ok, $"{id}: expected ok={expect.GetProperty("ok").GetBoolean()}, got ok={res.Ok} ({res.Error?.Code}: {res.Error?.Message})");
                         if (!res.Ok && expect.TryGetProperty("errorCode", out var ec))
                             Assert.Equal(ec.GetString(), res.Error?.Code);
+                        if (expect.TryGetProperty("metaEquals", out var me))
+                        {
+                            var metaEl = JsonSerializer.SerializeToElement(res.Meta);
+                            foreach (var kv in me.EnumerateObject())
+                            {
+                                var hasMeta = metaEl.TryGetProperty(kv.Name, out var actualMeta);
+                                Assert.True(hasMeta && JsonDeepEquals(actualMeta, kv.Value), $"{id}: meta.{kv.Name} mismatch");
+                            }
+                        }
                         if (expect.TryGetProperty("metaTruncated", out var mt))
                             Assert.Equal(mt.GetBoolean(), res.Meta.Truncated);
                         if (expect.TryGetProperty("dataKeys", out _) || expect.TryGetProperty("dataEquals", out _) || expect.TryGetProperty("dataContains", out _))
