@@ -1,32 +1,84 @@
 <div align="center">
   <img src="./docs/assets/wartoolsai-banner.svg" alt="WarToolsAI — Modular Default-Off Agent Tool Runtime" width="100%" />
+
+**Give your AI agent tools — but only the ones you turn on.**
+
+A tool runtime and [MCP](https://modelcontextprotocol.io) server for AI agents, with identical SDKs for **TypeScript, Python and .NET**.
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
+[English](./README.md) · [Español](./README.es.md)
 </div>
 
-# WarToolsAI
-
-**Modular, Default-Off tool runtime, Model Context Protocol (MCP) server, and multi-language SDK suite for AI agents.**
-
-WarToolsAI eliminates tool-schema bloat and unintended execution surfaces by enforcing a **Default-Off architecture**: zero tools are active or serialized into an agent's context window until explicitly enabled via fine-grained selectors (`time.now`, `kv.*`, or curated presets).
-
 ---
 
-## Core Architecture (`wartools-dod-v1`)
+## What is this?
 
-| Layer | Location | Responsibility |
+WarToolsAI is a catalog of **50 small, deterministic utilities** for agents (clock and timezones, key-value memory, planning scratchpad, safe file access, web fetch, JSON/CSV tooling, hashing, prompt-injection scanning…). You can use it in two ways:
+
+| | How | Use it when |
 | :--- | :--- | :--- |
-| **Canonical Spec** | `spec/registry-manifest.json` | Single source of truth for all 50 tools (`#01`–`#50`), 17 domains, 5 presets, and JSON Schemas. |
-| **Shared Contracts** | `spec/contracts/*.json` | 17 domain contract suites testing happy paths, `TOOL_DISABLED`, `INVALID_INPUT`, truncation limits, SSRF, symlink escape, and store persistence. |
-| **Node.js / TS SDK + MCP** | `packages/node` (`@warlockcode/wartools-ai`) | ESM + CJS + `.d.ts` runtime, `JsonFileKvStore`, `FileTraceSink`, and MCP server (`stdio` & `HTTP SSE`). |
-| **Python SDK + MCP** | `packages/python` (`warlockcode-wartools-ai`) | Python `>= 3.10` typed package (`py.typed`, Pydantic v2 schemas), pluggable stores, and MCP `stdio` CLI. |
-| **.NET SDK** | `packages/dotnet` (`WarlockCode.WarToolsAI`) | Multi-targeted C# library (`net8.0`, `net9.0`, `netstandard2.0`) + xUnit contract test suite. |
-| **Workbench UI** | `src/` + `server.ts` | Interactive Express + React catalog, live tool playground, policy exporter, and docs viewer on port `3000`. |
-| **Parity & CI** | `scripts/sync-manifest.py` + `.github/workflows/` | Automated parity check across manifest, contracts, and all 3 language implementations. |
+| **MCP server** | Run one command; Claude Code, Claude Desktop or any MCP client sees the tools | You want tools in an existing agent/client with no code |
+| **SDK** | `WarTools.create(...)` + `kit.execute(name, input)` in Node, Python or .NET | You are building your own agent or backend |
 
----
+Both expose the **same tools, same inputs/outputs and same error codes**; that parity is enforced by shared contract tests, not by convention.
 
-## Quick Start
+## Why Default-Off?
 
-### Node.js / TypeScript
+Most tool servers advertise everything they have. Every tool schema you send costs tokens on every request, and every tool is something the model can misuse.
+
+WarToolsAI starts with **zero tools**. Nothing is registered, serialized into the model's context or executable until you enable it by name, glob or preset:
+
+```text
+enable: ["time.now", "kv.*"]        →  6 tools exposed, everything else invisible
+preset: "none" (default)            →  0 tools, 0 schema tokens
+```
+
+For scale: all 50 tool schemas together are roughly **3,900 tokens** (`approxSchemaTokens` in the manifest); a typical preset is a fraction of that. A disabled tool that is called anyway returns `TOOL_DISABLED`; it does not run.
+
+## Quick start
+
+> **Status:** `0.1.0`, not yet published to npm / PyPI / NuGet. Install from source for now.
+
+```bash
+git clone https://github.com/jmmana/WarToolsAI.git && cd WarToolsAI
+npm ci && npm run build:node
+```
+
+### As an MCP server
+
+```bash
+# stdio (default), the agent-core preset
+node packages/node/dist/esm/cli.js --preset agent-core
+
+# only specific tools
+node packages/node/dist/esm/cli.js --enable "time.now,kv.*,fs.read_file" --fs-root ./workspace
+```
+
+**Claude Code**
+
+```bash
+claude mcp add wartools -- node /absolute/path/WarToolsAI/packages/node/dist/esm/cli.js --preset agent-core
+```
+
+**Claude Desktop / any MCP client** (`claude_desktop_config.json`)
+
+```json
+{
+  "mcpServers": {
+    "wartools": {
+      "command": "node",
+      "args": ["/absolute/path/WarToolsAI/packages/node/dist/esm/cli.js", "--enable", "time.now,kv.*"]
+    }
+  }
+}
+```
+
+HTTP SSE transport: `--transport sse --port 3333` (binds to `127.0.0.1` by default).
+
+### As an SDK
+
+<details open>
+<summary><b>TypeScript</b></summary>
 
 ```ts
 import { WarTools, JsonFileKvStore } from '@warlockcode/wartools-ai';
@@ -45,18 +97,10 @@ const kit = WarTools.create({
 
 const res = await kit.execute('time.now', { timezone: 'America/Bogota' });
 ```
+</details>
 
-### MCP Server CLI
-
-```bash
-# Stdio transport (Default-Off unless preset/enable is passed)
-node packages/node/dist/esm/cli.js --preset agent-core
-
-# HTTP SSE transport
-node packages/node/dist/esm/cli.js --transport sse --port 3333 --enable time.now,kv.*
-```
-
-### Python (`>= 3.10`)
+<details>
+<summary><b>Python</b> (≥ 3.10)</summary>
 
 ```python
 from warlockcode_wartools_ai import WarTools, JsonFileKvStore, SecurityConfig
@@ -70,8 +114,10 @@ kit = WarTools.create(
 
 res = kit.execute("time.now", {"timezone": "America/Bogota"})
 ```
+</details>
 
-### .NET (`net8.0` / `net9.0` / `netstandard2.0`)
+<details>
+<summary><b>.NET</b> (net8.0 / net9.0 / netstandard2.0)</summary>
 
 ```csharp
 using WarlockCode.WarToolsAI;
@@ -85,17 +131,107 @@ var kit = WarTools.Create(new WarToolsOptions
 
 var res = await kit.ExecuteAsync("time.now", new { timezone = "America/Bogota" });
 ```
+</details>
 
----
+## Every call returns the same envelope
 
-## Verification Commands
-
-```bash
-npm run sync:check    # Verifies 50 tools, 17 contracts, and Node/Python/.NET parity
-npm run build:node    # Builds packages/node ESM, CJS, and .d.ts artifacts
-npm run test:node     # Runs all 17 domain contracts, CJS test, MCP stdio, and MCP HTTP SSE tests
-npm run test:python   # Runs all 17 domain contracts and MCP stdio test in Python
-npm run lint          # Runs ESLint + TypeScript typecheck
+```jsonc
+{
+  "ok": true,
+  "tool": "time.now",
+  "data": { /* tool-specific output */ },
+  "error": null,                       // or { "code": "INVALID_INPUT" | "TOOL_DISABLED" | ... }
+  "meta": { "durationMs": 1, "truncated": false }
+}
 ```
 
-For Spanish documentation, see [`README.es.md`](./README.es.md). For full delivery details, see [`IMPLEMENTATION_HANDOFF.md`](./IMPLEMENTATION_HANDOFF.md).
+Output is capped by `maxOutputChars`; when it is cut, `meta.truncated` is `true`.
+
+## Tool catalog
+
+| Domain | Tools |
+| :--- | :--- |
+| `time` | `now` · `diff` · `add` · `convert_tz` |
+| `kv` | `set` · `get` · `delete` · `list` · `incr` |
+| `scratchpad` | `set_plan` · `update_step` · `add_note` · `get_workspace` |
+| `fs` | `list_dir` · `read_file` · `write_file` · `search_text` |
+| `web` | `fetch_markdown` · `fetch_json` · `extract_links` · `extract_metadata` |
+| `json` | `query` · `repair` · `validate` · `diff` · `flatten` |
+| `csv` | `parse` · `summarize` · `filter_aggregate` |
+| `text` | `chunk` · `regex_extract` · `count_tokens_approx` · `diff` · `redact_pii` · `template_render` |
+| `math` | `eval` · `stats` · `convert_unit` |
+| `crypto` / `encoding` | `hash` · `uuid` / `base64` · `jwt_inspect` |
+| `security` | `scan_prompt_injection` · `url_inspect` |
+| `doc` | `extract_tables` · `to_markdown_report` |
+| `validate` / `state` / `catalog` / `trace` | `batch_rules` / `checkpoint` / `search` / `log_event` |
+
+Full schemas live in [`spec/registry-manifest.json`](./spec/registry-manifest.json), the single source of truth.
+
+### Presets
+
+| Preset | Tools | Selectors | For |
+| :--- | :---: | :--- | :--- |
+| `none` | 0 | — | Strict default |
+| `minimal` | 9 | `time.*`, `kv.get/set/delete/list`, `catalog.search` | Light stateful agents |
+| `agent-core` | 16 | `time.*`, `kv.*`, `scratchpad.*`, `state.checkpoint`, `catalog.search`, `trace.log_event` | Planning, memory, tracing |
+| `research` | 13 | `time.now`, `web.*`, `text.*`, `doc.*`, `security.url_inspect` | Web and document pipelines |
+| `data-ops` | 16 | `json.*`, `csv.*`, `math.*`, `validate.batch_rules`, `crypto.*`, `encoding.*` | Deterministic data work |
+
+Presets and `enable` combine; see [`docs/presets.md`](./docs/presets.md).
+
+## Security model
+
+Tools that touch the outside world are fenced by configuration, not by trust in the model:
+
+- **Filesystem (`fs.*`)**: confined to `fsRoot`; path traversal and symlink escapes return `SANDBOX_PATH_DENIED`.
+- **Network (`web.*`)**: only domains in `httpAllowDomains` (`DOMAIN_NOT_ALLOWED`); literal and DNS-resolved private, loopback and link-local addresses are blocked (`PRIVATE_NETWORK_BLOCKED`); enforced timeouts.
+- **Output limits**: every response is truncated at `maxOutputChars`.
+- **MCP over HTTP** binds to loopback unless you pass `--host`.
+
+Details and threat model: [`docs/security-model.md`](./docs/security-model.md). Report vulnerabilities per [`SECURITY.md`](./SECURITY.md).
+
+### CLI configuration
+
+| Flag / env | Purpose |
+| :--- | :--- |
+| `--preset <name>` | Start from a preset (default `none`) |
+| `--enable a,b.*` · `WARTOOLS_ENABLE` | Enable tools by name or glob |
+| `--fs-root <dir>` · `WARTOOLS_FS_ROOT` | Sandbox root for `fs.*` |
+| `--allow-domains a.com,b.com` · `WARTOOLS_HTTP_ALLOWLIST` | Allowed hosts for `web.*` |
+| `--store-file <path>` | Persist `kv.*` to a JSON file |
+| `--trace-file <path>` | Write `trace.log_event` records to a file |
+| `--config <file.json>` | Same options from a JSON file |
+| `--transport stdio\|sse` · `--port` · `--host` | MCP transport |
+
+## How it is built
+
+| Layer | Location |
+| :--- | :--- |
+| Canonical manifest (tools, schemas, presets) | `spec/registry-manifest.json` |
+| Shared contract tests (17 domain suites) | `spec/contracts/*.json` |
+| Node / TypeScript SDK + MCP | `packages/node` → `@warlockcode/wartools-ai` |
+| Python SDK + MCP (stdio) | `packages/python` → `warlockcode-wartools-ai` |
+| .NET SDK | `packages/dotnet` → `WarlockCode.WarToolsAI` |
+| Workbench (catalog, playground, policy export) | `src/` + `server.ts`, `npm run dev` → port 3000 |
+| Parity check and CI | `scripts/sync-manifest.py`, `.github/workflows/` |
+
+The three SDKs implement every tool independently and must pass the **same JSON contract suites**; `sync-manifest.py` fails CI if the manifest, contracts or any language drift apart. Architecture: [`docs/architecture.md`](./docs/architecture.md).
+
+## Develop and verify
+
+```bash
+npm run sync:check    # manifest ↔ contracts ↔ Node/Python/.NET parity
+npm run build:node
+npm run test:node     # contracts, CJS, MCP stdio, MCP HTTP SSE
+npm run test:python
+npm run lint
+dotnet test packages/dotnet/WarToolsAI.slnx -c Release
+```
+
+## Roadmap
+
+Planned tools and runtime features (approval gates, budget limits, retries, SQLite store, cron/time math, patching…) are tracked in [issues](https://github.com/jmmana/WarToolsAI/issues) and [`docs/roadmap.md`](./docs/roadmap.md). Contributions welcome: see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
+
+## License
+
+[MIT](./LICENSE) © WarlockCode
