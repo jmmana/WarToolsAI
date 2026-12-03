@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "defaultState": "off",
-  "totalTools": 50,
+  "totalTools": 51,
   "presets": [
     {
       "name": "none",
@@ -12,13 +12,13 @@
     {
       "name": "minimal",
       "label": "Minimal Core (9 tools)",
-      "selectors": ["time.*", "kv.get", "kv.set", "kv.delete", "kv.list", "catalog.search"],
+      "selectors": ["time.now", "time.diff", "time.add", "time.convert_tz", "kv.get", "kv.set", "kv.delete", "kv.list", "catalog.search"],
       "description": "Deterministic clock, basic KV memory, and catalog discovery for lightweight agents."
     },
     {
       "name": "agent-core",
       "label": "Agent Core (16 tools)",
-      "selectors": ["time.*", "kv.*", "scratchpad.*", "state.checkpoint", "catalog.search", "trace.log_event"],
+      "selectors": ["time.now", "time.diff", "time.add", "time.convert_tz", "kv.*", "scratchpad.*", "state.checkpoint", "catalog.search", "trace.log_event"],
       "description": "Full planning scratchpad, persistent KV state, checkpoints, and observability traces."
     },
     {
@@ -142,6 +142,35 @@
       },
       "sampleInput": { "dateTime": "2026-12-01T12:00:00Z", "fromTimezone": "UTC", "toTimezone": "America/Bogota" },
       "approxSchemaTokens": 78,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 55,
+      "name": "time.business_days",
+      "domain": "time",
+      "priority": "P2",
+      "dependencies": "none",
+      "summary": "Count business days between two dates, or add/subtract N business days, with optional holidays and custom weekend.",
+      "inputSignature": "{ start: string, end?: string, add?: number, holidays?: string[], weekend?: number[], inclusive?: boolean }",
+      "outputSignature": "{ mode, startDate, endDate, businessDays, calendarDays, endWeekday }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["start"],
+        "properties": {
+          "start": { "type": "string", "description": "ISO date or datetime (date part is used)" },
+          "end": { "type": "string", "description": "End date; exclusive unless inclusive=true. Exactly one of end/add." },
+          "add": { "type": "integer", "description": "Business days to add (negative subtracts, max 10000)" },
+          "holidays": { "type": "array", "items": { "type": "string" } },
+          "weekend": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 7 }, "description": "ISO weekdays 1=Mon..7=Sun (default [6,7])" },
+          "inclusive": { "type": "boolean" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["mode", "startDate", "endDate", "businessDays", "calendarDays", "endWeekday"]
+      },
+      "sampleInput": { "start": "2026-12-04", "add": 1 },
+      "approxSchemaTokens": 120,
       "executionScope": "server"
     },
     {

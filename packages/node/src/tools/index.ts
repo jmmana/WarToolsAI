@@ -1,5 +1,6 @@
 import type { ToolHandler, ToolHandlerMap } from './context.js';
 import { timeHandlers } from './time.js';
+import { timeBusinessHandlers } from './timeBusiness.js';
 import { kvHandlers } from './kv.js';
 import { scratchpadHandlers } from './scratchpad.js';
 import { webHandlers } from './web.js';
@@ -19,6 +20,7 @@ import { traceHandlers } from './trace.js';
 
 const DOMAIN_MAPS: ToolHandlerMap[] = [
   timeHandlers,
+  timeBusinessHandlers,
   kvHandlers,
   scratchpadHandlers,
   webHandlers,

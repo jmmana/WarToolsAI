@@ -14,6 +14,7 @@ namespace WarlockCode.WarToolsAI.Tools
         {
             var map = new Dictionary<string, ToolHandler>(StringComparer.Ordinal);
             TimeTools.Register(map);
+            TimeBusinessTools.Register(map);
             KvTools.Register(map);
             ScratchpadTools.Register(map);
             WebTools.Register(map);
