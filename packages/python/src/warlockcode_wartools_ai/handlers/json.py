@@ -89,6 +89,34 @@ def json_query(ctx: ToolContext) -> Any:
     return {"matches": matches, "count": len(matches)}
 
 
+def _escape_newlines_in_strings(raw: str) -> str:
+    out: List[str] = []
+    in_str = False
+    esc = False
+    for ch in raw:
+        if in_str:
+            if esc:
+                esc = False
+                out.append(ch)
+            elif ch == "\\":
+                esc = True
+                out.append(ch)
+            elif ch == '"':
+                in_str = False
+                out.append(ch)
+            elif ch == "\n":
+                out.append("\\n")
+            elif ch == "\r":
+                out.append("\\r")
+            else:
+                out.append(ch)
+        else:
+            if ch == '"':
+                in_str = True
+            out.append(ch)
+    return "".join(out)
+
+
 def json_repair(ctx: ToolContext) -> Any:
     inp = ctx.input
     raw = str(inp.get("rawText") or "")
@@ -104,6 +132,10 @@ def json_repair(ctx: ToolContext) -> Any:
     if "'" in raw and '"' not in raw:
         raw = raw.replace("'", '"')
         fixes.append("normalized_single_quotes")
+    escaped = _escape_newlines_in_strings(raw)
+    if escaped != raw:
+        raw = escaped
+        fixes.append("escaped_newlines_in_strings")
     open_braces = raw.count("{") - raw.count("}")
     if open_braces > 0:
         raw += "}" * open_braces
@@ -113,7 +145,7 @@ def json_repair(ctx: ToolContext) -> Any:
         raw += "]" * open_brackets
         fixes.append("closed_missing_brackets")
     try:
-        return {"repaired": True, "data": json.loads(raw), "fixesApplied": fixes}
+        return {"repaired": True, "data": json.loads(raw), "fixesApplied": fixes, "repairsApplied": list(fixes)}
     except Exception:
         raise ToolExecutionError("REPAIR_FAILED", "Could not repair malformed JSON input.")
 

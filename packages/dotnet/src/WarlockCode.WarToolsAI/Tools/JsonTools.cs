@@ -63,6 +63,31 @@ namespace WarlockCode.WarToolsAI.Tools
             return new { matches, count = matches.Count };
         }
 
+        private static string EscapeNewlinesInStrings(string raw)
+        {
+            var sb = new System.Text.StringBuilder(raw.Length);
+            var inStr = false;
+            var esc = false;
+            foreach (var ch in raw)
+            {
+                if (inStr)
+                {
+                    if (esc) { esc = false; sb.Append(ch); }
+                    else if (ch == '\\') { esc = true; sb.Append(ch); }
+                    else if (ch == '"') { inStr = false; sb.Append(ch); }
+                    else if (ch == '\n') sb.Append("\\n");
+                    else if (ch == '\r') sb.Append("\\r");
+                    else sb.Append(ch);
+                }
+                else
+                {
+                    if (ch == '"') inStr = true;
+                    sb.Append(ch);
+                }
+            }
+            return sb.ToString();
+        }
+
         private static object Repair(ToolContext c)
         {
             var raw = GetString(c.Input, "rawText");
@@ -72,6 +97,8 @@ namespace WarlockCode.WarToolsAI.Tools
             raw = raw.Trim();
             if (Regex.IsMatch(raw, @",\s*[}\]]")) { raw = Regex.Replace(raw, @",\s*([}\]])", "$1"); fixes.Add("removed_trailing_commas"); }
             if (raw.IndexOf('\'') >= 0 && raw.IndexOf('"') < 0) { raw = raw.Replace('\'', '"'); fixes.Add("normalized_single_quotes"); }
+            var escapedRaw = EscapeNewlinesInStrings(raw);
+            if (escapedRaw != raw) { raw = escapedRaw; fixes.Add("escaped_newlines_in_strings"); }
             var openBraces = raw.Count(ch => ch == '{') - raw.Count(ch => ch == '}');
             if (openBraces > 0) { raw += new string('}', openBraces); fixes.Add("closed_missing_braces"); }
             var openBrackets = raw.Count(ch => ch == '[') - raw.Count(ch => ch == ']');
@@ -79,7 +106,7 @@ namespace WarlockCode.WarToolsAI.Tools
             try
             {
                 using var doc = JsonDocument.Parse(raw);
-                return new { repaired = true, data = ElementToObject(doc.RootElement), fixesApplied = fixes };
+                return new { repaired = true, data = ElementToObject(doc.RootElement), fixesApplied = fixes, repairsApplied = fixes.ToList() };
             }
             catch { throw new ToolExecutionException("REPAIR_FAILED", "Could not repair malformed JSON input."); }
         }

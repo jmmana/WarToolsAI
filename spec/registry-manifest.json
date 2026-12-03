@@ -497,7 +497,7 @@
       "dependencies": "none",
       "summary": "Repair malformed JSON output (markdown fences, trailing commas, single quotes, unclosed braces).",
       "inputSignature": "{ rawText: string }",
-      "outputSignature": "{ repaired, data, fixesApplied }",
+      "outputSignature": "{ repaired, data, repairsApplied, fixesApplied (deprecated alias) }",
       "inputSchema": {
         "type": "object",
         "required": ["rawText"],
@@ -507,7 +507,7 @@
       },
       "outputSchema": {
         "type": "object",
-        "required": ["repaired", "data", "fixesApplied"]
+        "required": ["repaired", "data", "repairsApplied", "fixesApplied"]
       },
       "sampleInput": { "rawText": "```json\n{'ok': true,}\n```" },
       "approxSchemaTokens": 72,
