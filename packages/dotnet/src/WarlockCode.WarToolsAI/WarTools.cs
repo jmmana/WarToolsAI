@@ -151,7 +151,7 @@ namespace WarlockCode.WarToolsAI
             try
             {
                 var inputMap = ToInputDictionary(input);
-                var data = await ToolDispatcher.DispatchAsync(toolName, inputMap, Security, Store, TraceSink, Catalog, _activeTools).ConfigureAwait(false);
+                var data = await ToolRegistry.DispatchAsync(toolName, new ToolContext(inputMap, Security, Store, TraceSink, Catalog, _activeTools)).ConfigureAwait(false);
                 var serialized = JsonSerializer.Serialize(data);
                 var truncated = serialized.Length > Security.MaxOutputChars;
                 return new WarToolEnvelope
