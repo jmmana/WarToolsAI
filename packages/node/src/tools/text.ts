@@ -1,4 +1,5 @@
 import { ToolExecutionError } from '../runtime/errors.js';
+import { buildUnifiedDiff } from '../lib/udiff.js';
 import type { ToolHandlerMap } from './context.js';
 
 function luhnValid(digits: string): boolean {
@@ -75,27 +76,16 @@ export const textHandlers: ToolHandlerMap = {
     if (typeof input.original !== 'string' || typeof input.updated !== 'string') {
       throw new ToolExecutionError('INVALID_INPUT', 'original and updated must be strings.');
     }
-    const a = String(input.original ?? '').split('\n');
-    const b = String(input.updated ?? '').split('\n');
-    const lines: string[] = ['--- original', '+++ updated'];
-    let additions = 0;
-    let deletions = 0;
-    const maxLen = Math.max(a.length, b.length);
-    for (let i = 0; i < maxLen; i++) {
-      if (a[i] === b[i]) {
-        if (a[i] !== undefined) lines.push(` ${a[i]}`);
-      } else {
-        if (a[i] !== undefined) {
-          lines.push(`-${a[i]}`);
-          deletions++;
-        }
-        if (b[i] !== undefined) {
-          lines.push(`+${b[i]}`);
-          additions++;
-        }
+    let ctx = 3;
+    if (input.contextLines !== undefined && input.contextLines !== null) {
+      if (typeof input.contextLines !== 'number' || !Number.isFinite(input.contextLines)) {
+        throw new ToolExecutionError('INVALID_INPUT', 'contextLines must be a number.');
       }
+      ctx = input.contextLines;
     }
-    return { unifiedDiff: lines.join('\n'), additions, deletions };
+    const result = buildUnifiedDiff(input.original, input.updated, ctx);
+    if (!result) throw new ToolExecutionError('INPUT_TOO_LARGE', 'Inputs differ in too many lines to diff.');
+    return result;
   },
   'text.redact_pii': ({ input }) => {
     if (typeof input.text !== 'string') throw new ToolExecutionError('INVALID_INPUT', 'text must be a string.');
