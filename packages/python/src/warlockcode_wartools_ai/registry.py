@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional, Set
 
 from .models import SecurityConfig, WarToolEnvelope, WarToolError, WarToolMeta, coerce_security_config
 from .stores import KvStore, MemoryKvStore, MemoryTraceSink, TraceSink
+from .runtime.pipeline import APPROVAL_HINT, ApprovalGate, with_approval_id_schema
 from .tools import ToolExecutionError, dispatch_tool
 
 
@@ -54,6 +55,7 @@ class WarTools:
         security: Optional[Any] = None,
         store: Optional[KvStore] = None,
         trace_sink: Optional[TraceSink] = None,
+        runtime: Optional[Dict[str, Any]] = None,
     ) -> None:
         manifest = load_manifest()
         self.catalog: List[Dict[str, Any]] = manifest["tools"]
@@ -64,6 +66,7 @@ class WarTools:
         self.store: KvStore = store or MemoryKvStore()
         self.trace_sink: TraceSink = trace_sink or MemoryTraceSink()
         self.active_tools = resolve_selectors(self.catalog, self.presets, self.preset, self.enable)
+        self._gate = ApprovalGate(runtime)
 
     @classmethod
     def create(
@@ -73,8 +76,9 @@ class WarTools:
         security: Optional[Any] = None,
         store: Optional[KvStore] = None,
         trace_sink: Optional[TraceSink] = None,
+        runtime: Optional[Dict[str, Any]] = None,
     ) -> "WarTools":
-        return cls(preset=preset, enable=enable, security=security, store=store, trace_sink=trace_sink)
+        return cls(preset=preset, enable=enable, security=security, store=store, trace_sink=trace_sink, runtime=runtime)
 
     def get_active_tool_names(self) -> List[str]:
         return sorted(self.active_tools)
@@ -83,18 +87,29 @@ class WarTools:
         return tool_name in self.active_tools
 
     def get_tool_definitions(self) -> List[Dict[str, Any]]:
-        return [
-            {
-                "name": t["name"],
-                "description": t["summary"],
-                "inputSchema": t["inputSchema"],
-            }
-            for t in self.catalog
-            if t["name"] in self.active_tools
-        ]
+        out: List[Dict[str, Any]] = []
+        for t in self.catalog:
+            if t["name"] not in self.active_tools:
+                continue
+            gated = t.get("requiresApproval") is True and self._gate.enabled
+            out.append(
+                {
+                    "name": t["name"],
+                    "description": t["summary"] + APPROVAL_HINT if gated else t["summary"],
+                    "inputSchema": with_approval_id_schema(t["inputSchema"]) if gated else t["inputSchema"],
+                }
+            )
+        return out
 
     def export_traces(self, session_id: str = "default") -> List[Dict[str, Any]]:
         return self.trace_sink.export(session_id)
+
+    def approve(self, approval_id: str) -> bool:
+        """Host-side approval of a pending approvalId. Never exposed as an LLM tool."""
+        return isinstance(approval_id, str) and self._gate.approve(approval_id)
+
+    def deny(self, approval_id: str) -> bool:
+        return isinstance(approval_id, str) and self._gate.deny(approval_id)
 
     def execute(self, tool_name: str, input_data: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         start = time.perf_counter()
@@ -129,6 +144,26 @@ class WarTools:
             return env.model_dump(by_alias=True)
 
         try:
+            sid = inp.get("sessionId")
+            sid = sid if isinstance(sid, str) and sid else "default"
+            gate = self._gate.check(tool_name, inp, sid, descriptor.get("requiresApproval") is True)
+            if not gate["ok"]:
+                gm = gate.get("meta") or {}
+                gerr = gate["error"]
+                env = WarToolEnvelope(
+                    ok=False,
+                    tool=tool_name,
+                    data=None,
+                    error=WarToolError(code=gerr["code"], message=gerr["message"], recoverable=gerr["recoverable"]),
+                    meta=WarToolMeta(
+                        duration_ms=max(1, int((time.perf_counter() - start) * 1000)),
+                        truncated=False,
+                        approval_id=gm.get("approvalId"),
+                        approval_expires_at=gm.get("approvalExpiresAt"),
+                    ),
+                )
+                return env.model_dump(by_alias=True)
+            inp = gate["input"]
             data = dispatch_tool(tool_name, inp, self.security, self.store, self.trace_sink, self.catalog, self.active_tools)
             serialized = json.dumps(data)
             truncated = len(serialized) > self.security.max_output_chars

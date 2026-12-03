@@ -38,7 +38,14 @@ const enable = [...(Array.isArray(fileConfig.enable) ? fileConfig.enable : []), 
 const store = flags['store-file'] ? new JsonFileKvStore(flags['store-file']) : undefined;
 const traceSink = flags['trace-file'] ? new FileTraceSink(flags['trace-file']) : undefined;
 
+if (flags.approval !== undefined && flags.approval !== 'required' && flags.approval !== 'off') {
+  process.stderr.write('--approval must be "required" or "off"\n');
+  process.exit(2);
+}
+const approvalMode = flags.approval === 'off' ? 'off' : 'required';
+
 const kit = WarTools.create({
+  runtime: { approval: { mode: approvalMode } },
   preset,
   enable,
   security: {

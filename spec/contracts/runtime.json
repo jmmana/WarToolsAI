@@ -1,0 +1,185 @@
+{
+  "domain": "runtime",
+  "cases": [
+    {
+      "id": "runtime.approval.required_no_id",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"], "runtime": { "approval": { "mode": "required" } } },
+      "input": { "relativePath": "a.txt", "content": "x", "overwrite": true },
+      "expect": { "ok": false, "errorCode": "APPROVAL_REQUIRED", "metaKeys": ["approvalId", "approvalExpiresAt"] }
+    },
+    {
+      "id": "runtime.approval.approve_then_ok",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"], "runtime": { "approval": { "mode": "required" } } },
+      "steps": [
+        { "tool": "fs.write_file", "input": { "relativePath": "a.txt", "content": "x", "overwrite": true }, "expect": { "ok": false, "errorCode": "APPROVAL_REQUIRED" } },
+        { "approve": true }
+      ],
+      "input": { "relativePath": "a.txt", "content": "x", "overwrite": true, "approvalId": "{{LAST_APPROVAL_ID}}" },
+      "expect": { "ok": true, "dataEquals": { "path": "a.txt", "created": true } }
+    },
+    {
+      "id": "runtime.approval.replay_invalid",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"], "runtime": { "approval": { "mode": "required" } } },
+      "steps": [
+        { "tool": "fs.write_file", "input": { "relativePath": "a.txt", "content": "x", "overwrite": true }, "expect": { "ok": false, "errorCode": "APPROVAL_REQUIRED" } },
+        { "approve": true },
+        { "tool": "fs.write_file", "input": { "relativePath": "a.txt", "content": "x", "overwrite": true, "approvalId": "{{LAST_APPROVAL_ID}}" }, "expect": { "ok": true } }
+      ],
+      "input": { "relativePath": "a.txt", "content": "x", "overwrite": true, "approvalId": "{{LAST_APPROVAL_ID}}" },
+      "expect": { "ok": false, "errorCode": "APPROVAL_INVALID" }
+    },
+    {
+      "id": "runtime.approval.unknown_id_invalid",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"], "runtime": { "approval": { "mode": "required" } } },
+      "input": { "relativePath": "a.txt", "content": "x", "approvalId": "apr_unknown" },
+      "expect": { "ok": false, "errorCode": "APPROVAL_INVALID" }
+    },
+    {
+      "id": "runtime.approval.args_mismatch",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"], "runtime": { "approval": { "mode": "required" } } },
+      "steps": [
+        { "tool": "fs.write_file", "input": { "relativePath": "a.txt", "content": "x", "overwrite": true }, "expect": { "ok": false, "errorCode": "APPROVAL_REQUIRED" } },
+        { "approve": true }
+      ],
+      "input": { "relativePath": "a.txt", "content": "DIFFERENT", "overwrite": true, "approvalId": "{{LAST_APPROVAL_ID}}" },
+      "expect": { "ok": false, "errorCode": "APPROVAL_MISMATCH" }
+    },
+    {
+      "id": "runtime.approval.deny",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"], "runtime": { "approval": { "mode": "required" } } },
+      "steps": [
+        { "tool": "fs.write_file", "input": { "relativePath": "a.txt", "content": "x", "overwrite": true }, "expect": { "ok": false, "errorCode": "APPROVAL_REQUIRED" } },
+        { "deny": true }
+      ],
+      "input": { "relativePath": "a.txt", "content": "x", "overwrite": true, "approvalId": "{{LAST_APPROVAL_ID}}" },
+      "expect": { "ok": false, "errorCode": "APPROVAL_DENIED" }
+    },
+    {
+      "id": "runtime.approval.expired",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"], "runtime": { "approval": { "mode": "required", "ttlMs": 1 } } },
+      "steps": [
+        { "tool": "fs.write_file", "input": { "relativePath": "a.txt", "content": "x", "overwrite": true }, "expect": { "ok": false, "errorCode": "APPROVAL_REQUIRED" } },
+        { "sleepMs": 60 }
+      ],
+      "input": { "relativePath": "a.txt", "content": "x", "overwrite": true, "approvalId": "{{LAST_APPROVAL_ID}}" },
+      "expect": { "ok": false, "errorCode": "APPROVAL_EXPIRED" }
+    },
+    {
+      "id": "runtime.approval.pending",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"], "runtime": { "approval": { "mode": "required" } } },
+      "steps": [
+        { "tool": "fs.write_file", "input": { "relativePath": "a.txt", "content": "x", "overwrite": true }, "expect": { "ok": false, "errorCode": "APPROVAL_REQUIRED" } }
+      ],
+      "input": { "relativePath": "a.txt", "content": "x", "overwrite": true, "approvalId": "{{LAST_APPROVAL_ID}}" },
+      "expect": { "ok": false, "errorCode": "APPROVAL_PENDING", "metaKeys": ["approvalId", "approvalExpiresAt"] }
+    },
+    {
+      "id": "runtime.approval.disabled_precedes_approval",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": [], "runtime": { "approval": { "mode": "required" } } },
+      "input": { "relativePath": "a.txt", "content": "x" },
+      "expect": { "ok": false, "errorCode": "TOOL_DISABLED" }
+    },
+    {
+      "id": "runtime.approval.mode_off_ok",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"], "runtime": { "approval": { "mode": "off" } } },
+      "input": { "relativePath": "a.txt", "content": "x", "overwrite": true },
+      "expect": { "ok": true, "dataEquals": { "path": "a.txt" } }
+    },
+    {
+      "id": "runtime.approval.non_approval_tool_unaffected",
+      "tool": "kv.set",
+      "config": { "preset": "none", "enable": ["kv.*"], "runtime": { "approval": { "mode": "required" } } },
+      "input": { "key": "k", "value": 1 },
+      "expect": { "ok": true, "dataEquals": { "stored": true } }
+    },
+    {
+      "id": "runtime.approval.session_spoof_invalid",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"], "runtime": { "approval": { "mode": "required" } } },
+      "steps": [
+        { "tool": "fs.write_file", "input": { "relativePath": "a.txt", "content": "x", "overwrite": true, "sessionId": "sA" }, "expect": { "ok": false, "errorCode": "APPROVAL_REQUIRED" } },
+        { "approve": true }
+      ],
+      "input": { "relativePath": "a.txt", "content": "x", "overwrite": true, "sessionId": "sB", "approvalId": "{{LAST_APPROVAL_ID}}" },
+      "expect": { "ok": false, "errorCode": "APPROVAL_INVALID" }
+    },
+    {
+      "id": "runtime.approval.checkpoint_restore_does_not_revive",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*", "state.checkpoint"], "runtime": { "approval": { "mode": "required" } } },
+      "steps": [
+        { "tool": "fs.write_file", "input": { "relativePath": "a.txt", "content": "x", "overwrite": true }, "expect": { "ok": false, "errorCode": "APPROVAL_REQUIRED" } },
+        { "approve": true },
+        { "tool": "state.checkpoint", "input": { "action": "save", "checkpointName": "c1" }, "expect": { "ok": true } },
+        { "tool": "fs.write_file", "input": { "relativePath": "a.txt", "content": "x", "overwrite": true, "approvalId": "{{LAST_APPROVAL_ID}}" }, "expect": { "ok": true } },
+        { "tool": "state.checkpoint", "input": { "action": "restore", "checkpointName": "c1" }, "expect": { "ok": true } }
+      ],
+      "input": { "relativePath": "a.txt", "content": "x", "overwrite": true, "approvalId": "{{LAST_APPROVAL_ID}}" },
+      "expect": { "ok": false, "errorCode": "APPROVAL_INVALID" }
+    },
+    {
+      "id": "runtime.approval.not_in_kv_state",
+      "tool": "kv.list",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*", "kv.*"], "runtime": { "approval": { "mode": "required" } } },
+      "steps": [
+        { "tool": "fs.write_file", "input": { "relativePath": "a.txt", "content": "x", "overwrite": true }, "expect": { "ok": false, "errorCode": "APPROVAL_REQUIRED" } }
+      ],
+      "input": {},
+      "expect": { "ok": true, "dataEquals": { "count": 0 } }
+    },
+    {
+      "id": "runtime.approval.on_request_approve",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"], "runtime": { "approval": { "mode": "required", "onRequest": "approve" } } },
+      "input": { "relativePath": "a.txt", "content": "x", "overwrite": true },
+      "expect": { "ok": true, "dataEquals": { "path": "a.txt", "created": true } }
+    },
+    {
+      "id": "runtime.approval.on_request_deny",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"], "runtime": { "approval": { "mode": "required", "onRequest": "deny" } } },
+      "input": { "relativePath": "a.txt", "content": "x", "overwrite": true },
+      "expect": { "ok": false, "errorCode": "APPROVAL_DENIED" }
+    },
+    {
+      "id": "runtime.approval.on_request_throw_fails_closed",
+      "tool": "fs.write_file",
+      "useSandboxFs": true,
+      "config": { "preset": "none", "enable": ["fs.*"], "runtime": { "approval": { "mode": "required", "onRequest": "throw" } } },
+      "input": { "relativePath": "a.txt", "content": "x", "overwrite": true },
+      "expect": { "ok": false, "errorCode": "APPROVAL_DENIED" }
+    },
+    {
+      "id": "runtime.approval.on_request_skipped_for_non_approval_tool",
+      "tool": "kv.set",
+      "config": { "preset": "none", "enable": ["kv.*"], "runtime": { "approval": { "mode": "required", "onRequest": "deny" } } },
+      "input": { "key": "k", "value": 1 },
+      "expect": { "ok": true, "dataEquals": { "stored": true } }
+    }
+  ]
+}

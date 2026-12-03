@@ -15,6 +15,7 @@ export interface ToolDescriptor {
   sampleInput: Record<string, unknown>;
   approxSchemaTokens: number;
   executionScope: 'local' | 'server';
+  requiresApproval?: boolean;
 }
 
 export interface PresetDefinition {
@@ -52,6 +53,8 @@ export interface WarToolEnvelope<T = unknown> {
   meta: {
     durationMs: number;
     truncated: boolean;
+    approvalId?: string;
+    approvalExpiresAt?: string;
   };
 }
 

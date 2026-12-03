@@ -1,5 +1,6 @@
 import { DEFAULT_WARTOOLS_CONFIG, getManifestTools, resolveSelectors } from './manifest.js';
 import { ToolExecutionError } from './runtime/errors.js';
+import { APPROVAL_HINT, ApprovalGate, withApprovalIdSchema, type RuntimeOptions } from './runtime/pipeline.js';
 import { MemoryKvStore, MemoryTraceSink, type KvStore, type TraceSink } from './stores.js';
 import type { ToolContext } from './tools/context.js';
 import { TOOL_HANDLERS } from './tools/index.js';
@@ -14,6 +15,7 @@ import type {
 } from './types.js';
 
 export interface WarToolsOptions {
+  runtime?: RuntimeOptions;
   preset?: PresetName;
   enable?: string[];
   security?: Partial<WarToolsSecurityConfig>;
@@ -27,6 +29,7 @@ export class WarTools {
   readonly store: KvStore;
   readonly traceSink: TraceSink;
   private readonly activeTools: Set<string>;
+  private readonly gate: ApprovalGate;
 
   constructor(options: WarToolsOptions = {}) {
     this.catalog = getManifestTools();
@@ -42,6 +45,7 @@ export class WarTools {
     this.store = options.store ?? new MemoryKvStore();
     this.traceSink = options.traceSink ?? new MemoryTraceSink();
     this.activeTools = resolveSelectors(this.catalog, this.config.preset, this.config.enable);
+    this.gate = new ApprovalGate(options.runtime);
   }
 
   static create(options: WarToolsOptions = {}): WarTools {
@@ -64,12 +68,15 @@ export class WarTools {
   }> {
     return this.catalog
       .filter((t) => this.activeTools.has(t.name))
-      .map((t) => ({
-        name: t.name,
-        description: t.summary,
-        inputSchema: t.inputSchema,
-        ...(t.outputSchema ? { outputSchema: t.outputSchema } : {}),
-      }));
+      .map((t) => {
+        const gated = t.requiresApproval === true && this.gate.enabled;
+        return {
+          name: t.name,
+          description: gated ? t.summary + APPROVAL_HINT : t.summary,
+          inputSchema: gated ? withApprovalIdSchema(t.inputSchema) : t.inputSchema,
+          ...(t.outputSchema ? { outputSchema: t.outputSchema } : {}),
+        };
+      });
   }
 
   getSessionSnapshot(sessionId = 'default'): SessionSnapshot {
@@ -96,6 +103,15 @@ export class WarTools {
 
   exportTraces(sessionId = 'default'): TraceEvent[] {
     return this.traceSink.export(sessionId);
+  }
+
+  /** Host-side approval of a pending approvalId. Never exposed as an LLM tool. */
+  approve(approvalId: string): boolean {
+    return typeof approvalId === 'string' && this.gate.approve(approvalId);
+  }
+
+  deny(approvalId: string): boolean {
+    return typeof approvalId === 'string' && this.gate.deny(approvalId);
   }
 
   async execute<T = unknown>(toolName: string, input: Record<string, unknown> = {}): Promise<WarToolEnvelope<T>> {
@@ -130,7 +146,18 @@ export class WarTools {
     }
 
     try {
-      const data = (await this.dispatch(toolName, input)) as T;
+      const gateSession = typeof input.sessionId === 'string' && input.sessionId ? input.sessionId : 'default';
+      const gate = await this.gate.check(toolName, input, gateSession, descriptor.requiresApproval === true);
+      if (!gate.ok) {
+        return {
+          ok: false,
+          tool: toolName,
+          data: null,
+          error: gate.error,
+          meta: { durationMs: Math.max(1, Math.round(performance.now() - start)), truncated: false, ...(gate.meta ?? {}) },
+        };
+      }
+      const data = (await this.dispatch(toolName, gate.input)) as T;
       const serialized = JSON.stringify(data);
       const maxChars = this.config.security.maxOutputChars ?? 16000;
       const truncated = serialized.length > maxChars;
