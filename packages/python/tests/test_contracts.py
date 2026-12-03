@@ -72,6 +72,26 @@ def _replace_placeholders(val: Any, vars_map: dict[str, str]) -> Any:
     return val
 
 
+def _contract_runtime(rt: Any) -> dict[str, Any]:
+    """Contract runtimes are JSON: approval.onRequest is "approve" | "deny" | "throw" and maps to a host callback."""
+    if not rt:
+        return {"approval": {"mode": "off"}}
+    approval = dict(rt.get("approval") or {})
+    decision = approval.get("onRequest")
+    if decision is not None:
+        def on_request(req: dict[str, Any], _d: str = decision) -> bool:
+            if _d == "throw":
+                raise RuntimeError("host failure")
+            return (
+                _d == "approve"
+                and str(req.get("approvalId", "")).startswith("apr_")
+                and len(str(req.get("argsHash", ""))) == 16
+            )
+
+        approval["onRequest"] = on_request
+    return {**rt, "approval": approval}
+
+
 class PythonContractsTest(unittest.TestCase):
     server: ThreadingHTTPServer
     base_url: str
@@ -132,6 +152,8 @@ class PythonContractsTest(unittest.TestCase):
                         def build_kit() -> WarTools:
                             return WarTools.create(
                                 preset=cfg.get("preset", "none"),
+                                # Contract cases opt in to the approval gate via config.runtime; otherwise it is off.
+                                runtime=_contract_runtime(cfg.get("runtime")),
                                 enable=cfg.get("enable", []),
                                 security=sec,
                                 store=JsonFileKvStore(str(store_file)) if case.get("persistentStore") else None,
@@ -150,7 +172,26 @@ class PythonContractsTest(unittest.TestCase):
                             res = kit.execute(step["tool"], _replace_placeholders(step.get("input") or {}, vars_map))
                             self.assertTrue(res["ok"], f"PreInput failed in {case['id']}: {res['error']}")
 
-                        res = kit.execute(case["tool"], _replace_placeholders(case.get("input") or {}, vars_map))
+                        case_vars = dict(vars_map)
+                        case_vars["LAST_APPROVAL_ID"] = ""
+                        for step in case.get("steps") or []:
+                            if step.get("sleepMs"):
+                                time.sleep(step["sleepMs"] / 1000)
+                                continue
+                            if step.get("approve") or step.get("deny"):
+                                fn = kit.approve if step.get("approve") else kit.deny
+                                self.assertTrue(fn(case_vars["LAST_APPROVAL_ID"]), f"{case['id']}: approve/deny step failed")
+                                continue
+                            sres = kit.execute(step["tool"], _replace_placeholders(step.get("input") or {}, case_vars))
+                            if sres["meta"].get("approvalId"):
+                                case_vars["LAST_APPROVAL_ID"] = sres["meta"]["approvalId"]
+                            sexp = step.get("expect")
+                            if sexp:
+                                self.assertEqual(sres["ok"], sexp["ok"], f"{case['id']} step {step['tool']} -> {sres['error']}")
+                                if sexp.get("errorCode"):
+                                    self.assertEqual(sres["error"]["code"], sexp["errorCode"])
+
+                        res = kit.execute(case["tool"], _replace_placeholders(case.get("input") or {}, case_vars))
                         expect = case["expect"]
                         self.assertEqual(res["ok"], expect["ok"], f"{case['id']} -> {res['error']}")
 
@@ -159,6 +200,9 @@ class PythonContractsTest(unittest.TestCase):
 
                         if "metaTruncated" in expect:
                             self.assertEqual(res["meta"]["truncated"], expect["metaTruncated"])
+
+                        for mk in expect.get("metaKeys") or []:
+                            self.assertIn(mk, res["meta"], f"{case['id']} meta missing {mk}")
 
                         for k, v in (expect.get("metaEquals") or {}).items():
                             self.assertEqual(res["meta"].get(k), v, f"{case['id']} meta.{k}")
@@ -184,6 +228,31 @@ class PythonContractsTest(unittest.TestCase):
                             self.assertEqual(len(exported), 1)
                     finally:
                         shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_mcp_stdio_approval_gate(self) -> None:
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(SRC_DIR)
+        env.pop("WARTOOLS_ADMIN_TOKEN", None)
+        tmp = tempfile.mkdtemp(prefix="wartools-py-mcp-")
+        try:
+            reqs = "\n".join([
+                json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "fs.write_file", "arguments": {"relativePath": "a.txt", "content": "x"}}}),
+                json.dumps({"jsonrpc": "2.0", "id": 2, "method": "wartools/approval", "params": {"id": "apr_x", "decision": "approve", "token": "t"}}),
+                json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/list"}),
+            ]) + "\n"
+            proc = subprocess.run(
+                [sys.executable, "-m", "warlockcode_wartools_ai.mcp", "--enable", "fs.write_file", "--fs-root", tmp],
+                input=reqs, text=True, capture_output=True, env=env, timeout=10, check=True,
+            )
+            lines = [json.loads(l) for l in proc.stdout.strip().splitlines() if l.strip()]
+            self.assertTrue(lines[0]["result"]["isError"])
+            self.assertEqual(json.loads(lines[0]["result"]["content"][0]["text"])["error"]["code"], "APPROVAL_REQUIRED")
+            self.assertEqual(lines[1]["error"]["code"], -32601)
+            wf = next(t for t in lines[2]["result"]["tools"] if t["name"] == "fs.write_file")
+            self.assertIn("approvalId", wf["inputSchema"]["properties"])
+            self.assertIn("APPROVAL_REQUIRED", wf["description"])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
     def test_mcp_stdio_default_off(self) -> None:
         env = dict(os.environ)

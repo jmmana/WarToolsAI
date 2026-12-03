@@ -140,13 +140,15 @@ namespace WarlockCode.WarToolsAI.Tests
                                 ? eEl.EnumerateArray().Select(x => x.GetString() ?? "").ToArray()
                                 : Array.Empty<string>(),
                             Security = sec,
+                            Runtime = BuildRuntime(cfg),
                             Store = c.TryGetProperty("persistentStore", out var ps) && ps.GetBoolean() ? new JsonFileKvStore(storeFile) : null,
                             TraceSink = c.TryGetProperty("useTraceSink", out var ts) && ts.GetBoolean() ? new FileTraceSink(traceFile) : null
                         });
 
                         var kit = BuildKit();
+                        var lastApprovalId = "";
                         JsonElement Substitute(JsonElement el) =>
-                            JsonDocument.Parse(el.GetRawText().Replace("{{LOCAL_HTTP_URL}}", _baseUrl)).RootElement.Clone();
+                            JsonDocument.Parse(el.GetRawText().Replace("{{LOCAL_HTTP_URL}}", _baseUrl).Replace("{{LAST_APPROVAL_ID}}", lastApprovalId)).RootElement.Clone();
 
                         if (c.TryGetProperty("setup", out var setup))
                         {
@@ -168,11 +170,34 @@ namespace WarlockCode.WarToolsAI.Tests
                             }
                         }
 
+                        if (c.TryGetProperty("steps", out var stepsEl))
+                        {
+                            foreach (var st in stepsEl.EnumerateArray())
+                            {
+                                if (st.TryGetProperty("sleepMs", out var sl)) { await Task.Delay(sl.GetInt32()); continue; }
+                                if (st.TryGetProperty("approve", out _)) { Assert.True(kit.Approve(lastApprovalId), $"{id}: approve step failed"); continue; }
+                                if (st.TryGetProperty("deny", out _)) { Assert.True(kit.Deny(lastApprovalId), $"{id}: deny step failed"); continue; }
+                                var sres = await kit.ExecuteAsync(st.GetProperty("tool").GetString()!, Substitute(st.GetProperty("input")));
+                                if (sres.Meta.ApprovalId != null) lastApprovalId = sres.Meta.ApprovalId;
+                                if (st.TryGetProperty("expect", out var sex))
+                                {
+                                    Assert.True(sex.GetProperty("ok").GetBoolean() == sres.Ok, $"{id}: step ok mismatch ({sres.Error?.Code})");
+                                    if (sex.TryGetProperty("errorCode", out var sec2)) Assert.Equal(sec2.GetString(), sres.Error?.Code);
+                                }
+                            }
+                        }
+
                         var res = await kit.ExecuteAsync(tool, Substitute(c.GetProperty("input")));
                         var expect = c.GetProperty("expect");
                         Assert.True(expect.GetProperty("ok").GetBoolean() == res.Ok, $"{id}: expected ok={expect.GetProperty("ok").GetBoolean()}, got ok={res.Ok} ({res.Error?.Code}: {res.Error?.Message})");
                         if (!res.Ok && expect.TryGetProperty("errorCode", out var ec))
                             Assert.Equal(ec.GetString(), res.Error?.Code);
+                        if (expect.TryGetProperty("metaKeys", out var mk))
+                        {
+                            var mEl = JsonSerializer.SerializeToElement(res.Meta);
+                            foreach (var mkk in mk.EnumerateArray())
+                                Assert.True(mEl.TryGetProperty(mkk.GetString()!, out _), $"{id}: meta missing {mkk.GetString()}");
+                        }
                         if (expect.TryGetProperty("metaEquals", out var me))
                         {
                             var metaEl = JsonSerializer.SerializeToElement(res.Meta);
@@ -249,7 +274,8 @@ namespace WarlockCode.WarToolsAI.Tests
                 {
                     Preset = "none",
                     Enable = new[] { "fs.*" },
-                    Security = new WarToolsSecurityConfig { FsRoot = root }
+                    Security = new WarToolsSecurityConfig { FsRoot = root },
+                    Runtime = new RuntimeOptions { Approval = new ApprovalOptions { Mode = "off" } }
                 });
                 JsonElement J(string json) => JsonDocument.Parse(json).RootElement.Clone();
 
@@ -290,6 +316,28 @@ namespace WarlockCode.WarToolsAI.Tests
             {
                 try { Directory.Delete(tmp, true); } catch { }
             }
+        }
+
+        // Contract cases opt in to the approval gate via config.runtime; otherwise it is off.
+        private static RuntimeOptions BuildRuntime(JsonElement cfg)
+        {
+            var ap = new ApprovalOptions { Mode = "off" };
+            if (cfg.TryGetProperty("runtime", out var rt) && rt.TryGetProperty("approval", out var a))
+            {
+                ap.Mode = a.TryGetProperty("mode", out var m) ? (m.GetString() ?? "required") : "required";
+                if (a.TryGetProperty("ttlMs", out var t)) ap.TtlMs = t.GetInt64();
+                // approval.onRequest is "approve" | "deny" | "throw" and maps to a host callback.
+                if (a.TryGetProperty("onRequest", out var orq))
+                {
+                    var decision = orq.GetString();
+                    ap.OnRequest = req =>
+                    {
+                        if (decision == "throw") throw new InvalidOperationException("host failure");
+                        return Task.FromResult(decision == "approve" && req.ArgsHash.Length == 16 && req.ApprovalId.StartsWith("apr_", StringComparison.Ordinal));
+                    };
+                }
+            }
+            return new RuntimeOptions { Approval = ap };
         }
 
         private static string JsString(JsonElement v) => v.ValueKind switch

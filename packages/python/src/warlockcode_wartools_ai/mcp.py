@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import argparse
+import hmac
+import os
 import json
 import sys
 from typing import Any, Dict, Optional
@@ -29,6 +31,21 @@ def handle_mcp_message(kit: WarTools, msg: Dict[str, Any]) -> Optional[Dict[str,
         }
     if method == "tools/list":
         return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": kit.get_tool_definitions()}}
+    if method == "wartools/approval":
+        # Out-of-band host channel: disabled unless WARTOOLS_ADMIN_TOKEN is set; never advertised to the model.
+        admin = os.environ.get("WARTOOLS_ADMIN_TOKEN")
+        if not admin:
+            return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": f"Method not found: {method}"}}
+        aparams = msg.get("params") or {}
+        tok = aparams.get("token")
+        if not isinstance(tok, str) or not hmac.compare_digest(tok.encode("utf-8"), admin.encode("utf-8")):
+            return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32001, "message": "Unauthorized"}}
+        decision = aparams.get("decision")
+        if decision not in ("approve", "deny"):
+            return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": "decision must be approve or deny"}}
+        approval_id = str(aparams.get("id") or "")
+        done = kit.approve(approval_id) if decision == "approve" else kit.deny(approval_id)
+        return {"jsonrpc": "2.0", "id": req_id, "result": {"ok": done, "id": approval_id, "decision": decision}}
     if method == "tools/call":
         params = msg.get("params") or {}
         name = str(params.get("name") or "")
@@ -68,6 +85,7 @@ def main() -> None:
     parser.add_argument("--fs-root", default="./workspace")
     parser.add_argument("--store-file", default="")
     parser.add_argument("--trace-file", default="")
+    parser.add_argument("--approval", choices=["required", "off"], default="required")
     args = parser.parse_args()
 
     enable = [s.strip() for s in args.enable.split(",") if s.strip()]
@@ -79,6 +97,7 @@ def main() -> None:
         security=SecurityConfig(fs_root=args.fs_root),
         store=store,
         trace_sink=trace_sink,
+        runtime={"approval": {"mode": args.approval}},
     )
     start_stdio_server(kit)
 

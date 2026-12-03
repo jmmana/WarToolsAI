@@ -24,9 +24,20 @@ try:
 
     class WarToolMeta(_BaseSchema):
         duration_ms: int = Field(default=1, alias="durationMs")
+        approval_id: Optional[str] = Field(default=None, alias="approvalId")
+        approval_expires_at: Optional[str] = Field(default=None, alias="approvalExpiresAt")
         truncated: bool = False
 
     class WarToolEnvelope(_BaseSchema):
+        def model_dump(self, *args: Any, **kwargs: Any) -> Dict[str, Any]:  # type: ignore[override]
+            d = super().model_dump(*args, **kwargs)
+            meta = d.get("meta")
+            if isinstance(meta, dict):
+                for k in ("approvalId", "approvalExpiresAt", "approval_id", "approval_expires_at"):
+                    if k in meta and meta[k] is None:
+                        del meta[k]
+            return d
+
         ok: bool
         tool: str
         data: Optional[Any] = None
@@ -69,10 +80,17 @@ except ImportError:
     @dataclass
     class WarToolMeta:  # type: ignore[no-redef]
         duration_ms: int = 1
+        approval_id: Optional[str] = None
+        approval_expires_at: Optional[str] = None
         truncated: bool = False
 
         def model_dump(self, by_alias: bool = True) -> Dict[str, Any]:
-            return {"durationMs": self.duration_ms, "truncated": self.truncated}
+            out: Dict[str, Any] = {"durationMs": self.duration_ms, "truncated": self.truncated}
+            if self.approval_id is not None:
+                out["approvalId"] = self.approval_id
+            if self.approval_expires_at is not None:
+                out["approvalExpiresAt"] = self.approval_expires_at
+            return out
 
     @dataclass
     class WarToolEnvelope:  # type: ignore[no-redef]

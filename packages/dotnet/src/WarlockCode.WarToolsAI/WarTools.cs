@@ -18,6 +18,7 @@ namespace WarlockCode.WarToolsAI
         public IReadOnlyList<ToolDescriptor> Catalog { get; }
         public IReadOnlyList<PresetDescriptor> Presets { get; }
         private readonly HashSet<string> _activeTools;
+        private readonly ApprovalGate _gate;
 
         private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
         {
@@ -34,6 +35,7 @@ namespace WarlockCode.WarToolsAI
             Store = opts.Store ?? new MemoryKvStore();
             TraceSink = opts.TraceSink ?? new MemoryTraceSink();
             _activeTools = ResolveSelectors(Catalog, Presets, opts.Preset, opts.Enable);
+            _gate = new ApprovalGate(opts.Runtime);
         }
 
         public static WarTools Create(WarToolsOptions? options = null) => new WarTools(options);
@@ -110,6 +112,10 @@ namespace WarlockCode.WarToolsAI
 
         public IReadOnlyCollection<string> GetActiveToolNames() => _activeTools.OrderBy(x => x, StringComparer.Ordinal).ToList();
         public bool IsEnabled(string toolName) => _activeTools.Contains(toolName);
+
+        /// <summary>Host-side approval of a pending approvalId. Never exposed as an LLM tool.</summary>
+        public bool Approve(string approvalId) => !string.IsNullOrEmpty(approvalId) && _gate.Approve(approvalId);
+        public bool Deny(string approvalId) => !string.IsNullOrEmpty(approvalId) && _gate.Deny(approvalId);
         public List<TraceEvent> ExportTraces(string sessionId = "default") => TraceSink.Export(sessionId);
 
         public async Task<WarToolEnvelope> ExecuteAsync(string toolName, object? input = null)
@@ -151,6 +157,24 @@ namespace WarlockCode.WarToolsAI
             try
             {
                 var inputMap = ToInputDictionary(input);
+                var gate = await _gate.CheckAsync(toolName, inputMap, descriptor.RequiresApproval).ConfigureAwait(false);
+                if (!gate.Ok)
+                {
+                    return new WarToolEnvelope
+                    {
+                        Ok = false,
+                        Tool = toolName,
+                        Error = gate.Error,
+                        Meta = new WarToolMeta
+                        {
+                            DurationMs = Math.Max(1, sw.ElapsedMilliseconds),
+                            Truncated = false,
+                            ApprovalId = gate.ApprovalId,
+                            ApprovalExpiresAt = gate.ApprovalExpiresAt
+                        }
+                    };
+                }
+                inputMap = gate.Input!;
                 var data = await ToolRegistry.DispatchAsync(toolName, new ToolContext(inputMap, Security, Store, TraceSink, Catalog, _activeTools)).ConfigureAwait(false);
                 var serialized = JsonSerializer.Serialize(data);
                 var truncated = serialized.Length > Security.MaxOutputChars;

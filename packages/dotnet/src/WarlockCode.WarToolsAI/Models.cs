@@ -32,6 +32,7 @@ namespace WarlockCode.WarToolsAI
         public WarToolsSecurityConfig? Security { get; set; }
         public IKvStore? Store { get; set; }
         public ITraceSink? TraceSink { get; set; }
+        public RuntimeOptions? Runtime { get; set; }
         public string? ManifestPath { get; set; }
     }
 
@@ -54,6 +55,14 @@ namespace WarlockCode.WarToolsAI
 
         [JsonPropertyName("truncated")]
         public bool Truncated { get; set; }
+
+        [JsonPropertyName("approvalId")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ApprovalId { get; set; }
+
+        [JsonPropertyName("approvalExpiresAt")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ApprovalExpiresAt { get; set; }
     }
 
     public sealed class WarToolEnvelope
@@ -90,6 +99,9 @@ namespace WarlockCode.WarToolsAI
 
         [JsonPropertyName("summary")]
         public string Summary { get; set; } = string.Empty;
+
+        [JsonPropertyName("requiresApproval")]
+        public bool RequiresApproval { get; set; }
 
         [JsonPropertyName("inputSchema")]
         public Dictionary<string, object?> InputSchema { get; set; } = new Dictionary<string, object?>();

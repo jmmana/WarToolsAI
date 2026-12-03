@@ -81,6 +81,20 @@ function replacePlaceholders(value, vars) {
   return value;
 }
 
+// Contract runtimes are JSON: approval.onRequest is "approve" | "deny" | "throw" and maps to a host callback.
+function contractRuntime(rt) {
+  if (!rt) return { approval: { mode: 'off' } };
+  const approval = { ...(rt.approval ?? {}) };
+  const decision = approval.onRequest;
+  if (decision !== undefined) {
+    approval.onRequest = async (req) => {
+      if (decision === 'throw') throw new Error('host failure');
+      return decision === 'approve' && /^apr_[0-9a-f]{32}$/.test(req.approvalId) && /^[0-9a-f]{16}$/.test(req.argsHash);
+    };
+  }
+  return { ...rt, approval };
+}
+
 const { server: localServer, baseUrl: localHttpUrl } = await startLocalTestServer();
 test.after(() => {
   localServer.close();
@@ -125,6 +139,8 @@ for (const file of contractFiles) {
         const buildKit = () =>
           esmPkg.WarTools.create({
             preset: c.config?.preset ?? 'none',
+            // Contract cases opt in to the approval gate via config.runtime; otherwise it is off.
+            runtime: contractRuntime(c.config?.runtime),
             enable: c.config?.enable ?? [],
             security: {
               ...(c.config?.security ?? {}),
@@ -155,6 +171,25 @@ for (const file of contractFiles) {
           }
         }
 
+        vars.LAST_APPROVAL_ID = '';
+        for (const step of c.steps ?? []) {
+          if (step.sleepMs) {
+            await new Promise((r) => setTimeout(r, step.sleepMs));
+            continue;
+          }
+          if (step.approve || step.deny) {
+            const done = step.approve ? kit.approve(vars.LAST_APPROVAL_ID) : kit.deny(vars.LAST_APPROVAL_ID);
+            assert.equal(done, true, `${c.id}: approve/deny step failed`);
+            continue;
+          }
+          const sr = await kit.execute(step.tool, replacePlaceholders(step.input ?? {}, vars));
+          if (sr.meta.approvalId) vars.LAST_APPROVAL_ID = sr.meta.approvalId;
+          if (step.expect) {
+            assert.equal(sr.ok, step.expect.ok, `${c.id}: step ${step.tool} ok mismatch (${sr.error?.code})`);
+            if (step.expect.errorCode) assert.equal(sr.error?.code, step.expect.errorCode, `${c.id}: step errorCode`);
+          }
+        }
+
         const res = await kit.execute(c.tool, replacePlaceholders(c.input ?? {}, vars));
         assert.equal(res.ok, c.expect.ok, `${c.id}: expected ok=${c.expect.ok}, got ok=${res.ok} (${res.error?.code}: ${res.error?.message})`);
 
@@ -164,6 +199,10 @@ for (const file of contractFiles) {
 
         if (c.expect.metaTruncated !== undefined) {
           assert.equal(res.meta.truncated, c.expect.metaTruncated, `${c.id}: meta.truncated mismatch`);
+        }
+
+        for (const k of c.expect.metaKeys ?? []) {
+          assert.ok(k in res.meta, `${c.id}: meta missing key ${k}`);
         }
 
         if (c.expect.metaEquals) {
@@ -268,6 +307,58 @@ test('MCP stdio server honors Default-Off and executes enabled tools', async () 
   const callDenied = responses.find((r) => r.id === 4);
   assert.equal(callDenied.result.isError, true);
   assert.equal(JSON.parse(callDenied.result.content[0].text).error.code, 'TOOL_DISABLED');
+});
+
+test('MCP stdio approval gate: APPROVAL_REQUIRED and token-guarded out-of-band approval', async () => {
+  const cliPath = path.join(pkgDir, 'dist', 'esm', 'cli.js');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wartools-mcp-appr-'));
+  const child = spawn(process.execPath, [cliPath, '--enable', 'fs.write_file', '--fs-root', root], {
+    stdio: ['pipe', 'pipe', 'pipe'],
+    env: { ...process.env, WARTOOLS_ADMIN_TOKEN: 'sekret' },
+  });
+  const pending = new Map();
+  let buf = '';
+  child.stdout.on('data', (ch) => {
+    buf += ch.toString('utf-8');
+    const parts = buf.split('\n');
+    buf = parts.pop() ?? '';
+    for (const l of parts) {
+      if (!l.trim()) continue;
+      const m = JSON.parse(l);
+      pending.get(m.id)?.(m);
+    }
+  });
+  let n = 0;
+  const rpc = (method, params) =>
+    new Promise((resolve) => {
+      const id = ++n;
+      pending.set(id, resolve);
+      child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+    });
+  try {
+    const list = await rpc('tools/list', {});
+    const wf = list.result.tools.find((t) => t.name === 'fs.write_file');
+    assert.ok(wf.inputSchema.properties.approvalId, 'tools/list must expose approvalId for gated tools');
+    assert.ok(wf.description.includes('APPROVAL_REQUIRED'), 'tools/list must describe the approval retry flow');
+    const args = { relativePath: 'a.txt', content: 'hi' };
+    const first = await rpc('tools/call', { name: 'fs.write_file', arguments: args });
+    assert.equal(first.result.isError, true);
+    const env1 = JSON.parse(first.result.content[0].text);
+    assert.equal(env1.error.code, 'APPROVAL_REQUIRED');
+    const approvalId = env1.meta.approvalId;
+    assert.ok(approvalId);
+    const bad = await rpc('wartools/approval', { id: approvalId, decision: 'approve', token: 'nope' });
+    assert.ok(bad.error);
+    const good = await rpc('wartools/approval', { id: approvalId, decision: 'approve', token: 'sekret' });
+    assert.equal(good.result.ok, true);
+    const second = await rpc('tools/call', { name: 'fs.write_file', arguments: { ...args, approvalId } });
+    assert.equal(JSON.parse(second.result.content[0].text).ok, true);
+    const replay = await rpc('tools/call', { name: 'fs.write_file', arguments: { ...args, approvalId } });
+    assert.equal(JSON.parse(replay.result.content[0].text).error.code, 'APPROVAL_INVALID');
+  } finally {
+    child.kill();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('MCP HTTP SSE server exposes /sse endpoint and /messages RPC', async () => {
