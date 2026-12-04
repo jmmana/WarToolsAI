@@ -21,7 +21,7 @@ A tool runtime and [MCP](https://modelcontextprotocol.io) server for AI agents, 
 
 ## What is this?
 
-WarToolsAI is a catalog of **50 small, deterministic utilities** for agents (clock and timezones, key-value memory, planning scratchpad, safe file access, web fetch, JSON/CSV tooling, hashing, prompt-injection scanning…). You can use it in two ways:
+WarToolsAI is a catalog of **54 small, deterministic utilities** for agents (clock and timezones, key-value memory, planning scratchpad, safe file access, web fetch, JSON/CSV tooling, hashing, prompt-injection scanning…). You can use it in two ways:
 
 | | How | Use it when |
 | :--- | :--- | :--- |
@@ -41,7 +41,19 @@ enable: ["time.now", "kv.*"]        →  6 tools exposed, everything else invisi
 preset: "none" (default)            →  0 tools, 0 schema tokens
 ```
 
-For scale: all 50 tool schemas together are roughly **3,900 tokens** (`approxSchemaTokens` in the manifest); a typical preset is a fraction of that. A disabled tool that is called anyway returns `TOOL_DISABLED`; it does not run.
+For scale: all the tool schemas together are roughly **3,900 tokens** (`approxSchemaTokens` in the manifest); a typical preset is a fraction of that. A disabled tool that is called anyway returns `TOOL_DISABLED`; it does not run.
+
+## Install and downloads
+
+Same version on all three registries. Pick your language:
+
+| Registry | Package | Install | Version | Downloads |
+| :--- | :--- | :--- | :-: | :-: |
+| **npm** | [`@warlockcode/wartools-ai`](https://www.npmjs.com/package/@warlockcode/wartools-ai) | `npm i @warlockcode/wartools-ai` | ![npm](https://img.shields.io/npm/v/@warlockcode/wartools-ai?label=) | ![npm downloads](https://img.shields.io/npm/dm/@warlockcode/wartools-ai?label=%2Fmonth) |
+| **PyPI** | [`warlockcode-wartools-ai`](https://pypi.org/project/warlockcode-wartools-ai/) | `pip install warlockcode-wartools-ai` | ![PyPI](https://img.shields.io/pypi/v/warlockcode-wartools-ai?label=) | ![PyPI downloads](https://img.shields.io/pypi/dm/warlockcode-wartools-ai?label=%2Fmonth) |
+| **NuGet** | [`WarlockCode.WarToolsAI`](https://www.nuget.org/packages/WarlockCode.WarToolsAI) | `dotnet add package WarlockCode.WarToolsAI` | ![NuGet](https://img.shields.io/nuget/v/WarlockCode.WarToolsAI?label=) | ![NuGet downloads](https://img.shields.io/nuget/dt/WarlockCode.WarToolsAI?label=total) |
+
+> Download counters start at 0 and take about a day to appear on npm and PyPI after a first release.
 
 ## Quick start
 
@@ -155,23 +167,97 @@ var res = await kit.ExecuteAsync("time.now", new { timezone = "America/Bogota" }
 
 Output is capped by `maxOutputChars`; when it is cut, `meta.truncated` is `true`.
 
-## Tool catalog
+## Tool catalog and status
 
-| Domain | Tools |
-| :--- | :--- |
-| `time` | `now` · `diff` · `add` · `convert_tz` |
-| `kv` | `set` · `get` · `delete` · `list` · `incr` |
-| `scratchpad` | `set_plan` · `update_step` · `add_note` · `get_workspace` |
-| `fs` | `list_dir` · `read_file` · `write_file` · `search_text` |
-| `web` | `fetch_markdown` · `fetch_json` · `extract_links` · `extract_metadata` |
-| `json` | `query` · `repair` · `validate` · `diff` · `flatten` |
-| `csv` | `parse` · `summarize` · `filter_aggregate` |
-| `text` | `chunk` · `regex_extract` · `count_tokens_approx` · `diff` · `redact_pii` · `template_render` |
-| `math` | `eval` · `stats` · `convert_unit` |
-| `crypto` / `encoding` | `hash` · `uuid` / `base64` · `jwt_inspect` |
-| `security` | `scan_prompt_injection` · `url_inspect` |
-| `doc` | `extract_tables` · `to_markdown_report` |
-| `validate` / `state` / `catalog` / `trace` | `batch_rules` / `checkpoint` / `search` / `log_event` |
+**54 tools shipped in `0.1.2`**, identical in TypeScript, Python and .NET. 7 more are on the way.
+
+| | Meaning |
+| :-: | :--- |
+| ✅ | Shipped and covered by the shared contract tests |
+| 🟡 | Implemented, in review (open pull request) |
+| ⏳ | Planned, tracked in an issue |
+| 💡 | Idea, design only |
+
+### Shipped tools
+
+| | Tool | Domain | Priority | What it does |
+| :-: | :--- | :--- | :-: | :--- |
+| ✅ | `time.now` | time | P0 | Return current date/time in ISO-8601, Unix ms, weekday, and requested IANA timezone. |
+| ✅ | `time.diff` | time | P0 | Calculate exact elapsed duration between two ISO-8601 timestamps. |
+| ✅ | `time.add` | time | P0 | Add or subtract minutes, hours, days, weeks, or months from a base timestamp. |
+| ✅ | `time.convert_tz` | time | P0 | Convert a timestamp from one IANA timezone to another. |
+| ✅ | `time.business_days` | time | P2 | Count business days between two dates or add/subtract business days, with custom weekend and… |
+| ✅ | `kv.set` | kv | P0 | Persist a JSON value under a namespace/key with optional TTL. |
+| ✅ | `kv.get` | kv | P0 | Retrieve a previously stored JSON value from a session namespace. |
+| ✅ | `kv.delete` | kv | P0 | Delete a key from a KV namespace. |
+| ✅ | `kv.list` | kv | P0 | List active non-expired keys in a namespace filtered by prefix. |
+| ✅ | `scratchpad.set_plan` | scratchpad | P0 | Initialize or replace the active session execution goal and ordered step checklist. |
+| ✅ | `scratchpad.update_step` | scratchpad | P0 | Transition a scratchpad step status and record a concise result summary. |
+| ✅ | `scratchpad.add_note` | scratchpad | P0 | Append a tagged working memory note to the session scratchpad. |
+| ✅ | `scratchpad.get_workspace` | scratchpad | P0 | Retrieve the full scratchpad plan, step statuses, notes, and completion percentage. |
+| ✅ | `web.fetch_markdown` | web | P1 | Fetch an allowlisted HTTP/HTTPS document and convert HTML to clean Markdown. |
+| ✅ | `web.fetch_json` | web | P1 | Execute a guarded HTTP GET request and parse the JSON response. |
+| ✅ | `web.extract_links` | web | P1 | Extract and resolve anchor links from an allowlisted HTML page. |
+| ✅ | `web.extract_metadata` | web | P1 | Extract page title, description, author, publication time, and HTML language metadata. |
+| ✅ | `json.query` | json | P1 | Query JSON objects or strings using deterministic dot/bracket JSONPath expressions. |
+| ✅ | `json.repair` | json | P1 | Repair malformed JSON output (markdown fences, trailing commas, single quotes, unclosed… |
+| ✅ | `json.validate` | json | P1 | Validate a JSON payload against a structural schema and return field-level diagnostics. |
+| ✅ | `json.diff` | json | P1 | Compare two JSON objects and report added, removed, and modified keys. |
+| ✅ | `text.chunk` | text | P1 | Split long text into bounded chunks by paragraph, sentence, or markdown headings. |
+| ✅ | `text.regex_extract` | text | P1 | Extract structured regex matches and capture groups with bounded output. |
+| ✅ | `text.count_tokens_approx` | text | P1 | Estimate token count, word count, line count, and character count deterministically. |
+| ✅ | `text.diff` | text | P1 | Generate a line-by-line unified diff between original and updated text. |
+| ✅ | `text.apply_patch` | text | P1 | Apply a unified diff to text, tolerating line offsets and CRLF; fails atomically with… |
+| ✅ | `text.rerank_chunks` | text | P1 | Rerank text chunks against a query with deterministic BM25 (no embeddings, no network). |
+| ✅ | `doc.detect_type` | doc | P2 | Detect document type (json, csv, markdown, html, yaml, code, text, empty) from the first 512… |
+| ✅ | `math.eval` | math | P2 | Safely evaluate arithmetic expressions and math functions using a recursive-descent AST. |
+| ✅ | `math.stats` | math | P2 | Compute descriptive statistics (count, sum, mean, median, min, max, stdDev, p95). |
+| ✅ | `math.convert_unit` | math | P2 | Convert values across length, mass, duration, temperature, and digital storage units. |
+| ✅ | `csv.parse` | csv | P2 | Parse delimited CSV/TSV text into typed row objects with pagination. |
+| ✅ | `csv.summarize` | csv | P2 | Profile CSV columns, inferred types, null counts, and distinct sample values. |
+| ✅ | `csv.filter_aggregate` | csv | P2 | Filter CSV rows and compute grouped count, sum, avg, min, or max aggregations. |
+| ✅ | `fs.list_dir` | fs | P2 | List directory entries inside the canonical fsRoot sandbox. |
+| ✅ | `fs.read_file` | fs | P2 | Read a file inside fsRoot with optional line range and maxChars limit. |
+| ✅ | `fs.write_file` | fs | P2 | Write or update a file safely inside the configured fsRoot sandbox. |
+| ✅ | `fs.search_text` | fs | P2 | Search for matching text lines across files inside fsRoot. |
+| ✅ | `kv.incr` | kv | P2 | Atomically increment or decrement a numeric counter in a KV namespace. |
+| ✅ | `text.redact_pii` | text | P2 | Detect and redact emails, phones, Luhn payment cards, IPv4 addresses, and API secrets. |
+| ✅ | `text.template_render` | text | P2 | Render mustache-style templates with strict mode detection for missing variables. |
+| ✅ | `json.flatten` | json | P2 | Flatten nested JSON objects to dotted keys or unflatten them back into objects. |
+| ✅ | `crypto.hash` | crypto | P3 | Compute SHA-256, SHA-384, or SHA-512 cryptographic digests in hex and base64. |
+| ✅ | `crypto.uuid` | crypto | P3 | Generate UUID v4, UUID v7, or ULID identifiers deterministically formatted. |
+| ✅ | `encoding.base64` | encoding | P3 | Encode or decode UTF-8 strings using standard or URL-safe Base64. |
+| ✅ | `encoding.jwt_inspect` | encoding | P3 | Decode JWT header and claims without signature verification and check expiration. |
+| ✅ | `security.scan_prompt_injection` | security | P3 | Scan untrusted text for prompt injection phrases, role impersonation, and hidden Unicode. |
+| ✅ | `security.url_inspect` | security | P3 | Inspect a URL for protocol, private/loopback network status, punycode, and query params. |
+| ✅ | `validate.batch_rules` | validate | P3 | Validate arrays of records against field constraints (required, min, max, email, iso_date… |
+| ✅ | `state.checkpoint` | state | P3 | Save, restore, or list named session checkpoints covering KV and scratchpad state. |
+| ✅ | `catalog.search` | catalog | P4 | Search WarToolsAI capabilities by keyword, domain, or active policy status. |
+| ✅ | `doc.extract_tables` | doc | P4 | Extract structured header/row tables from Markdown or HTML documents. |
+| ✅ | `doc.to_markdown_report` | doc | P4 | Compile structured sections and data tables into a formatted Markdown report. |
+| ✅ | `trace.log_event` | trace | P4 | Record a structured execution trace event to the configured session trace sink. |
+
+### In progress and planned
+
+| | Tool | Domain | What it does | Tracking |
+| :-: | :--- | :--- | :--- | :--- |
+| 🟡 | `time.cron_next` | time | Next N run times for a cron expression, DST-aware. | [#88](https://github.com/jmmana/WarToolsAI/pull/88) · in review |
+| ⏳ | `text.summarize_extractive` | text | Deterministic extractive summary, no model call. | [#57](https://github.com/jmmana/WarToolsAI/issues/57) |
+| ⏳ | `logs.cluster_templates` | logs | Group log lines by template. | [#59](https://github.com/jmmana/WarToolsAI/issues/59) |
+| ⏳ | `security.redact_secrets` | security | Detect and redact secrets, plus a secret vault. | [#60](https://github.com/jmmana/WarToolsAI/issues/60) |
+| ⏳ | `agent.detect_loop` | agent | Detect an agent repeating itself. | [#61](https://github.com/jmmana/WarToolsAI/issues/61) |
+| ⏳ | `text.detect_language` | text | Offline language detection. | [#62](https://github.com/jmmana/WarToolsAI/issues/62) |
+| ⏳ | `kv.search` | kv | Search stored values. | [#64](https://github.com/jmmana/WarToolsAI/issues/64) |
+
+### Runtime and store features
+
+| | Feature | What it does | Tracking |
+| :-: | :--- | :--- | :--- |
+| ✅ | Approval gate (`requiresApproval`) | Single-use approvals bound to tool, arguments and session | [#68](https://github.com/jmmana/WarToolsAI/issues/68) · shipped |
+| 🟡 | Budget guard | Per-session limits on calls, steps and cost | [#66](https://github.com/jmmana/WarToolsAI/pull/89) · in review |
+| ⏳ | Retry with backoff + idempotency cache | Safe retries for flaky tools | [#67](https://github.com/jmmana/WarToolsAI/issues/67) |
+| ⏳ | `SqliteKvStore` | Persistent KV with TTL, namespaces and FTS5 | [#65](https://github.com/jmmana/WarToolsAI/issues/65) |
+| 💡 | `wartools-ml` (ONNX models) | Optional separate package | [#69](https://github.com/jmmana/WarToolsAI/issues/69) · design only |
 
 Full schemas live in [`spec/registry-manifest.json`](./spec/registry-manifest.json), the single source of truth.
 
