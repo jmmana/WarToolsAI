@@ -33,17 +33,21 @@ check_mcp pypi "$WORK/py/bin/wartools-ai" --preset minimal
 
 # NuGet: pack, reference the .nupkg from a fresh console app, execute a tool
 export DOTNET_ROLL_FORWARD=LatestMajor DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1
-dotnet pack "$ROOT/packages/dotnet/src/WarlockCode.WarToolsAI/WarlockCode.WarToolsAI.csproj" -c Release -o "$WORK/nupkg" >/dev/null
-VER="$(ls "$WORK"/nupkg/WarlockCode.WarToolsAI.*.nupkg | sed -E 's#.*/WarlockCode\.WarToolsAI\.(.*)\.nupkg#\1#' | grep -v symbols | head -1)"
-dotnet new console -o "$WORK/app" >/dev/null
+dotnet pack "$ROOT/packages/dotnet/src/WarlockCode.WarToolsAI/WarlockCode.WarToolsAI.csproj" -c Release -o "$WORK/nupkg"
+VER="$(sed -n 's#.*<Version>\(.*\)</Version>.*#\1#p' "$ROOT/packages/dotnet/src/WarlockCode.WarToolsAI/WarlockCode.WarToolsAI.csproj" | head -1)"
+dotnet new console -o "$WORK/app"
 cat > "$WORK/app/Program.cs" <<CS
 using WarlockCode.WarToolsAI;
 var kit = WarTools.Create(new WarToolsOptions { Preset = "minimal" });
 var res = await kit.ExecuteAsync("time.now", new { timezone = "UTC" });
 Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(res));
 CS
-( cd "$WORK/app" && dotnet add package WarlockCode.WarToolsAI --version "$VER" --source "$WORK/nupkg" >/dev/null )
+echo "nupkg version: $VER"
+# the global cache may hold a published package with the same version: drop it BEFORE restoring from the local .nupkg
 rm -rf "$HOME/.nuget/packages/warlockcode.wartoolsai/$VER"
-OUT="$(cd "$WORK/app" && dotnet run 2>&1 | tail -3)"
-echo "$OUT" | grep -q '"Ok":true\|"ok":true' || { echo "FAIL [nuget]: $OUT"; exit 1; }
+( cd "$WORK/app" && dotnet add package WarlockCode.WarToolsAI --version "$VER" --source "$WORK/nupkg" )
+set +e
+OUT="$(cd "$WORK/app" && dotnet run --no-restore 2>&1 | tail -5)"
+set -e
+echo "$OUT" | grep -qi '"ok":true' || { echo "FAIL [nuget]: $OUT"; exit 1; }
 echo "OK   [nuget]: time.now ran from the packed nupkg ($VER)"
