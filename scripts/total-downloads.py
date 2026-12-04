@@ -26,6 +26,13 @@ def npm():
 
 
 def pypi():
+    # pepy.tech counts CI installs too (the number other READMEs show); it only tracks a project
+    # after its first lookup, so fall back to pypistats (no mirrors) while pepy answers 404.
+    try:
+        return int(get(f"https://pepy.tech/api/v2/projects/{PYPI}").get("total_downloads", 0))
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
     d = get(f"https://pypistats.org/api/packages/{PYPI}/overall?mirrors=false")
     return sum(x["downloads"] for x in d.get("data", []) if x.get("category") == "without_mirrors")
 
