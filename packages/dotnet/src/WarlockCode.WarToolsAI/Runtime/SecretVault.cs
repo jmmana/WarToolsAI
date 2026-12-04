@@ -55,7 +55,7 @@ namespace WarlockCode.WarToolsAI
                 if (v == null)
                 {
                     var b = new byte[16];
-                    RandomNumberGenerator.Fill(b);
+                    using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(b);
                     v = new Vault { Id = string.Concat(b.Select(x => x.ToString("x2", System.Globalization.CultureInfo.InvariantCulture))) };
                     _vaults[sessionId] = v;
                 }
@@ -80,12 +80,19 @@ namespace WarlockCode.WarToolsAI
             }
         }
 
+        private static bool FixedTimeEquals(byte[] a, byte[] b)
+        {
+            var diff = a.Length ^ b.Length;
+            for (var i = 0; i < a.Length; i++) diff |= a[i] ^ b[i % Math.Max(1, b.Length)];
+            return diff == 0;
+        }
+
         internal string Restore(string sessionId, string? vaultId, string text)
         {
             lock (_lock)
             {
                 var v = Live(sessionId);
-                if (v == null || (vaultId != null && !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(v.Id), Encoding.UTF8.GetBytes(vaultId))))
+                if (v == null || (vaultId != null && !FixedTimeEquals(Encoding.UTF8.GetBytes(v.Id), Encoding.UTF8.GetBytes(vaultId))))
                     throw new ToolExecutionException("INVALID_INPUT", "Unknown or expired vault.");
                 return PlaceholderRe.Replace(text, m =>
                     int.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) && v.ByIndex.TryGetValue(n, out var val) ? val : m.Value);

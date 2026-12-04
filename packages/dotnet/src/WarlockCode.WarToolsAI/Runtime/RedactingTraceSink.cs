@@ -75,7 +75,7 @@ namespace WarlockCode.WarToolsAI
             var values = _vault?.AllValues() ?? new List<string>();
             string Mask(string s)
             {
-                foreach (var v in values) if (v.Length > 0 && s.Contains(v, StringComparison.Ordinal)) s = s.Replace(v, "[REDACTED_VAULT]", StringComparison.Ordinal);
+                foreach (var v in values) if (v.Length > 0 && s.Contains(v, StringComparison.Ordinal)) s = s.Replace(v, "[REDACTED_VAULT]");
                 return s;
             }
             var safe = new TraceEvent
