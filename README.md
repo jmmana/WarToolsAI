@@ -5,6 +5,14 @@
 
 A tool runtime and [MCP](https://modelcontextprotocol.io) server for AI agents, with identical SDKs for **TypeScript, Python and .NET**.
 
+[![PyPI downloads](https://img.shields.io/pepy/dt/warlockcode-wartools-ai?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI%20downloads&color=10B981)](https://pepy.tech/projects/warlockcode-wartools-ai)
+[![npm downloads per month](https://img.shields.io/npm/dm/@warlockcode/wartools-ai?style=for-the-badge&logo=npm&logoColor=white&label=npm%20downloads&color=CB3837)](https://www.npmjs.com/package/@warlockcode/wartools-ai)
+[![NuGet downloads](https://img.shields.io/nuget/dt/WarlockCode.WarToolsAI?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet%20downloads&color=004880)](https://www.nuget.org/packages/WarlockCode.WarToolsAI)
+
+[![CI Node](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-node.yml/badge.svg)](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-node.yml)
+[![CI Python](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-python.yml/badge.svg)](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-python.yml)
+[![CI .NET](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-dotnet.yml/badge.svg)](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-dotnet.yml)
+
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
 [English](./README.md) · [Español](./README.es.md)
 </div>
@@ -37,7 +45,7 @@ For scale: all 50 tool schemas together are roughly **3,900 tokens** (`approxSch
 
 ## Quick start
 
-> **Status:** `0.1.0`, not yet published to npm / PyPI / NuGet. Install from source for now.
+> **Status:** `0.1.2`, published on all three registries: `npm i @warlockcode/wartools-ai` · `pip install warlockcode-wartools-ai` · `dotnet add package WarlockCode.WarToolsAI`.
 
 ```bash
 git clone https://github.com/jmmana/WarToolsAI.git && cd WarToolsAI
