@@ -22,3 +22,5 @@ kit = WarTools.create(
 
 envelope = kit.execute("time.now", {"timezone": "America/Bogota"})
 ```
+
+<!-- mcp-name: io.github.jmmana/wartoolsai -->

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.jmmana/wartoolsai",
+  "title": "WarToolsAI",
+  "description": "Default-Off tool runtime for AI agents: deterministic tools enabled only by preset or by name.",
+  "repository": {
+    "url": "https://github.com/jmmana/WarToolsAI",
+    "source": "github",
+    "id": "1480051683"
+  },
+  "version": "0.1.4",
+  "websiteUrl": "https://jmmana.github.io/WarToolsAI/",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@warlockcode/wartools-ai",
+      "version": "0.1.4",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "named",
+          "name": "--preset",
+          "value": "minimal",
+          "description": "Tools to enable: none, minimal, agent-core, research or data-ops. Everything else stays off (Default-Off)."
+        }
+      ]
+    },
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "warlockcode-wartools-ai",
+      "version": "0.1.4",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "named",
+          "name": "--preset",
+          "value": "minimal",
+          "description": "Tools to enable: none, minimal, agent-core, research or data-ops. Everything else stays off (Default-Off)."
+        }
+      ]
+    }
+  ]
+}

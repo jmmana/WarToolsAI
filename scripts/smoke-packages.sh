@@ -29,7 +29,7 @@ check_mcp npm "$WORK/node/node_modules/.bin/wartools-ai" --preset minimal
 python3 -m venv "$WORK/pybuild" && "$WORK/pybuild/bin/pip" -q install build
 ( cd "$ROOT/packages/python" && "$WORK/pybuild/bin/python" -m build --wheel -o "$WORK/whl" . >/dev/null )
 python3 -m venv "$WORK/py" && "$WORK/py/bin/pip" -q install "$WORK"/whl/*.whl
-check_mcp pypi "$WORK/py/bin/wartools-ai" --preset minimal
+check_mcp pypi "$WORK/py/bin/warlockcode-wartools-ai" --preset minimal
 
 # NuGet: pack, reference the .nupkg from a fresh console app, execute a tool
 export DOTNET_ROLL_FORWARD=LatestMajor DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1

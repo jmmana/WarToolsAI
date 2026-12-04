@@ -144,3 +144,31 @@ jobs:
           NOTES
           pre=""; case "$VERSION" in *-*) pre="--prerelease";; esac
           gh release create "v${VERSION}" --target "$GITHUB_SHA" --title "WarToolsAI ${VERSION}" --notes-file notes.md --generate-notes $pre
+
+  # Registry entries are verified against the PUBLISHED packages (npm mcpName, PyPI mcp-name marker),
+  # so this runs only after both registries accepted the version.
+  publish-mcp-registry:
+    runs-on: ubuntu-latest
+    needs: [versions, publish-npm, publish-pypi]
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install mcp-publisher
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
+      - name: Wait until the new version is visible on npm and PyPI
+        env:
+          VERSION: ${{ needs.versions.outputs.version }}
+        run: |
+          for i in $(seq 1 40); do
+            n=$(curl -s -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/@warlockcode%2fwartools-ai/${VERSION}")
+            p=$(curl -s -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/warlockcode-wartools-ai/${VERSION}/json")
+            [ "$n" = 200 ] && [ "$p" = 200 ] && exit 0
+            sleep 15
+          done
+          echo "package not visible yet"; exit 1
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish
