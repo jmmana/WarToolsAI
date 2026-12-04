@@ -30,6 +30,120 @@ namespace WarlockCode.WarToolsAI
         public IPolicyStateStore? PolicyStore { get; set; }
         public string? PolicyScope { get; set; }
         public Func<long>? Now { get; set; }
+        public BudgetOptions? Budget { get; set; }
+    }
+
+    public sealed class BudgetOptions
+    {
+        public long? MaxCalls { get; set; }
+        public Dictionary<string, long>? MaxCallsPerTool { get; set; }
+        public double? MaxCost { get; set; }
+        public Func<string, Dictionary<string, JsonElement>, double>? CostFn { get; set; }
+    }
+
+    public sealed class BudgetUsageInfo
+    {
+        public long CallsUsed { get; set; }
+        public long? CallsRemaining { get; set; }
+        public double CostUsed { get; set; }
+    }
+
+    internal sealed class BudgetCounter { public double Value; }
+
+    internal sealed class BudgetResult
+    {
+        public bool Ok { get; set; }
+        public string Tool { get; set; } = "";
+        public double Cost { get; set; }
+        public WarToolError? Error { get; set; }
+        public long CallsUsed { get; set; }
+        public long? CallsRemaining { get; set; }
+    }
+
+    /// <summary>Budget stage: reserve -> dispatch -> commit. State in IPolicyStateStore keyed by policy scope.</summary>
+    internal sealed class BudgetGuard
+    {
+        private readonly BudgetOptions? _o;
+        private readonly IPolicyStateStore _store;
+        private readonly string _scope;
+        private readonly object _lock = new object();
+        public bool Active => _o != null;
+
+        public BudgetGuard(RuntimeOptions? rt)
+        {
+            _o = rt?.Budget;
+            var now = rt?.Now ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            _store = rt?.PolicyStore ?? new MemoryPolicyStateStore(now);
+            _scope = rt?.PolicyScope ?? Guid.NewGuid().ToString();
+            if (_o == null) return;
+            if (_o.MaxCalls.HasValue && _o.MaxCalls.Value <= 0) throw new ArgumentException("Invalid budget.maxCalls: must be a positive integer");
+            if (_o.MaxCallsPerTool != null)
+                foreach (var kv in _o.MaxCallsPerTool)
+                    if (kv.Value <= 0) throw new ArgumentException("Invalid budget.maxCallsPerTool: must be a positive integer");
+            if (_o.MaxCost.HasValue && (double.IsNaN(_o.MaxCost.Value) || double.IsInfinity(_o.MaxCost.Value) || _o.MaxCost.Value <= 0))
+                throw new ArgumentException("Invalid budget.maxCost: must be a positive number");
+        }
+
+        private double Num(string key) => _store.Get(_scope, key) is BudgetCounter c ? c.Value : 0;
+        private void Put(string key, double v) => _store.Set(_scope, key, new BudgetCounter { Value = v });
+
+        public BudgetUsageInfo Usage()
+        {
+            lock (_lock) return UsageLocked();
+        }
+
+        private BudgetUsageInfo UsageLocked()
+        {
+            var used = (long)Num("budget:calls");
+            return new BudgetUsageInfo
+            {
+                CallsUsed = used,
+                CallsRemaining = _o?.MaxCalls.HasValue == true ? Math.Max(0, _o.MaxCalls!.Value - used) : (long?)null,
+                CostUsed = Num("budget:cost")
+            };
+        }
+
+        public BudgetResult Reserve(string tool, Dictionary<string, JsonElement> input)
+        {
+            lock (_lock)
+            {
+                var calls = Num("budget:calls");
+                var tcalls = Num("budget:tool:" + tool);
+                var cost = Num("budget:cost");
+                BudgetResult Deny(string m)
+                {
+                    var u = UsageLocked();
+                    return new BudgetResult { Ok = false, CallsUsed = u.CallsUsed, CallsRemaining = u.CallsRemaining, Error = new WarToolError { Code = "BUDGET_EXCEEDED", Message = m, Recoverable = false } };
+                }
+                if (_o == null) return new BudgetResult { Ok = true, Tool = tool };
+                if (_o.MaxCalls.HasValue && calls + 1 > _o.MaxCalls.Value) return Deny("Call budget exceeded.");
+                if (_o.MaxCallsPerTool != null && _o.MaxCallsPerTool.TryGetValue(tool, out var lim) && tcalls + 1 > lim) return Deny("Per-tool call budget exceeded.");
+                double c = 0;
+                if (_o.CostFn != null)
+                {
+                    try { c = _o.CostFn(tool, input); }
+                    catch (Exception) { return Deny("Budget cost could not be computed."); }
+                    if (double.IsNaN(c) || double.IsInfinity(c) || c < 0) return Deny("Budget cost could not be computed.");
+                }
+                if (_o.MaxCost.HasValue && cost + c > _o.MaxCost.Value) return Deny("Cost budget exceeded.");
+                Put("budget:calls", calls + 1);
+                Put("budget:tool:" + tool, tcalls + 1);
+                Put("budget:cost", cost + c);
+                return new BudgetResult { Ok = true, Tool = tool, Cost = c };
+            }
+        }
+
+        public void Commit(BudgetResult token) { }
+
+        public void Release(BudgetResult token)
+        {
+            lock (_lock)
+            {
+                Put("budget:calls", Math.Max(0, Num("budget:calls") - 1));
+                Put("budget:tool:" + token.Tool, Math.Max(0, Num("budget:tool:" + token.Tool) - 1));
+                Put("budget:cost", Math.Max(0, Num("budget:cost") - token.Cost));
+            }
+        }
     }
 
     internal sealed class GateResult

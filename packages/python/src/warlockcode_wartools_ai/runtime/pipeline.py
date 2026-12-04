@@ -47,6 +47,97 @@ def _strip(inp: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
+def _budget_pos_int(v: Any, name: str) -> int:
+    if isinstance(v, bool) or not isinstance(v, int) or v <= 0:
+        raise ValueError(f"Invalid budget.{name}: must be a positive integer")
+    return v
+
+
+class BudgetGuard:
+    """Budget stage: reserve (before dispatch) -> dispatch -> commit. State in PolicyStateStore keyed by policyScope."""
+
+    def __init__(self, runtime: Optional[Dict[str, Any]] = None) -> None:
+        import threading
+
+        rt = runtime or {}
+        self._now = rt.get("now") or (lambda: int(time.time() * 1000))
+        self._store = rt.get("policyStore") or MemoryPolicyStateStore(self._now)
+        self._scope = rt.get("policyScope") or str(uuid.uuid4())
+        self._lock = threading.Lock()
+        b = rt.get("budget")
+        self.active = bool(b)
+        self._max_calls = None
+        self._per_tool: Dict[str, int] = {}
+        self._max_cost = None
+        self._cost_fn = None
+        if not b:
+            return
+        if b.get("maxCalls") is not None:
+            self._max_calls = _budget_pos_int(b["maxCalls"], "maxCalls")
+        for k, v in (b.get("maxCallsPerTool") or {}).items():
+            self._per_tool[k] = _budget_pos_int(v, "maxCallsPerTool")
+        mc = b.get("maxCost")
+        if mc is not None:
+            if isinstance(mc, bool) or not isinstance(mc, (int, float)) or mc != mc or mc in (float("inf"), float("-inf")) or mc <= 0:
+                raise ValueError("Invalid budget.maxCost: must be a positive number")
+            self._max_cost = mc
+        self._cost_fn = b.get("costFn")
+
+    def _num(self, key: str) -> Any:
+        v = self._store.get(self._scope, key)
+        return v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0
+
+    def usage(self) -> Dict[str, Any]:
+        used = self._num("budget:calls")
+        out: Dict[str, Any] = {"callsUsed": used, "costUsed": self._num("budget:cost")}
+        if self._max_calls is not None:
+            out["callsRemaining"] = max(0, self._max_calls - used)
+        return out
+
+    def reserve(self, tool: str, inp: Dict[str, Any]) -> Dict[str, Any]:
+        with self._lock:
+            calls = self._num("budget:calls")
+            tcalls = self._num(f"budget:tool:{tool}")
+            cost = self._num("budget:cost")
+
+            def deny(message: str) -> Dict[str, Any]:
+                u = self.usage()
+                meta = {"callsUsed": u["callsUsed"]}
+                if "callsRemaining" in u:
+                    meta["callsRemaining"] = u["callsRemaining"]
+                return {"ok": False, "error": {"code": "BUDGET_EXCEEDED", "message": message, "recoverable": False}, "meta": meta}
+
+            if self._max_calls is not None and calls + 1 > self._max_calls:
+                return deny("Call budget exceeded.")
+            lim = self._per_tool.get(tool)
+            if lim is not None and tcalls + 1 > lim:
+                return deny("Per-tool call budget exceeded.")
+            c = 0
+            if self._cost_fn is not None:
+                try:
+                    c = self._cost_fn(tool, inp)
+                except Exception:
+                    return deny("Budget cost could not be computed.")
+                if isinstance(c, bool) or not isinstance(c, (int, float)) or c != c or c in (float("inf"), float("-inf")) or c < 0:
+                    return deny("Budget cost could not be computed.")
+            if self._max_cost is not None and cost + c > self._max_cost:
+                return deny("Cost budget exceeded.")
+            self._store.set(self._scope, "budget:calls", calls + 1)
+            self._store.set(self._scope, f"budget:tool:{tool}", tcalls + 1)
+            self._store.set(self._scope, "budget:cost", cost + c)
+            return {"ok": True, "token": {"tool": tool, "cost": c}}
+
+    def commit(self, token: Dict[str, Any]) -> None:
+        return None
+
+    def release(self, token: Dict[str, Any]) -> None:
+        with self._lock:
+            t = token["tool"]
+            self._store.set(self._scope, "budget:calls", max(0, self._num("budget:calls") - 1))
+            self._store.set(self._scope, f"budget:tool:{t}", max(0, self._num(f"budget:tool:{t}") - 1))
+            self._store.set(self._scope, "budget:cost", max(0, self._num("budget:cost") - token["cost"]))
+
+
 class ApprovalGate:
     """Approval stage: resolve -> enabled -> approval -> dispatch.
 
