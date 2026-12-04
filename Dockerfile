@@ -1,9 +1,9 @@
 FROM node:22-slim AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
+COPY apps/workbench/package.json apps/workbench/package.json
 COPY packages/node/package.json packages/node/package.json
 RUN npm ci --ignore-scripts
-COPY tsconfig.json ./
 COPY spec ./spec
 COPY packages/node ./packages/node
 RUN npm run build:node
