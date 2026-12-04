@@ -8,9 +8,11 @@
 
 A tool runtime and [MCP](https://modelcontextprotocol.io) server for AI agents, with identical SDKs for **TypeScript, Python and .NET**. 62 deterministic tools, all **off** until you enable them.
 
-[![PyPI downloads](https://img.shields.io/pepy/dt/warlockcode-wartools-ai?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI%20downloads&color=10B981)](https://pepy.tech/projects/warlockcode-wartools-ai)
-[![npm downloads per month](https://img.shields.io/npm/dm/@warlockcode/wartools-ai?style=for-the-badge&logo=npm&logoColor=white&label=npm%20downloads&color=CB3837)](https://www.npmjs.com/package/@warlockcode/wartools-ai)
-[![NuGet downloads](https://img.shields.io/nuget/dt/WarlockCode.WarToolsAI?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet%20downloads&color=004880)](https://www.nuget.org/packages/WarlockCode.WarToolsAI)
+[![npm](https://img.shields.io/npm/v/@warlockcode/wartools-ai?style=for-the-badge&logo=npm&logoColor=white&label=npm&color=CB3837)](https://www.npmjs.com/package/@warlockcode/wartools-ai)
+[![PyPI](https://img.shields.io/pypi/v/warlockcode-wartools-ai?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI&color=10B981)](https://pypi.org/project/warlockcode-wartools-ai/)
+[![NuGet](https://img.shields.io/nuget/v/WarlockCode.WarToolsAI?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet&color=004880)](https://www.nuget.org/packages/WarlockCode.WarToolsAI)
+[![Docker](https://img.shields.io/badge/ghcr.io-wartools--ai-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://github.com/jmmana/WarToolsAI/pkgs/container/wartools-ai)
+[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.jmmana%2Fwartoolsai-6D28D9?style=for-the-badge)](https://registry.modelcontextprotocol.io/v0.1/servers?search=wartoolsai)
 
 [![CI Node](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-node.yml/badge.svg)](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-node.yml)
 [![CI Python](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-python.yml/badge.svg)](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-python.yml)
@@ -77,17 +79,16 @@ preset: "none" (default)            →  0 tools, 0 schema tokens
 
 For scale: all the tool schemas together are roughly **3,900 tokens** (`approxSchemaTokens` in the manifest); a typical preset is a fraction of that. A disabled tool that is called anyway returns `TOOL_DISABLED`; it does not run.
 
-## Install and downloads
+## Install
 
 Same version on all three registries. Pick your language:
 
-| Registry | Package | Install | Version | Downloads |
-| :--- | :--- | :--- | :-: | :-: |
-| **npm** | [`@warlockcode/wartools-ai`](https://www.npmjs.com/package/@warlockcode/wartools-ai) | `npm i @warlockcode/wartools-ai` | ![npm](https://img.shields.io/npm/v/@warlockcode/wartools-ai?label=) | ![npm downloads](https://img.shields.io/npm/dm/@warlockcode/wartools-ai?label=%2Fmonth) |
-| **PyPI** | [`warlockcode-wartools-ai`](https://pypi.org/project/warlockcode-wartools-ai/) | `pip install warlockcode-wartools-ai` | ![PyPI](https://img.shields.io/pypi/v/warlockcode-wartools-ai?label=) | ![PyPI downloads](https://img.shields.io/pypi/dm/warlockcode-wartools-ai?label=%2Fmonth) |
-| **NuGet** | [`WarlockCode.WarToolsAI`](https://www.nuget.org/packages/WarlockCode.WarToolsAI) | `dotnet add package WarlockCode.WarToolsAI` | ![NuGet](https://img.shields.io/nuget/v/WarlockCode.WarToolsAI?label=) | ![NuGet downloads](https://img.shields.io/nuget/dt/WarlockCode.WarToolsAI?label=total) |
+| Registry | Package | Install | Version |
+| :--- | :--- | :--- | :-: |
+| **npm** | [`@warlockcode/wartools-ai`](https://www.npmjs.com/package/@warlockcode/wartools-ai) | `npm i @warlockcode/wartools-ai` | ![npm](https://img.shields.io/npm/v/@warlockcode/wartools-ai?label=) |
+| **PyPI** | [`warlockcode-wartools-ai`](https://pypi.org/project/warlockcode-wartools-ai/) | `pip install warlockcode-wartools-ai` | ![PyPI](https://img.shields.io/pypi/v/warlockcode-wartools-ai?label=) |
+| **NuGet** | [`WarlockCode.WarToolsAI`](https://www.nuget.org/packages/WarlockCode.WarToolsAI) | `dotnet add package WarlockCode.WarToolsAI` | ![NuGet](https://img.shields.io/nuget/v/WarlockCode.WarToolsAI?label=) |
 
-> Download counters start at 0 and take about a day to appear on npm and PyPI after a first release.
 
 ## Quick start
 

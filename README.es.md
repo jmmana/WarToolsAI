@@ -11,9 +11,11 @@
 
 **[Documentación](https://jmmana.github.io/WarToolsAI/es/)** · [English](./README.md)
 
-[![PyPI downloads](https://img.shields.io/pepy/dt/warlockcode-wartools-ai?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI%20downloads&color=10B981)](https://pepy.tech/projects/warlockcode-wartools-ai)
-[![npm downloads per month](https://img.shields.io/npm/dm/@warlockcode/wartools-ai?style=for-the-badge&logo=npm&logoColor=white&label=npm%20downloads&color=CB3837)](https://www.npmjs.com/package/@warlockcode/wartools-ai)
-[![NuGet downloads](https://img.shields.io/nuget/dt/WarlockCode.WarToolsAI?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet%20downloads&color=004880)](https://www.nuget.org/packages/WarlockCode.WarToolsAI)
+[![npm](https://img.shields.io/npm/v/@warlockcode/wartools-ai?style=for-the-badge&logo=npm&logoColor=white&label=npm&color=CB3837)](https://www.npmjs.com/package/@warlockcode/wartools-ai)
+[![PyPI](https://img.shields.io/pypi/v/warlockcode-wartools-ai?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI&color=10B981)](https://pypi.org/project/warlockcode-wartools-ai/)
+[![NuGet](https://img.shields.io/nuget/v/WarlockCode.WarToolsAI?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet&color=004880)](https://www.nuget.org/packages/WarlockCode.WarToolsAI)
+[![Docker](https://img.shields.io/badge/ghcr.io-wartools--ai-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://github.com/jmmana/WarToolsAI/pkgs/container/wartools-ai)
+[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.jmmana%2Fwartoolsai-6D28D9?style=for-the-badge)](https://registry.modelcontextprotocol.io/v0.1/servers?search=wartoolsai)
 
 [![CI Node](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-node.yml/badge.svg)](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-node.yml)
 [![CI Python](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-python.yml/badge.svg)](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-python.yml)
@@ -53,17 +55,16 @@ Activa más herramientas cuando las necesites: `--preset research`, o `--enable 
 
 El servidor está listado en [Glama](https://glama.ai/mcp/servers/jmmana/WarToolsAI). Ahí puedes ver sus herramientas y su puntuación de calidad, y probarlo en línea con el [MCP Inspector](https://glama.ai/mcp/inspector).
 
-## Instalación y descargas
+## Instalación
 
 La misma versión en los tres registros:
 
-| Registro | Paquete | Instalar | Versión | Descargas |
-| :--- | :--- | :--- | :-: | :-: |
-| **npm** | [`@warlockcode/wartools-ai`](https://www.npmjs.com/package/@warlockcode/wartools-ai) | `npm i @warlockcode/wartools-ai` | ![npm](https://img.shields.io/npm/v/@warlockcode/wartools-ai?label=) | ![npm downloads](https://img.shields.io/npm/dm/@warlockcode/wartools-ai?label=%2Fmes) |
-| **PyPI** | [`warlockcode-wartools-ai`](https://pypi.org/project/warlockcode-wartools-ai/) | `pip install warlockcode-wartools-ai` | ![PyPI](https://img.shields.io/pypi/v/warlockcode-wartools-ai?label=) | ![PyPI downloads](https://img.shields.io/pypi/dm/warlockcode-wartools-ai?label=%2Fmes) |
-| **NuGet** | [`WarlockCode.WarToolsAI`](https://www.nuget.org/packages/WarlockCode.WarToolsAI) | `dotnet add package WarlockCode.WarToolsAI` | ![NuGet](https://img.shields.io/nuget/v/WarlockCode.WarToolsAI?label=) | ![NuGet downloads](https://img.shields.io/nuget/dt/WarlockCode.WarToolsAI?label=total) |
+| Registro | Paquete | Instalar | Versión |
+| :--- | :--- | :--- | :-: |
+| **npm** | [`@warlockcode/wartools-ai`](https://www.npmjs.com/package/@warlockcode/wartools-ai) | `npm i @warlockcode/wartools-ai` | ![npm](https://img.shields.io/npm/v/@warlockcode/wartools-ai?label=) |
+| **PyPI** | [`warlockcode-wartools-ai`](https://pypi.org/project/warlockcode-wartools-ai/) | `pip install warlockcode-wartools-ai` | ![PyPI](https://img.shields.io/pypi/v/warlockcode-wartools-ai?label=) |
+| **NuGet** | [`WarlockCode.WarToolsAI`](https://www.nuget.org/packages/WarlockCode.WarToolsAI) | `dotnet add package WarlockCode.WarToolsAI` | ![NuGet](https://img.shields.io/nuget/v/WarlockCode.WarToolsAI?label=) |
 
-> Los contadores empiezan en 0 y tardan cerca de un día en aparecer en npm y PyPI tras el primer release.
 
 <!-- catalog:start -->
 ## Catálogo de herramientas y estado
