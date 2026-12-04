@@ -209,6 +209,7 @@ Output is capped by `maxOutputChars`; when it is cut, `meta.truncated` is `true`
 | ✅ | `text.diff` | text | P1 | Generate a line-by-line unified diff between original and updated text. |
 | ✅ | `text.apply_patch` | text | P1 | Apply a unified diff to text, tolerating line offsets and CRLF; fails atomically with… |
 | ✅ | `text.rerank_chunks` | text | P1 | Rerank text chunks against a query with deterministic BM25 (no embeddings, no network). |
+| ✅ | `logs.cluster_templates` | logs | P3 | Group log lines by template (IPs, UUIDs, timestamps, numbers masked as <VAR>) and flag rare templates. |
 | ✅ | `text.summarize_extractive` | text | P2 | Reduce a long text to its N most representative sentences (TF-IDF cosine centrality, optional query bias), preserving order and generating no new text. |
 | ✅ | `doc.detect_type` | doc | P2 | Detect document type (json, csv, markdown, html, yaml, code, text, empty) from the first 512… |
 | ✅ | `math.eval` | math | P2 | Safely evaluate arithmetic expressions and math functions using a recursive-descent AST. |
@@ -244,7 +245,6 @@ Output is capped by `maxOutputChars`; when it is cut, `meta.truncated` is `true`
 | :-: | :--- | :--- | :--- | :--- |
 | 🟡 | `time.cron_next` | time | Next N run times for a cron expression, DST-aware. | [#88](https://github.com/jmmana/WarToolsAI/pull/88) · in review |
 | ⏳ | `text.summarize_extractive` | text | Deterministic extractive summary, no model call. | [#57](https://github.com/jmmana/WarToolsAI/issues/57) |
-| ⏳ | `logs.cluster_templates` | logs | Group log lines by template. | [#59](https://github.com/jmmana/WarToolsAI/issues/59) |
 | ⏳ | `security.redact_secrets` | security | Detect and redact secrets, plus a secret vault. | [#60](https://github.com/jmmana/WarToolsAI/issues/60) |
 | ⏳ | `agent.detect_loop` | agent | Detect an agent repeating itself. | [#61](https://github.com/jmmana/WarToolsAI/issues/61) |
 | ⏳ | `text.detect_language` | text | Offline language detection. | [#62](https://github.com/jmmana/WarToolsAI/issues/62) |

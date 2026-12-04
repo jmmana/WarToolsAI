@@ -4,7 +4,7 @@
     "requiresApproval": "Optional per-tool boolean. When true the runtime approval gate (runtime.approval.mode != 'off') blocks the call until a host approves a single-use approvalId bound to tool + argsHash."
   },
   "defaultState": "off",
-  "totalTools": 56,
+  "totalTools": 57,
   "presets": [
     {
       "name": "none",
@@ -784,6 +784,31 @@
       },
       "sampleInput": { "text": "Cats purr. Dogs bark. Cats and dogs play." },
       "approxSchemaTokens": 100,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 59,
+      "name": "logs.cluster_templates",
+      "domain": "logs",
+      "priority": "P3",
+      "dependencies": "none",
+      "summary": "Group log lines by template (timestamps, UUIDs, IPs, hex ids and numbers masked as <VAR>) and flag rare templates by frequency. Deterministic, no ML.",
+      "inputSignature": "{ lines: string[], maxClusters?: number }",
+      "outputSignature": "{ clusters: { template, count, firstIndex, isRare }[], totalClusters }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["lines"],
+        "properties": {
+          "lines": { "type": "array", "description": "Log lines (max 10000; blank lines are skipped)" },
+          "maxClusters": { "type": "integer", "description": "Clusters to return, 1..500 (default 50)" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["clusters", "totalClusters"]
+      },
+      "sampleInput": { "lines": ["conn from 10.0.0.1 ok", "conn from 10.0.0.2 ok"] },
+      "approxSchemaTokens": 95,
       "executionScope": "server"
     },
     {

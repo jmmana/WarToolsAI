@@ -1,0 +1,220 @@
+{
+  "domain": "logs",
+  "cases": [
+    {
+      "id": "logs.cluster_templates.disabled",
+      "tool": "logs.cluster_templates",
+      "config": {
+        "preset": "none",
+        "enable": []
+      },
+      "input": {
+        "lines": [
+          "a b"
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "errorCode": "TOOL_DISABLED"
+      }
+    },
+    {
+      "id": "logs.cluster_templates.happy",
+      "tool": "logs.cluster_templates",
+      "config": {
+        "preset": "none",
+        "enable": [
+          "logs.cluster_templates"
+        ]
+      },
+      "input": {
+        "lines": [
+          "conn from 10.0.0.1 ok",
+          "conn from 10.0.0.2 ok",
+          "conn from 10.0.0.3 ok"
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "dataEquals": {
+          "clusters": [
+            {
+              "template": "conn from <VAR> ok",
+              "count": 3,
+              "firstIndex": 0,
+              "isRare": false
+            }
+          ],
+          "totalClusters": 1
+        }
+      }
+    },
+    {
+      "id": "logs.cluster_templates.invalid_input",
+      "tool": "logs.cluster_templates",
+      "config": {
+        "preset": "none",
+        "enable": [
+          "logs.cluster_templates"
+        ]
+      },
+      "input": {
+        "lines": "not an array"
+      },
+      "expect": {
+        "ok": false,
+        "errorCode": "INVALID_INPUT"
+      }
+    },
+    {
+      "id": "logs.cluster_templates.invalid_line_type",
+      "tool": "logs.cluster_templates",
+      "config": {
+        "preset": "none",
+        "enable": [
+          "logs.cluster_templates"
+        ]
+      },
+      "input": {
+        "lines": [
+          "ok",
+          5
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "errorCode": "INVALID_INPUT"
+      }
+    },
+    {
+      "id": "logs.cluster_templates.invalid_max_clusters",
+      "tool": "logs.cluster_templates",
+      "config": {
+        "preset": "none",
+        "enable": [
+          "logs.cluster_templates"
+        ]
+      },
+      "input": {
+        "lines": [
+          "a"
+        ],
+        "maxClusters": 0
+      },
+      "expect": {
+        "ok": false,
+        "errorCode": "INVALID_INPUT"
+      }
+    },
+    {
+      "id": "logs.cluster_templates.rare_and_masks",
+      "tool": "logs.cluster_templates",
+      "config": {
+        "preset": "none",
+        "enable": [
+          "logs.cluster_templates"
+        ]
+      },
+      "input": {
+        "lines": [
+          "2024-05-01 10:00:01 INFO connect from 10.0.0.1 port 5432",
+          "2024-05-01 10:00:02 INFO connect from 10.0.0.2 port 5433",
+          "2024-05-01 10:00:03 INFO connect from 192.168.1.7 port 80",
+          "",
+          "2024-05-01 10:00:04 ERROR disk /dev/sda full request 3f2b9c1e-1111-4222-8333-444455556666",
+          "2024-05-01 10:00:05 INFO connect from 10.0.0.3 port 9",
+          "2024-05-01 10:00:06 INFO connect from 10.0.0.4 port 9",
+          "2024-05-01 10:00:07 INFO connect from 10.0.0.5 port 9",
+          "2024-05-01 10:00:08 INFO connect from 10.0.0.6 port 9",
+          "2024-05-01 10:00:09 INFO connect from 10.0.0.7 port 9",
+          "2024-05-01 10:00:10 INFO connect from 10.0.0.8 port 9",
+          "2024-05-01 10:00:11 INFO connect from 10.0.0.9 port 9"
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "dataEquals": {
+          "clusters": [
+            {
+              "template": "<VAR> INFO connect from <VAR> port <VAR>",
+              "count": 10,
+              "firstIndex": 0,
+              "isRare": false
+            },
+            {
+              "template": "<VAR> ERROR disk /dev/sda full request <VAR>",
+              "count": 1,
+              "firstIndex": 4,
+              "isRare": true
+            }
+          ],
+          "totalClusters": 2
+        }
+      }
+    },
+    {
+      "id": "logs.cluster_templates.max_clusters_limit",
+      "tool": "logs.cluster_templates",
+      "config": {
+        "preset": "none",
+        "enable": [
+          "logs.cluster_templates"
+        ]
+      },
+      "input": {
+        "lines": [
+          "2024-05-01 10:00:01 INFO connect from 10.0.0.1 port 5432",
+          "2024-05-01 10:00:02 INFO connect from 10.0.0.2 port 5433",
+          "2024-05-01 10:00:03 INFO connect from 192.168.1.7 port 80",
+          "",
+          "2024-05-01 10:00:04 ERROR disk /dev/sda full request 3f2b9c1e-1111-4222-8333-444455556666",
+          "2024-05-01 10:00:05 INFO connect from 10.0.0.3 port 9",
+          "2024-05-01 10:00:06 INFO connect from 10.0.0.4 port 9",
+          "2024-05-01 10:00:07 INFO connect from 10.0.0.5 port 9",
+          "2024-05-01 10:00:08 INFO connect from 10.0.0.6 port 9",
+          "2024-05-01 10:00:09 INFO connect from 10.0.0.7 port 9",
+          "2024-05-01 10:00:10 INFO connect from 10.0.0.8 port 9",
+          "2024-05-01 10:00:11 INFO connect from 10.0.0.9 port 9"
+        ],
+        "maxClusters": 1
+      },
+      "expect": {
+        "ok": true,
+        "dataEquals": {
+          "clusters": [
+            {
+              "template": "<VAR> INFO connect from <VAR> port <VAR>",
+              "count": 10,
+              "firstIndex": 0,
+              "isRare": false
+            }
+          ],
+          "totalClusters": 2
+        }
+      }
+    },
+    {
+      "id": "logs.cluster_templates.blank_only",
+      "tool": "logs.cluster_templates",
+      "config": {
+        "preset": "none",
+        "enable": [
+          "logs.cluster_templates"
+        ]
+      },
+      "input": {
+        "lines": [
+          "",
+          "   "
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "dataEquals": {
+          "clusters": [],
+          "totalClusters": 0
+        }
+      }
+    }
+  ]
+}
