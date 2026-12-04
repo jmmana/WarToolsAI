@@ -130,6 +130,12 @@ def main() -> int:
         )
         return 1
 
+    import subprocess
+    srv = subprocess.run([sys.executable, str(ROOT / "scripts" / "check-server-json.py")], capture_output=True, text=True)
+    if srv.returncode != 0:
+        print(srv.stderr or srv.stdout, file=sys.stderr)
+        return 1
+
     print(
         f"OK: Verified {len(tools)} tools across {len(domains)} domains, {len(presets)} presets, "
         f"{len(contract_files)} contract files, and 100% tool parity across Node, Python, and .NET."

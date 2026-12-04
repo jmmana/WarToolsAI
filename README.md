@@ -79,7 +79,7 @@ Same version on all three registries. Pick your language:
 
 ## Quick start
 
-> **Status:** `0.1.3`, published on all three registries: `npm i @warlockcode/wartools-ai` · `pip install warlockcode-wartools-ai` · `dotnet add package WarlockCode.WarToolsAI`.
+> **Status:** `0.1.4`, published on all three registries: `npm i @warlockcode/wartools-ai` · `pip install warlockcode-wartools-ai` · `dotnet add package WarlockCode.WarToolsAI`.
 
 ```bash
 git clone https://github.com/jmmana/WarToolsAI.git && cd WarToolsAI
