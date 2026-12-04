@@ -58,9 +58,10 @@ def dispatch_tool(
     trace_sink: TraceSink,
     catalog: List[Dict[str, Any]],
     active_tools: set[str],
+    vault: Optional[SecretVault] = None,
 ) -> Any:
     handler = REGISTRY.get(tool_name)
     if handler is None:
         raise ToolExecutionError("NOT_IMPLEMENTED", f'Handler for "{tool_name}" is not wired.')
-    ctx = ToolContext.build(inp, security, store, trace_sink, catalog, active_tools)
+    ctx = ToolContext.build(inp, security, store, trace_sink, catalog, active_tools, vault)
     return handler(ctx)

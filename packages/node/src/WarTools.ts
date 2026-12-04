@@ -2,6 +2,7 @@ import { DEFAULT_WARTOOLS_CONFIG, getManifestTools, resolveSelectors } from './m
 import { ToolExecutionError } from './runtime/errors.js';
 import { APPROVAL_HINT, ApprovalGate, BudgetGuard, withApprovalIdSchema, type RuntimeOptions } from './runtime/pipeline.js';
 import { IdempotencyCache, RetryPolicy, isTransient } from './runtime/retry.js';
+import { SecretVault } from './runtime/vault.js';
 import { RedactingTraceSink } from './runtime/redacting-trace-sink.js';
 import { MemoryKvStore, MemoryTraceSink, type KvStore, type TraceSink } from './stores.js';
 import type { ToolContext } from './tools/context.js';
@@ -30,6 +31,7 @@ export class WarTools {
   readonly catalog: ToolDescriptor[];
   readonly store: KvStore;
   readonly traceSink: TraceSink;
+  private readonly vault = new SecretVault();
   private readonly activeTools: Set<string>;
   private readonly gate: ApprovalGate;
   private readonly budget: BudgetGuard;
@@ -48,7 +50,7 @@ export class WarTools {
       },
     };
     this.store = options.store ?? new MemoryKvStore();
-    this.traceSink = new RedactingTraceSink(options.traceSink ?? new MemoryTraceSink());
+    this.traceSink = new RedactingTraceSink(options.traceSink ?? new MemoryTraceSink(), this.vault);
     this.activeTools = resolveSelectors(this.catalog, this.config.preset, this.config.enable);
     this.gate = new ApprovalGate(options.runtime);
     this.budget = new BudgetGuard(options.runtime);
@@ -107,6 +109,7 @@ export class WarTools {
   resetSession(sessionId = 'default'): void {
     this.store.clearSession(sessionId);
     this.traceSink.clear(sessionId);
+    this.vault.clear(sessionId);
   }
 
   exportTraces(sessionId = 'default'): TraceEvent[] {
@@ -284,6 +287,7 @@ export class WarTools {
       security: this.config.security,
       store: this.store,
       traceSink: this.traceSink,
+      vault: this.vault,
       catalog: this.catalog,
       activeTools: this.activeTools,
     };

@@ -16,21 +16,23 @@ namespace WarlockCode.WarToolsAI
         private const int MaxDepth = 6;
         private const string RedactedField = "[REDACTED_FIELD]";
         private readonly ITraceSink _inner;
+        private readonly SecretVault? _vault;
 
         public RedactingTraceSink(ITraceSink inner) => _inner = inner;
+        internal RedactingTraceSink(ITraceSink inner, SecretVault vault) { _inner = inner; _vault = vault; }
 
         private static bool IsScalar(object v) =>
             v.GetType().IsPrimitive || v is decimal || v is DateTime || v is DateTimeOffset || v is Guid || v is TimeSpan || v is Enum;
 
         /// <summary>Every string under a sensitive key (at any depth) is masked; everything else goes through the PatternEngine.
         /// Any metadata shape is accepted: JsonElement, any IDictionary, key/value sequences, lists and POCOs (via JSON).</summary>
-        private static object? Scrub(object? v, int depth, bool sensitive)
+        private static object? Scrub(object? v, int depth, bool sensitive, Func<string, string> mask)
         {
             switch (v)
             {
                 case null: return null;
-                case string s: return sensitive ? RedactedField : PatternEngine.RedactTruncating(s);
-                case JsonElement je: return Scrub(JsonInput.ElementToObject(je), depth, sensitive);
+                case string s: return sensitive ? RedactedField : PatternEngine.RedactTruncating(mask(s));
+                case JsonElement je: return Scrub(JsonInput.ElementToObject(je), depth, sensitive, mask);
             }
             if (IsScalar(v)) return v;
             if (depth >= MaxDepth) return "[REDACTED_DEPTH]";
@@ -40,7 +42,7 @@ namespace WarlockCode.WarToolsAI
                 foreach (DictionaryEntry kv in d)
                 {
                     var key = Convert.ToString(kv.Key, CultureInfo.InvariantCulture) ?? "";
-                    o[PatternEngine.RedactTruncating(key)] = Scrub(kv.Value, depth + 1, sensitive || SensitiveKey.IsMatch(key));
+                    o[PatternEngine.RedactTruncating(mask(key))] = Scrub(kv.Value, depth + 1, sensitive || SensitiveKey.IsMatch(key), mask);
                 }
                 return o;
             }
@@ -48,19 +50,19 @@ namespace WarlockCode.WarToolsAI
             {
                 var o = new Dictionary<string, object?>(StringComparer.Ordinal);
                 foreach (var kv in pairs)
-                    o[PatternEngine.RedactTruncating(kv.Key ?? "")] = Scrub(kv.Value, depth + 1, sensitive || SensitiveKey.IsMatch(kv.Key ?? ""));
+                    o[PatternEngine.RedactTruncating(mask(kv.Key ?? ""))] = Scrub(kv.Value, depth + 1, sensitive || SensitiveKey.IsMatch(kv.Key ?? ""), mask);
                 return o;
             }
             if (v is IEnumerable e)
             {
                 var l = new List<object?>();
-                foreach (var x in e) l.Add(Scrub(x, depth + 1, sensitive));
+                foreach (var x in e) l.Add(Scrub(x, depth + 1, sensitive, mask));
                 return l;
             }
             // POCOs / anonymous objects: normalize through JSON so nothing reaches the sink unscrubbed.
             try
             {
-                return Scrub(JsonInput.ElementToObject(JsonSerializer.SerializeToElement(v, v.GetType())), depth, sensitive);
+                return Scrub(JsonInput.ElementToObject(JsonSerializer.SerializeToElement(v, v.GetType())), depth, sensitive, mask);
             }
             catch (Exception)
             {
@@ -70,13 +72,19 @@ namespace WarlockCode.WarToolsAI
 
         public int Record(string sessionId, TraceEvent traceEvent)
         {
+            var values = _vault?.AllValues() ?? new List<string>();
+            string Mask(string s)
+            {
+                foreach (var v in values) if (v.Length > 0 && s.Contains(v, StringComparison.Ordinal)) s = s.Replace(v, "[REDACTED_VAULT]", StringComparison.Ordinal);
+                return s;
+            }
             var safe = new TraceEvent
             {
                 Timestamp = traceEvent.Timestamp,
                 Level = traceEvent.Level,
-                Step = (string)Scrub(traceEvent.Step, 0, false)!,
-                Message = (string)Scrub(traceEvent.Message, 0, false)!,
-                Metadata = Scrub(traceEvent.Metadata, 0, false),
+                Step = (string)Scrub(traceEvent.Step, 0, false, Mask)!,
+                Message = (string)Scrub(traceEvent.Message, 0, false, Mask)!,
+                Metadata = Scrub(traceEvent.Metadata, 0, false, Mask),
             };
             return _inner.Record(sessionId, safe);
         }

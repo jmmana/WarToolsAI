@@ -7,6 +7,7 @@ from typing import Any, Dict, List
 from .._lib.errors import ToolExecutionError
 from .._lib.net import is_private_ip
 from .._lib.patterns import MAX_INPUT_CHARS, redact_secrets
+from ..runtime.vault import PLACEHOLDER_PREFIX
 from .context import Handler, ToolContext
 
 
@@ -27,12 +28,45 @@ def security_scan_prompt_injection(ctx: ToolContext) -> Any:
     return {"riskLevel": risk, "flags": flags, "sanitizedText": sanitized}
 
 
+def _vault(ctx: ToolContext) -> Any:
+    if ctx.vault is None:
+        raise ToolExecutionError("INTERNAL_ERROR", "Secret vault is not available.")
+    return ctx.vault
+
+
+def security_restore_secrets(ctx: ToolContext) -> Any:
+    text = ctx.input.get("text")
+    if not isinstance(text, str):
+        raise ToolExecutionError("INVALID_INPUT", "text is required and must be a string.")
+    if len(text) > MAX_INPUT_CHARS:
+        raise ToolExecutionError("INVALID_INPUT", "text exceeds %d characters." % MAX_INPUT_CHARS)
+    vault_id = ctx.input.get("vaultId")
+    if vault_id is not None and not isinstance(vault_id, str):
+        raise ToolExecutionError("INVALID_INPUT", "vaultId must be a string.")
+    return {"restoredText": _vault(ctx).restore(ctx.session_id, vault_id, text)}
+
+
+def security_vault_clear(ctx: ToolContext) -> Any:
+    return {"cleared": _vault(ctx).clear(ctx.session_id)}
+
+
 def security_redact_secrets(ctx: ToolContext) -> Any:
     text = ctx.input.get("text")
     if not isinstance(text, str):
         raise ToolExecutionError("INVALID_INPUT", "text is required and must be a string.")
     if len(text) > MAX_INPUT_CHARS:
         raise ToolExecutionError("INVALID_INPUT", "text exceeds %d characters." % MAX_INPUT_CHARS)
+    use_vault = ctx.input.get("vault")
+    if use_vault is not None and not isinstance(use_vault, bool):
+        raise ToolExecutionError("INVALID_INPUT", "vault must be a boolean.")
+    if use_vault:
+        vault = _vault(ctx)
+        # A literal <SECRET_n> in the input would be indistinguishable from a vault placeholder on restore.
+        if PLACEHOLDER_PREFIX in text:
+            raise ToolExecutionError("INVALID_INPUT", "text already contains a <SECRET_n> placeholder.")
+        vault_id = vault.open(ctx.session_id)
+        redacted, findings = redact_secrets(text, lambda _t, value: vault.add(ctx.session_id, value))
+        return {"redactedText": redacted, "count": sum(f["count"] for f in findings), "findings": findings, "vaultId": vault_id}
     redacted, findings = redact_secrets(text)
     return {"redactedText": redacted, "count": sum(f["count"] for f in findings), "findings": findings}
 
@@ -59,5 +93,7 @@ def security_url_inspect(ctx: ToolContext) -> Any:
 HANDLERS: Dict[str, Handler] = {
     "security.scan_prompt_injection": security_scan_prompt_injection,
     "security.redact_secrets": security_redact_secrets,
+    "security.restore_secrets": security_restore_secrets,
+    "security.vault_clear": security_vault_clear,
     "security.url_inspect": security_url_inspect,
 }

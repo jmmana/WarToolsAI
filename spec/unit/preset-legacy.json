@@ -1,6 +1,6 @@
 {
   "note": "Pre-freeze glob selectors of each preset (reconstructed from the frozen counts) evaluated over the pre-freeze catalog (current catalog minus postBaselineTools). Every SDK asserts that each frozen explicit list in spec/registry-manifest.json equals this expansion, proving the freeze changed no preset. 'research' is reconciled to the 13-tool label; see docs/presets.md (owner review).",
-  "postBaselineTools": ["text.detect_language", "agent.detect_loop", "logs.cluster_templates", "text.summarize_extractive", "text.rerank_chunks", "doc.detect_type", "time.business_days", "time.cron_next", "text.apply_patch", "security.redact_secrets"],
+  "postBaselineTools": ["text.detect_language", "agent.detect_loop", "logs.cluster_templates", "text.summarize_extractive", "text.rerank_chunks", "doc.detect_type", "time.business_days", "time.cron_next", "text.apply_patch", "security.redact_secrets", "security.restore_secrets", "security.vault_clear"],
   "presets": {
     "none": [],
     "minimal": ["time.*", "kv.set", "kv.get", "kv.delete", "kv.list", "catalog.search"],

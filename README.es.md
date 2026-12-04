@@ -57,7 +57,7 @@ La misma versión en los tres registros:
 <!-- catalog:start -->
 ## Catálogo de herramientas y estado
 
-**60 herramientas entregadas**, idénticas en TypeScript, Python y .NET. 1 más planeada(s).
+**62 herramientas entregadas**, idénticas en TypeScript, Python y .NET. 1 más planeada(s).
 
 | | Significado |
 | :-: | :--- |
@@ -124,6 +124,8 @@ La misma versión en los tres registros:
 | ✅ | `security.scan_prompt_injection` | security | P3 |
 | ✅ | `security.url_inspect` | security | P3 |
 | ✅ | `security.redact_secrets` | security | P1 |
+| ✅ | `security.restore_secrets` | security | P1 |
+| ✅ | `security.vault_clear` | security | P1 |
 | ✅ | `validate.batch_rules` | validate | P3 |
 | ✅ | `state.checkpoint` | state | P3 |
 | ✅ | `catalog.search` | catalog | P4 |
@@ -143,7 +145,7 @@ La misma versión en los tres registros:
 | :-: | :--- | :--- |
 | ✅ | Puerta de aprobación (`requiresApproval`) | [#68](https://github.com/jmmana/WarToolsAI/issues/68) |
 | ✅ | Límite de presupuesto por sesión | [#66](https://github.com/jmmana/WarToolsAI/issues/66) |
-| 🟡 | Reintentos con backoff e idempotencia | [#67](https://github.com/jmmana/WarToolsAI/issues/67) |
+| ⏳ | Reintentos con backoff e idempotencia | [#67](https://github.com/jmmana/WarToolsAI/issues/67) |
 | ⏳ | `SqliteKvStore` (TTL, namespaces, FTS5) | [#65](https://github.com/jmmana/WarToolsAI/issues/65) |
 | 💡 | `wartools-ml` (modelos ONNX, paquete aparte) | [#69](https://github.com/jmmana/WarToolsAI/issues/69) |
 

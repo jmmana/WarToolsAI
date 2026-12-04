@@ -33,6 +33,7 @@ nav:
   - Approval gate: approval-gate.md
   - Budget guard: budget-guard.md
   - Retry and idempotency: retry-idempotency.md
+  - Secret vault: secret-vault.md
   - Envelope and errors: envelope.md
   - Architecture: architecture.md
   - Roadmap: roadmap.md

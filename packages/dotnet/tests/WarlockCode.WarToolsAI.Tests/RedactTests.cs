@@ -113,5 +113,19 @@ namespace WarlockCode.WarToolsAI.Tests
                 Assert.True(sw.ElapsedMilliseconds < 3000);
             }
         }
+
+        [Fact]
+        public async Task Vault_values_never_reach_traces_or_vault_string()
+        {
+            var w = WarTools.Create(new WarToolsOptions { Preset = "none", Enable = new[] { "security.redact_secrets", "trace.log_event" } });
+            await w.ExecuteAsync("security.redact_secrets", new Dictionary<string, object?> { ["sessionId"] = "q", ["text"] = "password=Sup3rS3cret!x", ["vault"] = true });
+            await w.ExecuteAsync("trace.log_event", new Dictionary<string, object?> { ["sessionId"] = "q", ["step"] = "x", ["message"] = "pw Sup3rS3cret!x", ["metadata"] = new Dictionary<string, object?> { ["n"] = "Sup3rS3cret!x" } });
+            Assert.DoesNotContain("Sup3rS3cret", JsonSerializer.Serialize(w.ExportTraces("q")));
+            var v = new SecretVault(maxEntries: 1);
+            v.Open("s");
+            Assert.Equal("<SECRET_1>", v.Add("s", "Sup3rS3cret!x"));
+            Assert.Equal("[SecretVault 1 entries]", v.ToString());
+            Assert.Throws<ToolExecutionException>(() => v.Add("s", "another-value"));
+        }
     }
 }

@@ -67,7 +67,7 @@ _PATTERNS: List[Tuple[str, "re.Pattern[str]", bool, Optional[Callable[[str], boo
 ]
 
 
-def redact_secrets(text: str) -> Tuple[str, List[Dict[str, Any]]]:
+def redact_secrets(text: str, mask: Optional[Callable[[str, str], str]] = None) -> Tuple[str, List[Dict[str, Any]]]:
     if len(text) > MAX_INPUT_CHARS:
         raise ValueError("input too large")
     spans: List[Tuple[int, int, int, str]] = []
@@ -102,7 +102,7 @@ def redact_secrets(text: str) -> Tuple[str, List[Dict[str, Any]]]:
             end = max(end, spans[i][1])
             i += 1
         out.append(text[pos:s])
-        out.append("[REDACTED_%s]" % typ)
+        out.append(mask(typ, text[s:end]) if mask else "[REDACTED_%s]" % typ)
         pos = end
         counts[typ] = counts.get(typ, 0) + 1
     out.append(text[pos:])

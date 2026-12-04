@@ -3,6 +3,7 @@ from .registry import WarTools, load_manifest
 from .runtime import MemoryPolicyStateStore, PolicyStateStore
 from .stores_sqlite import SqliteKvStore
 from .runtime.redacting_trace_sink import RedactingTraceSink
+from .runtime.vault import SecretVault
 from .stores import FileTraceSink, JsonFileKvStore, KvStore, MemoryKvStore, MemoryTraceSink, TraceSink
 
 __all__ = [
@@ -17,6 +18,7 @@ __all__ = [
     "SqliteKvStore",
     "TraceSink",
     "RedactingTraceSink",
+    "SecretVault",
     "MemoryTraceSink",
     "FileTraceSink",
     "load_manifest",

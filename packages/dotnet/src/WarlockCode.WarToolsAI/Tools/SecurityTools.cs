@@ -13,6 +13,8 @@ namespace WarlockCode.WarToolsAI.Tools
         {
             map.Add("security.scan_prompt_injection", ToolRegistry.Sync(ScanPromptInjection));
             map.Add("security.redact_secrets", ToolRegistry.Sync(RedactSecrets));
+            map.Add("security.restore_secrets", ToolRegistry.Sync(RestoreSecrets));
+            map.Add("security.vault_clear", ToolRegistry.Sync(c => new { cleared = c.Vault.Clear(c.SessionId) }));
             map.Add("security.url_inspect", ToolRegistry.Sync(UrlInspect));
         }
 
@@ -36,11 +38,39 @@ namespace WarlockCode.WarToolsAI.Tools
             var text = el.GetString() ?? "";
             if (text.Length > PatternEngine.MaxInputChars)
                 throw new ToolExecutionException("INVALID_INPUT", $"text exceeds {PatternEngine.MaxInputChars} characters.");
-            var r = PatternEngine.RedactSecrets(text);
+            if (c.Input.TryGetValue("vault", out var vEl) && vEl.ValueKind != System.Text.Json.JsonValueKind.True && vEl.ValueKind != System.Text.Json.JsonValueKind.False && vEl.ValueKind != System.Text.Json.JsonValueKind.Null)
+                throw new ToolExecutionException("INVALID_INPUT", "vault must be a boolean.");
+            var useVault = c.Input.TryGetValue("vault", out var vb) && vb.ValueKind == System.Text.Json.JsonValueKind.True;
+            string? vaultId = null;
+            if (useVault)
+            {
+                // A literal <SECRET_n> in the input would be indistinguishable from a vault placeholder on restore.
+                if (text.Contains(SecretVault.PlaceholderPrefix, StringComparison.Ordinal))
+                    throw new ToolExecutionException("INVALID_INPUT", "text already contains a <SECRET_n> placeholder.");
+                vaultId = c.Vault.Open(c.SessionId);
+            }
+            var r = useVault ? PatternEngine.RedactSecrets(text, (_, value) => c.Vault.Add(c.SessionId, value)) : PatternEngine.RedactSecrets(text);
             var findings = new List<Dictionary<string, object>>();
             var total = 0;
             foreach (var f in r.Findings) { findings.Add(new Dictionary<string, object> { ["type"] = f.Type, ["count"] = f.Count }); total += f.Count; }
+            if (vaultId != null) return new { redactedText = r.Text, count = total, findings, vaultId };
             return new { redactedText = r.Text, count = total, findings };
+        }
+
+        private static object RestoreSecrets(ToolContext c)
+        {
+            if (!c.Input.TryGetValue("text", out var el) || el.ValueKind != System.Text.Json.JsonValueKind.String)
+                throw new ToolExecutionException("INVALID_INPUT", "text is required and must be a string.");
+            var text = el.GetString() ?? "";
+            if (text.Length > PatternEngine.MaxInputChars)
+                throw new ToolExecutionException("INVALID_INPUT", $"text exceeds {PatternEngine.MaxInputChars} characters.");
+            string? vaultId = null;
+            if (c.Input.TryGetValue("vaultId", out var idEl) && idEl.ValueKind != System.Text.Json.JsonValueKind.Null)
+            {
+                if (idEl.ValueKind != System.Text.Json.JsonValueKind.String) throw new ToolExecutionException("INVALID_INPUT", "vaultId must be a string.");
+                vaultId = idEl.GetString();
+            }
+            return new { restoredText = c.Vault.Restore(c.SessionId, vaultId, text) };
         }
 
         private static object UrlInspect(ToolContext c)

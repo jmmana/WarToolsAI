@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional, Set
 
 from .models import SecurityConfig, WarToolEnvelope, WarToolError, WarToolMeta, coerce_security_config
 from .runtime.redacting_trace_sink import RedactingTraceSink
+from .runtime.vault import SecretVault
 from .stores import KvStore, MemoryKvStore, MemoryTraceSink, TraceSink
 from .runtime.retry import IdempotencyCache, RetryPolicy, is_transient
 from .runtime.pipeline import APPROVAL_HINT, ApprovalGate, BudgetGuard, with_approval_id_schema
@@ -67,7 +68,8 @@ class WarTools:
         self.enable = list(enable or [])
         self.security: SecurityConfig = coerce_security_config(security)
         self.store: KvStore = store or MemoryKvStore()
-        self.trace_sink: TraceSink = RedactingTraceSink(trace_sink or MemoryTraceSink())
+        self._vault = SecretVault()
+        self.trace_sink: TraceSink = RedactingTraceSink(trace_sink or MemoryTraceSink(), self._vault)
         self.active_tools = resolve_selectors(self.catalog, self.presets, self.preset, self.enable)
         self._gate = ApprovalGate(runtime)
         self._budget = BudgetGuard(runtime)
@@ -226,14 +228,14 @@ class WarTools:
                     while True:
                         attempts += 1
                         try:
-                            data = dispatch_tool(tool_name, inp, self.security, self.store, self.trace_sink, self.catalog, self.active_tools)
+                            data = dispatch_tool(tool_name, inp, self.security, self.store, self.trace_sink, self.catalog, self.active_tools, self._vault)
                             break
                         except Exception as e:
                             if not is_transient(e) or attempts >= self._retry.max_attempts:
                                 raise
                             self._retry.sleep(self._retry.delay_ms(attempts))
                 else:
-                    data = dispatch_tool(tool_name, inp, self.security, self.store, self.trace_sink, self.catalog, self.active_tools)
+                    data = dispatch_tool(tool_name, inp, self.security, self.store, self.trace_sink, self.catalog, self.active_tools, self._vault)
             finally:
                 if token is not None:
                     self._budget.commit(token)

@@ -15,6 +15,7 @@ namespace WarlockCode.WarToolsAI
         public WarToolsSecurityConfig Security { get; }
         public IKvStore Store { get; }
         public ITraceSink TraceSink { get; }
+        private readonly SecretVault _vault = new SecretVault();
         public IReadOnlyList<ToolDescriptor> Catalog { get; }
         public IReadOnlyList<PresetDescriptor> Presets { get; }
         private readonly HashSet<string> _activeTools;
@@ -36,7 +37,7 @@ namespace WarlockCode.WarToolsAI
             Presets = manifest.Presets;
             Security = opts.Security ?? new WarToolsSecurityConfig();
             Store = opts.Store ?? new MemoryKvStore();
-            TraceSink = new RedactingTraceSink(opts.TraceSink ?? new MemoryTraceSink());
+            TraceSink = new RedactingTraceSink(opts.TraceSink ?? new MemoryTraceSink(), _vault);
             _activeTools = ResolveSelectors(Catalog, Presets, opts.Preset, opts.Enable);
             _gate = new ApprovalGate(opts.Runtime);
             _budget = new BudgetGuard(opts.Runtime);
@@ -267,7 +268,7 @@ namespace WarlockCode.WarToolsAI
                             attempts++;
                             try
                             {
-                                data = await ToolRegistry.DispatchAsync(toolName, new ToolContext(inputMap, Security, Store, TraceSink, Catalog, _activeTools)).ConfigureAwait(false);
+                                data = await ToolRegistry.DispatchAsync(toolName, new ToolContext(inputMap, Security, Store, TraceSink, Catalog, _activeTools, _vault)).ConfigureAwait(false);
                                 break;
                             }
                             catch (ToolExecutionException e) when (e.Transient && attempts < _retry.MaxAttempts)
@@ -278,7 +279,7 @@ namespace WarlockCode.WarToolsAI
                     }
                     else
                     {
-                        data = await ToolRegistry.DispatchAsync(toolName, new ToolContext(inputMap, Security, Store, TraceSink, Catalog, _activeTools)).ConfigureAwait(false);
+                        data = await ToolRegistry.DispatchAsync(toolName, new ToolContext(inputMap, Security, Store, TraceSink, Catalog, _activeTools, _vault)).ConfigureAwait(false);
                     }
                 }
                 finally
