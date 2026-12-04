@@ -1,6 +1,6 @@
 import { DEFAULT_WARTOOLS_CONFIG, getManifestTools, resolveSelectors } from './manifest.js';
 import { ToolExecutionError } from './runtime/errors.js';
-import { APPROVAL_HINT, ApprovalGate, withApprovalIdSchema, type RuntimeOptions } from './runtime/pipeline.js';
+import { APPROVAL_HINT, ApprovalGate, BudgetGuard, withApprovalIdSchema, type RuntimeOptions } from './runtime/pipeline.js';
 import { MemoryKvStore, MemoryTraceSink, type KvStore, type TraceSink } from './stores.js';
 import type { ToolContext } from './tools/context.js';
 import { TOOL_HANDLERS } from './tools/index.js';
@@ -30,6 +30,7 @@ export class WarTools {
   readonly traceSink: TraceSink;
   private readonly activeTools: Set<string>;
   private readonly gate: ApprovalGate;
+  private readonly budget: BudgetGuard;
 
   constructor(options: WarToolsOptions = {}) {
     this.catalog = getManifestTools();
@@ -46,6 +47,7 @@ export class WarTools {
     this.traceSink = options.traceSink ?? new MemoryTraceSink();
     this.activeTools = resolveSelectors(this.catalog, this.config.preset, this.config.enable);
     this.gate = new ApprovalGate(options.runtime);
+    this.budget = new BudgetGuard(options.runtime);
   }
 
   static create(options: WarToolsOptions = {}): WarTools {
@@ -105,6 +107,11 @@ export class WarTools {
     return this.traceSink.export(sessionId);
   }
 
+  /** Current budget usage (only meaningful when runtime.budget is configured). */
+  budgetUsage(): { callsUsed: number; callsRemaining?: number; costUsed: number } {
+    return this.budget.usage();
+  }
+
   /** Host-side approval of a pending approvalId. Never exposed as an LLM tool. */
   approve(approvalId: string): boolean {
     return typeof approvalId === 'string' && this.gate.approve(approvalId);
@@ -157,7 +164,29 @@ export class WarTools {
           meta: { durationMs: Math.max(1, Math.round(performance.now() - start)), truncated: false, ...(gate.meta ?? {}) },
         };
       }
-      const data = (await this.dispatch(toolName, gate.input)) as T;
+      let budgetMeta: { callsUsed: number; callsRemaining?: number } | undefined;
+      if (this.budget.active) {
+        const r = this.budget.reserve(toolName, gate.input);
+        if (!r.ok) {
+          return {
+            ok: false,
+            tool: toolName,
+            data: null,
+            error: r.error,
+            meta: { durationMs: Math.max(1, Math.round(performance.now() - start)), truncated: false, ...r.meta },
+          };
+        }
+      }
+      let data: T;
+      try {
+        data = (await this.dispatch(toolName, gate.input)) as T;
+      } finally {
+        if (this.budget.active) {
+          this.budget.commit();
+          const u = this.budget.usage();
+          budgetMeta = { callsUsed: u.callsUsed, ...(u.callsRemaining !== undefined ? { callsRemaining: u.callsRemaining } : {}) };
+        }
+      }
       const serialized = JSON.stringify(data);
       const maxChars = this.config.security.maxOutputChars ?? 16000;
       const truncated = serialized.length > maxChars;
@@ -169,6 +198,7 @@ export class WarTools {
         meta: {
           durationMs: Math.max(1, Math.round(performance.now() - start)),
           truncated,
+          ...(budgetMeta ?? {}),
         },
       };
     } catch (err) {

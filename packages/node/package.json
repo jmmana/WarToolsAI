@@ -23,7 +23,7 @@
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test test/contracts.test.mjs"
+    "test": "node --test test/contracts.test.mjs test/budget.test.mjs"
   },
   "engines": {
     "node": ">=18.0.0"

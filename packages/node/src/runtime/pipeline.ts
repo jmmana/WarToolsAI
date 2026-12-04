@@ -38,6 +38,14 @@ export interface RuntimeOptions {
   policyStore?: PolicyStateStore;
   policyScope?: string;
   now?: () => number;
+  budget?: BudgetOptions;
+}
+
+export interface BudgetOptions {
+  maxCalls?: number;
+  maxCallsPerTool?: Record<string, number>;
+  maxCost?: number;
+  costFn?: (tool: string, input: Record<string, unknown>) => number;
 }
 
 export interface GateSuccess {
@@ -67,6 +75,101 @@ function withoutApprovalId(input: Record<string, unknown>): Record<string, unkno
   const copy = { ...input };
   delete copy.approvalId;
   return copy;
+}
+
+export interface BudgetToken {
+  tool: string;
+  cost: number;
+}
+export type BudgetReserve =
+  | { ok: true; token: BudgetToken }
+  | { ok: false; error: { code: string; message: string; recoverable: boolean }; meta: { callsUsed: number; callsRemaining?: number } };
+
+function budgetPosInt(v: unknown, name: string): number {
+  if (typeof v !== 'number' || !Number.isInteger(v) || v <= 0) throw new Error(`Invalid budget.${name}: must be a positive integer`);
+  return v;
+}
+
+/** Budget stage: reserve (sync, before dispatch) -> dispatch -> commit. State lives in PolicyStateStore keyed by policyScope. */
+export class BudgetGuard {
+  private readonly maxCalls?: number;
+  private readonly perTool: Record<string, number> = {};
+  private readonly maxCost?: number;
+  private readonly costFn?: BudgetOptions['costFn'];
+  private readonly store: PolicyStateStore;
+  private readonly scope: string;
+
+  constructor(runtime: RuntimeOptions = {}) {
+    const b = runtime.budget;
+    this.store = runtime.policyStore ?? new MemoryPolicyStateStore(runtime.now ?? Date.now);
+    this.scope = runtime.policyScope ?? randomUUID();
+    if (!b) return;
+    if (b.maxCalls !== undefined) this.maxCalls = budgetPosInt(b.maxCalls, 'maxCalls');
+    for (const [k, v] of Object.entries(b.maxCallsPerTool ?? {})) this.perTool[k] = budgetPosInt(v, 'maxCallsPerTool');
+    if (b.maxCost !== undefined) {
+      if (typeof b.maxCost !== 'number' || !Number.isFinite(b.maxCost) || b.maxCost <= 0) throw new Error('Invalid budget.maxCost: must be a positive number');
+      this.maxCost = b.maxCost;
+    }
+    this.costFn = b.costFn;
+    this.active = true;
+  }
+
+  readonly active: boolean = false;
+
+  private num(key: string): number {
+    const v = this.store.get(this.scope, key);
+    return typeof v === 'number' ? v : 0;
+  }
+
+  usage(): { callsUsed: number; callsRemaining?: number; costUsed: number } {
+    const used = this.num('budget:calls');
+    return {
+      callsUsed: used,
+      ...(this.maxCalls !== undefined ? { callsRemaining: Math.max(0, this.maxCalls - used) } : {}),
+      costUsed: this.num('budget:cost'),
+    };
+  }
+
+  reserve(tool: string, input: Record<string, unknown>): BudgetReserve {
+    const calls = this.num('budget:calls');
+    const tcalls = this.num(`budget:tool:${tool}`);
+    const cost = this.num('budget:cost');
+    const deny = (message: string): BudgetReserve => {
+      const u = this.usage();
+      return {
+        ok: false,
+        error: { code: 'BUDGET_EXCEEDED', message, recoverable: false },
+        meta: { callsUsed: u.callsUsed, ...(u.callsRemaining !== undefined ? { callsRemaining: u.callsRemaining } : {}) },
+      };
+    };
+    if (this.maxCalls !== undefined && calls + 1 > this.maxCalls) return deny('Call budget exceeded.');
+    const lim = this.perTool[tool];
+    if (lim !== undefined && tcalls + 1 > lim) return deny('Per-tool call budget exceeded.');
+    let c = 0;
+    if (this.costFn) {
+      try {
+        c = this.costFn(tool, input);
+      } catch {
+        return deny('Budget cost could not be computed.');
+      }
+      if (typeof c !== 'number' || !Number.isFinite(c) || c < 0) return deny('Budget cost could not be computed.');
+    }
+    if (this.maxCost !== undefined && cost + c > this.maxCost) return deny('Cost budget exceeded.');
+    this.store.set(this.scope, 'budget:calls', calls + 1);
+    this.store.set(this.scope, `budget:tool:${tool}`, tcalls + 1);
+    this.store.set(this.scope, 'budget:cost', cost + c);
+    return { ok: true, token: { tool, cost: c } };
+  }
+
+  /** Reservation already counted; nothing more to do (hook for #67). */
+  commit(): void {}
+
+  /** Undo a reservation when the pipeline aborts after reserve and before dispatch. */
+  release(token: BudgetToken): void {
+    this.store.set(this.scope, 'budget:calls', Math.max(0, this.num('budget:calls') - 1));
+    this.store.set(this.scope, `budget:tool:${token.tool}`, Math.max(0, this.num(`budget:tool:${token.tool}`) - 1));
+    this.store.set(this.scope, 'budget:cost', Math.max(0, this.num('budget:cost') - token.cost));
+  }
 }
 
 export class ApprovalGate {
