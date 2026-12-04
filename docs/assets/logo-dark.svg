@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="190" viewBox="0 0 760 190" role="img" aria-label="WarToolsAI">
+  <title>WarToolsAI</title>
+  <g transform="translate(0,12)">
+  <rect x="0" y="0" width="64" height="32" rx="16.0" fill="#243049"/><circle cx="16.0" cy="16.0" r="11.0" fill="#5B6B88"/>
+  <rect x="86" y="0" width="64" height="32" rx="16.0" fill="#22C55E"/><circle cx="134.0" cy="16.0" r="11.0" fill="#FFFFFF"/>
+  <rect x="172" y="0" width="64" height="32" rx="16.0" fill="#243049"/><circle cx="188.0" cy="16.0" r="11.0" fill="#5B6B88"/>
+  <rect x="258" y="0" width="64" height="32" rx="16.0" fill="#243049"/><circle cx="274.0" cy="16.0" r="11.0" fill="#5B6B88"/>
+  <rect x="344" y="0" width="64" height="32" rx="16.0" fill="#22C55E"/><circle cx="392.0" cy="16.0" r="11.0" fill="#FFFFFF"/>
+  <rect x="430" y="0" width="64" height="32" rx="16.0" fill="#243049"/><circle cx="446.0" cy="16.0" r="11.0" fill="#5B6B88"/>
+  <rect x="516" y="0" width="64" height="32" rx="16.0" fill="#243049"/><circle cx="532.0" cy="16.0" r="11.0" fill="#5B6B88"/>
+  <rect x="602" y="0" width="64" height="32" rx="16.0" fill="#243049"/><circle cx="618.0" cy="16.0" r="11.0" fill="#5B6B88"/>
+  </g>
+  <text x="0" y="118" font-family="Inter, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="68" font-weight="800" fill="#F4F7FB" letter-spacing="-1.5">War<tspan fill="#22C55E">Tools</tspan>AI</text>
+  <text x="2" y="160" font-family="Inter, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="24" font-weight="500" fill="#9AA7BD">Give your agent tools. Only the ones you turn on.</text>
+</svg>
