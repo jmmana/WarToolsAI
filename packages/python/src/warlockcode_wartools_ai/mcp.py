@@ -25,7 +25,7 @@ def handle_mcp_message(kit: WarTools, msg: Dict[str, Any]) -> Optional[Dict[str,
             "id": req_id,
             "result": {
                 "protocolVersion": "2024-11-05",
-                "serverInfo": {"name": "wartools-ai-python", "version": "0.1.4"},
+                "serverInfo": {"name": "wartools-ai-python", "version": "1.0.0"},
                 "capabilities": {"tools": {}},
             },
         }

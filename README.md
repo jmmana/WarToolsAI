@@ -1,9 +1,12 @@
 <div align="center">
-  <img src="./docs/assets/wartoolsai-banner.svg" alt="WarToolsAI — Modular Default-Off Agent Tool Runtime" width="100%" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/logo-dark.svg">
+    <img alt="WarToolsAI" src="./docs/assets/logo-light.svg" width="520">
+  </picture>
 
-**Give your AI agent tools — but only the ones you turn on.**
+### Give your AI agent tools — but only the ones you turn on.
 
-A tool runtime and [MCP](https://modelcontextprotocol.io) server for AI agents, with identical SDKs for **TypeScript, Python and .NET**.
+A tool runtime and [MCP](https://modelcontextprotocol.io) server for AI agents, with identical SDKs for **TypeScript, Python and .NET**. 62 deterministic tools, all **off** until you enable them.
 
 [![PyPI downloads](https://img.shields.io/pepy/dt/warlockcode-wartools-ai?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI%20downloads&color=10B981)](https://pepy.tech/projects/warlockcode-wartools-ai)
 [![npm downloads per month](https://img.shields.io/npm/dm/@warlockcode/wartools-ai?style=for-the-badge&logo=npm&logoColor=white&label=npm%20downloads&color=CB3837)](https://www.npmjs.com/package/@warlockcode/wartools-ai)
@@ -16,6 +19,8 @@ A tool runtime and [MCP](https://modelcontextprotocol.io) server for AI agents, 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
 **[Docs](https://jmmana.github.io/WarToolsAI/)** · [English](./README.md) · [Español](./README.es.md)
 </div>
+
+<p align="center"><img src="./docs/assets/demo.gif" alt="WarToolsAI in action: tools/list, time.now works, fs.read_file is refused until you turn it on" width="760"></p>
 
 ---
 
@@ -80,7 +85,7 @@ Same version on all three registries. Pick your language:
 
 ## Quick start
 
-> **Status:** `0.1.4`, published on all three registries: `npm i @warlockcode/wartools-ai` · `pip install warlockcode-wartools-ai` · `dotnet add package WarlockCode.WarToolsAI`.
+> **Status:** `1.0.0`, published on all three registries: `npm i @warlockcode/wartools-ai` · `pip install warlockcode-wartools-ai` · `dotnet add package WarlockCode.WarToolsAI`.
 
 ```bash
 git clone https://github.com/jmmana/WarToolsAI.git && cd WarToolsAI

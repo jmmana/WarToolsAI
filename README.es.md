@@ -1,8 +1,13 @@
 <div align="center">
-  <img src="./docs/assets/wartoolsai-banner.svg" alt="WarToolsAI — Runtime Modular Default-Off para Agentes AI" width="100%" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/logo-dark.svg">
+    <img alt="WarToolsAI" src="./docs/assets/logo-light.svg" width="520">
+  </picture>
 </div>
 
 # WarToolsAI
+
+**Dale herramientas a tu agente de IA, pero solo las que tú actives.** Runtime de herramientas y servidor MCP con SDKs idénticos para TypeScript, Python y .NET. 62 herramientas deterministas, todas **apagadas** hasta que las actives.
 
 **[Documentación](https://jmmana.github.io/WarToolsAI/es/)** · [English](./README.md)
 
