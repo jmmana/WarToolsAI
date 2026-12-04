@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using WarlockCode.WarToolsAI.Lib;
 
@@ -9,37 +11,61 @@ namespace WarlockCode.WarToolsAI
     /// <summary>ITraceSink decorator: redacts secrets from step, message and metadata. Never alters event counts.</summary>
     public sealed class RedactingTraceSink : ITraceSink
     {
-        private static readonly Regex SensitiveKey = new Regex(@"pass(?:word|wd)?|secret|token|api[_-]?key|authorization|private[_-]?key|credential",
-            RegexOptions.IgnoreCase | RegexOptions.ECMAScript, TimeSpan.FromSeconds(2));
+        private static readonly Regex SensitiveKey = new Regex(PatternEngine.Ci("pass|pwd|secret|token|api[_-]?key|authorization|private[_-]?key|credential|cookie"),
+            RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2));
         private const int MaxDepth = 6;
+        private const string RedactedField = "[REDACTED_FIELD]";
         private readonly ITraceSink _inner;
 
         public RedactingTraceSink(ITraceSink inner) => _inner = inner;
 
-        private static string ScrubString(string s) =>
-            s.Length <= PatternEngine.MaxInputChars
-                ? PatternEngine.RedactSecrets(s).Text
-                : PatternEngine.RedactSecrets(s.Substring(0, PatternEngine.MaxInputChars)).Text + "[TRUNCATED]";
+        private static bool IsScalar(object v) =>
+            v.GetType().IsPrimitive || v is decimal || v is DateTime || v is DateTimeOffset || v is Guid || v is TimeSpan || v is Enum;
 
-        private static object? Scrub(object? v, int depth)
+        /// <summary>Every string under a sensitive key (at any depth) is masked; everything else goes through the PatternEngine.
+        /// Any metadata shape is accepted: JsonElement, any IDictionary, key/value sequences, lists and POCOs (via JSON).</summary>
+        private static object? Scrub(object? v, int depth, bool sensitive)
         {
-            if (v is string s) return ScrubString(s);
-            if (v is null) return null;
-            var isContainer = v is IDictionary || (v is IEnumerable && !(v is string));
-            if (depth >= MaxDepth) return isContainer ? "[REDACTED_DEPTH]" : v;
-            if (v is IDictionary<string, object?> d)
+            switch (v)
             {
-                var o = new Dictionary<string, object?>();
-                foreach (var kv in d) o[kv.Key] = kv.Value is string && SensitiveKey.IsMatch(kv.Key) ? "[REDACTED_FIELD]" : Scrub(kv.Value, depth + 1);
+                case null: return null;
+                case string s: return sensitive ? RedactedField : PatternEngine.RedactTruncating(s);
+                case JsonElement je: return Scrub(JsonInput.ElementToObject(je), depth, sensitive);
+            }
+            if (IsScalar(v)) return v;
+            if (depth >= MaxDepth) return "[REDACTED_DEPTH]";
+            if (v is IDictionary d)
+            {
+                var o = new Dictionary<string, object?>(StringComparer.Ordinal);
+                foreach (DictionaryEntry kv in d)
+                {
+                    var key = Convert.ToString(kv.Key, CultureInfo.InvariantCulture) ?? "";
+                    o[PatternEngine.RedactTruncating(key)] = Scrub(kv.Value, depth + 1, sensitive || SensitiveKey.IsMatch(key));
+                }
                 return o;
             }
-            if (v is IEnumerable e && !(v is IDictionary))
+            if (v is IEnumerable<KeyValuePair<string, object?>> pairs)
+            {
+                var o = new Dictionary<string, object?>(StringComparer.Ordinal);
+                foreach (var kv in pairs)
+                    o[PatternEngine.RedactTruncating(kv.Key ?? "")] = Scrub(kv.Value, depth + 1, sensitive || SensitiveKey.IsMatch(kv.Key ?? ""));
+                return o;
+            }
+            if (v is IEnumerable e)
             {
                 var l = new List<object?>();
-                foreach (var x in e) l.Add(Scrub(x, depth + 1));
+                foreach (var x in e) l.Add(Scrub(x, depth + 1, sensitive));
                 return l;
             }
-            return v;
+            // POCOs / anonymous objects: normalize through JSON so nothing reaches the sink unscrubbed.
+            try
+            {
+                return Scrub(JsonInput.ElementToObject(JsonSerializer.SerializeToElement(v, v.GetType())), depth, sensitive);
+            }
+            catch (Exception)
+            {
+                return "[REDACTED_UNSERIALIZABLE]";
+            }
         }
 
         public int Record(string sessionId, TraceEvent traceEvent)
@@ -48,9 +74,9 @@ namespace WarlockCode.WarToolsAI
             {
                 Timestamp = traceEvent.Timestamp,
                 Level = traceEvent.Level,
-                Step = ScrubString(traceEvent.Step),
-                Message = ScrubString(traceEvent.Message),
-                Metadata = Scrub(traceEvent.Metadata, 0),
+                Step = (string)Scrub(traceEvent.Step, 0, false)!,
+                Message = (string)Scrub(traceEvent.Message, 0, false)!,
+                Metadata = Scrub(traceEvent.Metadata, 0, false),
             };
             return _inner.Record(sessionId, safe);
         }

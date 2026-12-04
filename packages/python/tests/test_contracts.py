@@ -258,6 +258,13 @@ class PythonContractsTest(unittest.TestCase):
                             self.assertTrue(trace_file.exists())
                             exported = kit.export_traces((case.get("input") or {}).get("sessionId", "default"))
                             self.assertEqual(len(exported), 1)
+                            # Secrets must never reach the sink: check both the file written and the exported events.
+                            trace_text = trace_file.read_text(encoding="utf-8") + json.dumps(exported, ensure_ascii=False)
+                            if "traceContainsText" in expect:
+                                self.assertIn(expect["traceContainsText"], trace_text, case["id"])
+                            leaks = expect.get("traceNotContainsText", [])
+                            for leak in [leaks] if isinstance(leaks, str) else leaks:
+                                self.assertNotIn(leak, trace_text, case["id"])
                     finally:
                         shutil.rmtree(tmp, ignore_errors=True)
 

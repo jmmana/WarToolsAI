@@ -29,6 +29,53 @@ class RedactTest(unittest.TestCase):
         self.assertLess(time.time() - t0, 3)
         self.assertEqual(w.execute("security.redact_secrets", {"text": "x" * 200_001})["error"]["code"], "INVALID_INPUT")
 
+    def test_trace_truncation_never_keeps_partial_secret(self) -> None:
+        w = WarTools.create(preset="none", enable=["trace.*"])
+        token = "ghp_" + "Z9" * 20
+        cut_token = "x" * (200_000 - 10) + " " + token
+        cut_key = "w " * 99_980 + "-----BEGIN PRIVATE KEY-----\n" + "MIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n" * 50 + "-----END PRIVATE KEY-----"
+        w.execute("trace.log_event", {"step": "s", "message": cut_token})
+        w.execute("trace.log_event", {"step": "s", "message": cut_key})
+        a, b = w.export_traces()
+        self.assertTrue(a["message"].endswith("[TRUNCATED]"))
+        self.assertNotIn("Z9Z9", a["message"])
+        self.assertNotIn("ghp_", a["message"])
+        self.assertTrue(b["message"].endswith("[REDACTED_PRIVATE_KEY][TRUNCATED]"))
+        self.assertNotIn("MIIE", b["message"])
+
+    def test_sink_scrubs_keys_nested_sensitive_and_objects(self) -> None:
+        from dataclasses import dataclass
+
+        from warlockcode_wartools_ai import MemoryTraceSink, RedactingTraceSink
+
+        @dataclass
+        class Cfg:
+            dsn: str = "postgres://u:p4ssw0rd@h/db"
+
+        sink = RedactingTraceSink(MemoryTraceSink())
+        sink.record("s", {"timestamp": "t", "level": "info", "step": "s", "message": "m",
+                          "metadata": {"credentials": {"aws": {"key": "abc12345"}}, "AKIAIOSFODNN7EXAMPLE": 1, "cfg": Cfg(), "usage": {"prompt_tokens": 12}}})
+        dump = json.dumps(sink.export("s"))
+        for leak in ("abc12345", "AKIAIOSFODNN7EXAMPLE", "p4ssw0rd"):
+            self.assertNotIn(leak, dump)
+        self.assertIn('"prompt_tokens": 12', dump)
+
+    def test_vendor_tokens_masked_whole(self) -> None:
+        w = WarTools.create(preset="none", enable=["security.redact_secrets"])
+        google = "AI" + "za" + "Sy" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q"
+        stripe = "sk" + "_live_" + "a1B2c3D4e5F6g7H8i9J0k1L2"
+        slack = "xo" + "xb-" + "1234567890-abcdefABCDEF"
+        jwt = "eyJ" + "a" * 3000 + ".eyJ" + "b" * 2500 + "." + "c" * 40
+        r = w.execute("security.redact_secrets", {"text": " ".join([google, stripe, slack, jwt])})
+        self.assertEqual(r["data"]["redactedText"], "[REDACTED_GOOGLE_API_KEY] [REDACTED_API_KEY] [REDACTED_SLACK_TOKEN] [REDACTED_JWT]")
+
+    def test_linear_on_overlapping_starts(self) -> None:
+        w = WarTools.create(preset="none", enable=["security.redact_secrets"])
+        for text in ("eyJ-" * 49_000, "-----BEGIN PRIVATE KEY-----" * 7_000, "tokentokentoken=" + "a" * 190_000, "://a:" + ":@" * 90_000):
+            t0 = time.time()
+            self.assertTrue(w.execute("security.redact_secrets", {"text": text})["ok"])
+            self.assertLess(time.time() - t0, 3)
+
 
 if __name__ == "__main__":
     unittest.main()

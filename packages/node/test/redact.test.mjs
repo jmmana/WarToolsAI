@@ -24,3 +24,55 @@ test('redact_secrets is linear on adversarial input', async () => {
   const big = await w.execute('security.redact_secrets', { text: 'x'.repeat(200_001) });
   assert.equal(big.error.code, 'INVALID_INPUT');
 });
+
+test('trace truncation never keeps a partial secret at the 200k cut', async () => {
+  const w = WarTools.create({ preset: 'none', enable: ['trace.*'] });
+  const token = 'ghp_' + 'Z9'.repeat(20);
+  const cutToken = 'x'.repeat(200_000 - 10) + ' ' + token; // the cut falls inside the token
+  const cutKey = 'w '.repeat(99_980) + '-----BEGIN PRIVATE KEY-----\n' + 'MIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n'.repeat(50) + '-----END PRIVATE KEY-----';
+  await w.execute('trace.log_event', { step: 's', message: cutToken });
+  await w.execute('trace.log_event', { step: 's', message: cutKey });
+  const [a, b] = w.exportTraces();
+  assert.ok(a.message.endsWith('[TRUNCATED]') && !a.message.includes('Z9Z9') && !a.message.includes('ghp_'));
+  assert.ok(b.message.endsWith('[REDACTED_PRIVATE_KEY][TRUNCATED]') && !b.message.includes('MIIE'));
+});
+
+test('trace sink scrubs keys, nested sensitive fields and non-plain objects', async () => {
+  const { RedactingTraceSink, MemoryTraceSink } = await import(path.join(pkgDir, 'dist', 'esm', 'index.js'));
+  const sink = new RedactingTraceSink(new MemoryTraceSink());
+  class Cfg {
+    constructor() {
+      this.dsn = 'postgres://u:p4ssw0rd@h/db';
+    }
+  }
+  sink.record('s', {
+    timestamp: 't',
+    level: 'info',
+    step: 's',
+    message: 'm',
+    metadata: { credentials: { aws: { key: 'abc12345' } }, AKIAIOSFODNN7EXAMPLE: 1, cfg: new Cfg(), usage: { prompt_tokens: 12 } },
+  });
+  const dump = JSON.stringify(sink.export('s'));
+  for (const leak of ['abc12345', 'AKIAIOSFODNN7EXAMPLE', 'p4ssw0rd']) assert.ok(!dump.includes(leak), leak);
+  assert.ok(dump.includes('"prompt_tokens":12'));
+});
+
+test('vendor tokens are masked whole (no tail past a length bound)', async () => {
+  const w = WarTools.create({ preset: 'none', enable: ['security.redact_secrets'] });
+  const google = 'AI' + 'za' + 'Sy' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q';
+  const stripe = 'sk' + '_live_' + 'a1B2c3D4e5F6g7H8i9J0k1L2';
+  const slack = 'xo' + 'xb-' + '1234567890-abcdefABCDEF';
+  const jwt = 'eyJ' + 'a'.repeat(3000) + '.eyJ' + 'b'.repeat(2500) + '.' + 'c'.repeat(40);
+  const r = await w.execute('security.redact_secrets', { text: [google, stripe, slack, jwt].join(' ') });
+  assert.equal(r.data.redactedText, '[REDACTED_GOOGLE_API_KEY] [REDACTED_API_KEY] [REDACTED_SLACK_TOKEN] [REDACTED_JWT]');
+});
+
+test('redact_secrets stays linear on overlapping-start inputs', async () => {
+  const w = WarTools.create({ preset: 'none', enable: ['security.redact_secrets'] });
+  for (const text of ['eyJ-'.repeat(49_000), '-----BEGIN PRIVATE KEY-----'.repeat(7_000), 'tokentokentoken=' + 'a'.repeat(190_000), '://a:' + ':@'.repeat(90_000)]) {
+    const t0 = Date.now();
+    const r = await w.execute('security.redact_secrets', { text });
+    assert.equal(r.ok, true);
+    assert.ok(Date.now() - t0 < 3000);
+  }
+});

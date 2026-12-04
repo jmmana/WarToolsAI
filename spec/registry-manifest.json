@@ -1413,7 +1413,7 @@
       "domain": "security",
       "priority": "P1",
       "dependencies": "deterministic heuristics",
-      "summary": "Detect and mask secrets (private keys, cloud/API tokens, JWT, bearer tokens, credential assignments) in text; output contains only [REDACTED_TYPE] masks.",
+      "summary": "Detect and mask secrets (private keys, cloud/API tokens, JWT, bearer/basic auth, URL passwords, credential assignments) in text; output contains only [REDACTED_TYPE] masks.",
       "inputSignature": "{ text: string }",
       "outputSignature": "{ redactedText, count, findings: [{ type, count }] }",
       "inputSchema": {

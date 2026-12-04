@@ -1,5 +1,8 @@
 // PatternEngine (A6, part 1): secret detection + masking. Output only ever contains masks.
-// Every regex is linear: bounded quantifiers, no nested repetition, input capped at MAX_INPUT_CHARS.
+// Parity contract (Node/Python/.NET use the same regex sources): ASCII-only explicit classes (no \b, \s, \w, \d),
+// lookbehind guards so a token run can only start a match at its first character, and unbounded runs only
+// where the runs of two different start positions cannot overlap. Every scan is linear; input is capped at
+// MAX_INPUT_CHARS.
 export const MAX_INPUT_CHARS = 200_000;
 
 interface SecretPattern {
@@ -10,23 +13,39 @@ interface SecretPattern {
   validate?: (value: string) => boolean;
 }
 
-const PLACEHOLDER_START = /^[<${*[%]/;
-
-// Order = priority for equal starts. Overlaps: earliest start wins, then longest.
+// Order = priority for equal starts. Overlapping detections are merged into one mask (never partially kept).
 const PATTERNS: SecretPattern[] = [
-  { type: 'PRIVATE_KEY', re: /-----BEGIN [A-Z ]{0,30}PRIVATE KEY-----[\s\S]{0,8000}?-----END [A-Z ]{0,30}PRIVATE KEY-----/g },
-  { type: 'AWS_ACCESS_KEY', re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g },
-  { type: 'GITHUB_TOKEN', re: /\b(?:gh[pousr]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{22,255})/g },
-  { type: 'SLACK_TOKEN', re: /\bxox[abprs]-[A-Za-z0-9-]{10,200}/g },
-  { type: 'API_KEY', re: /\bsk-(?:ant-)?[A-Za-z0-9_-]{20,200}/g },
-  { type: 'JWT', re: /\beyJ[A-Za-z0-9_-]{5,2000}\.[A-Za-z0-9_-]{5,2000}\.[A-Za-z0-9_-]{5,2000}/g },
-  { type: 'BEARER_TOKEN', re: /\bBearer[ \t]+[A-Za-z0-9._~+/-]{20,500}=*/g, valueOnly: true },
+  {
+    type: 'PRIVATE_KEY',
+    re: /-----BEGIN [A-Z ]{0,30}PRIVATE KEY(?: BLOCK)?-----[^-]*(?:-{1,4}[^-]+)*-----END [A-Z ]{0,30}PRIVATE KEY(?: BLOCK)?-----/g,
+  },
+  // Unterminated block (truncated log line, cut trace): mask the header and the PEM-looking body.
+  {
+    type: 'PRIVATE_KEY',
+    re: /-----BEGIN [A-Z ]{0,30}PRIVATE KEY(?: BLOCK)?-----[A-Za-z0-9+/=:, \t\r\n\\]*(?:-{1,4}[A-Za-z0-9+/=:, \t\r\n\\]+)*/g,
+  },
+  { type: 'AWS_ACCESS_KEY', re: /(?<![A-Za-z0-9_])(?:AKIA|ASIA)[0-9A-Z]{16}(?![A-Za-z0-9_])/g },
+  { type: 'GITHUB_TOKEN', re: /(?<![A-Za-z0-9_])(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})/g },
+  { type: 'SLACK_TOKEN', re: /(?<![A-Za-z0-9_-])xox[abeprs]-[A-Za-z0-9-]{10,}/g },
+  { type: 'GOOGLE_API_KEY', re: /(?<![A-Za-z0-9_-])AIza[0-9A-Za-z_-]{35,}/g },
+  { type: 'API_KEY', re: /(?<![A-Za-z0-9_-])(?:sk-[A-Za-z0-9_-]{20,}|[sr]k_(?:live|test)_[A-Za-z0-9]{16,})/g },
+  { type: 'JWT', re: /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g },
+  { type: 'BEARER_TOKEN', re: /(?<![A-Za-z0-9_])[Bb]earer[ \t]{1,10}([A-Za-z0-9._~+/-]{20,}=*)/g, valueOnly: true },
+  {
+    type: 'BASIC_AUTH',
+    re: /(?<![A-Za-z0-9_])[Aa]uthorization["']?[ \t]{0,5}[:=][ \t]{0,5}["']?[Bb]asic[ \t]{1,10}([A-Za-z0-9+/]{4,}={0,2})/g,
+    valueOnly: true,
+  },
+  // scheme://user:password@host - the password is everything up to the last '@' of the authority.
+  { type: 'URL_PASSWORD', re: /:\/\/[^ \t\r\n:/?#"'<>]*:(?![<${*[%])([^ \t\r\n/?#"'<>]+)(?=@)/g, valueOnly: true },
   {
     type: 'CREDENTIAL_ASSIGNMENT',
-    re: /\b(?:password|passwd|pwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|token)\b[ \t]{0,5}[:=][ \t]{0,5}["']?([^\s"']{8,200})/gi,
+    // Key may end a longer identifier (DB_PASSWORD, client_secret, "apiKey", SECRET_KEY_BASE) and be quoted (JSON).
+    // Placeholders/references ($X, ${X}, <x>, ***, [REDACTED_..], %X%) are skipped inside the regex.
+    re: /(?:passw(?:or)?d|passphrase|pwd|secret|api[_-]?key|access[_-]?key|private[_-]?key|token|credentials?)(?:[_.-]?(?:key|value|base|hash|id|v?[0-9]{1,3})){0,2}["']?[ \t]{0,5}[:=][ \t]{0,5}(?:"(?![<${*[%])([^"\r\n]{6,})|'(?![<${*[%])([^'\r\n]{6,})|(?![<${*[%])([^ \t\r\n"']{8,}))/gi,
     valueOnly: true,
-    // Skip placeholders/references and plain words (needs a digit or symbol).
-    validate: (v) => !PLACEHOLDER_START.test(v) && /[0-9]|[^A-Za-z0-9]/.test(v),
+    // Plain words are not credentials: require a digit, symbol or space.
+    validate: (v) => /[^A-Za-z]/.test(v),
   },
 ];
 
@@ -56,8 +75,12 @@ export function redactSecrets(input: string): RedactionResult {
       let s = m.index;
       const e = m.index + m[0].length;
       if (p.valueOnly) {
-        const value = p.type === 'BEARER_TOKEN' ? m[0].replace(/^Bearer[ \t]+/, '') : (m[1] ?? '');
-        if (p.validate && !p.validate(value)) continue;
+        const value = m.slice(1).find((g) => g !== undefined) ?? '';
+        if (p.validate && !p.validate(value)) {
+          // Rejected: rescan from the next start so a rejected value never hides a later secret.
+          p.re.lastIndex = m.index + 1;
+          continue;
+        }
         s = e - value.length;
       }
       spans.push({ s, e, type: p.type, prio });
@@ -67,13 +90,28 @@ export function redactSecrets(input: string): RedactionResult {
   let out = '';
   let pos = 0;
   const counts = new Map<string, number>();
-  for (const sp of spans) {
-    if (sp.s < pos) continue;
-    out += input.slice(pos, sp.s) + `[REDACTED_${sp.type}]`;
-    pos = sp.e;
-    counts.set(sp.type, (counts.get(sp.type) ?? 0) + 1);
+  for (let i = 0; i < spans.length; ) {
+    const first = spans[i];
+    let end = first.e;
+    for (i++; i < spans.length && spans[i].s < end; i++) end = Math.max(end, spans[i].e);
+    out += input.slice(pos, first.s) + `[REDACTED_${first.type}]`;
+    pos = end;
+    counts.set(first.type, (counts.get(first.type) ?? 0) + 1);
   }
   out += input.slice(pos);
   const findings = [...counts.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([type, count]) => ({ type, count }));
   return { text: out, findings };
+}
+
+function isAsciiSpace(code: number): boolean {
+  return code === 32 || (code >= 9 && code <= 13);
+}
+
+/** Redacts a string of any length. Past MAX_INPUT_CHARS it truncates, never keeping a token cut in half. */
+export function redactTruncating(s: string): string {
+  if (s.length <= MAX_INPUT_CHARS) return redactSecrets(s).text;
+  let cut = MAX_INPUT_CHARS;
+  // A secret split by the cut no longer matches its pattern: drop the partial run instead of leaking it.
+  if (!isAsciiSpace(s.charCodeAt(cut))) while (cut > 0 && !isAsciiSpace(s.charCodeAt(cut - 1))) cut--;
+  return redactSecrets(s.slice(0, cut)).text + '[TRUNCATED]';
 }
