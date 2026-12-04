@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B1220"/><stop offset="1" stop-color="#14213D"/></linearGradient></defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect x="120" y="110" width="84" height="42" rx="21.0" fill="#243049"/><circle cx="141.0" cy="131.0" r="16.0" fill="#5B6B88"/>
+  <rect x="230" y="110" width="84" height="42" rx="21.0" fill="#22C55E"/><circle cx="293.0" cy="131.0" r="16.0" fill="#FFFFFF"/>
+  <rect x="340" y="110" width="84" height="42" rx="21.0" fill="#243049"/><circle cx="361.0" cy="131.0" r="16.0" fill="#5B6B88"/>
+  <rect x="450" y="110" width="84" height="42" rx="21.0" fill="#243049"/><circle cx="471.0" cy="131.0" r="16.0" fill="#5B6B88"/>
+  <rect x="560" y="110" width="84" height="42" rx="21.0" fill="#22C55E"/><circle cx="623.0" cy="131.0" r="16.0" fill="#FFFFFF"/>
+  <rect x="670" y="110" width="84" height="42" rx="21.0" fill="#243049"/><circle cx="691.0" cy="131.0" r="16.0" fill="#5B6B88"/>
+  <rect x="780" y="110" width="84" height="42" rx="21.0" fill="#243049"/><circle cx="801.0" cy="131.0" r="16.0" fill="#5B6B88"/>
+  <rect x="890" y="110" width="84" height="42" rx="21.0" fill="#243049"/><circle cx="911.0" cy="131.0" r="16.0" fill="#5B6B88"/>
+  <rect x="1000" y="110" width="84" height="42" rx="21.0" fill="#22C55E"/><circle cx="1063.0" cy="131.0" r="16.0" fill="#FFFFFF"/>
+  <rect x="1110" y="110" width="84" height="42" rx="21.0" fill="#243049"/><circle cx="1131.0" cy="131.0" r="16.0" fill="#5B6B88"/>
+  <text x="120" y="300" font-family="Inter, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="120" font-weight="800" fill="#F4F7FB" letter-spacing="-3">War<tspan fill="#22C55E">Tools</tspan>AI</text>
+  <text x="124" y="372" font-family="Inter, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="40" font-weight="500" fill="#C4CEDF">Give your AI agent tools, but only the ones you turn on.</text>
+  <g font-family="Inter, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="28" font-weight="600">
+    <rect x="124" y="440" width="190" height="56" rx="28" fill="#1B2742"/><text x="219" y="477" text-anchor="middle" fill="#F4F7FB">MCP server</text>
+    <rect x="330" y="440" width="170" height="56" rx="28" fill="#1B2742"/><text x="415" y="477" text-anchor="middle" fill="#F4F7FB">62 tools</text>
+    <rect x="516" y="440" width="420" height="56" rx="28" fill="#1B2742"/><text x="726" y="477" text-anchor="middle" fill="#F4F7FB">TypeScript · Python · .NET</text>
+  </g>
+  <text x="124" y="570" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="30" fill="#22C55E">npx -y @warlockcode/wartools-ai --preset minimal</text>
+</svg>
