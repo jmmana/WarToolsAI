@@ -1,7 +1,8 @@
 {
   "schemaVersion": "1.1.0",
   "toolFlags": {
-    "requiresApproval": "Optional per-tool boolean. When true the runtime approval gate (runtime.approval.mode != 'off') blocks the call until a host approves a single-use approvalId bound to tool + argsHash."
+    "requiresApproval": "Optional per-tool boolean. When true the runtime approval gate (runtime.approval.mode != 'off') blocks the call until a host approves a single-use approvalId bound to tool + argsHash.",
+    "sideEffects": "Optional per-tool boolean. When true the tool changes state (filesystem, KV, scratchpad, checkpoints, traces). The runtime never retries or caches it unless the host opts in with runtime.retry.allowSideEffects / runtime.idempotency.allowSideEffects."
   },
   "defaultState": "off",
   "totalTools": 59,
@@ -235,6 +236,7 @@
         "required": ["key", "namespace", "stored"]
       },
       "sampleInput": { "key": "deploy.target", "value": "production", "namespace": "ops", "ttlSeconds": 3600 },
+      "sideEffects": true,
       "approxSchemaTokens": 88,
       "executionScope": "server"
     },
@@ -287,6 +289,7 @@
         "required": ["deleted", "key"]
       },
       "sampleInput": { "key": "deploy.target", "namespace": "ops" },
+      "sideEffects": true,
       "approxSchemaTokens": 66,
       "executionScope": "server"
     },
@@ -345,6 +348,7 @@
           { "id": "step_2", "title": "Verify sandbox path isolation" }
         ]
       },
+      "sideEffects": true,
       "approxSchemaTokens": 92,
       "executionScope": "server"
     },
@@ -372,6 +376,7 @@
         "required": ["updated", "progressPercent"]
       },
       "sampleInput": { "stepId": "step_1", "status": "completed", "resultSummary": "Allowlist verified" },
+      "sideEffects": true,
       "approxSchemaTokens": 88,
       "executionScope": "server"
     },
@@ -398,6 +403,7 @@
         "required": ["noteId", "totalNotes"]
       },
       "sampleInput": { "tag": "finding", "content": "SSRF filter blocks loopback targets unless test flag is enabled." },
+      "sideEffects": true,
       "approxSchemaTokens": 74,
       "executionScope": "server"
     },
@@ -1118,6 +1124,7 @@
       },
       "sampleInput": { "relativePath": "notes.md", "content": "# Sandbox Note\nVerified.", "overwrite": true },
       "requiresApproval": true,
+      "sideEffects": true,
       "approxSchemaTokens": 82,
       "executionScope": "server"
     },
@@ -1171,6 +1178,7 @@
         "required": ["key", "value"]
       },
       "sampleInput": { "key": "retries", "delta": 1, "namespace": "ops" },
+      "sideEffects": true,
       "approxSchemaTokens": 72,
       "executionScope": "server"
     },
@@ -1450,6 +1458,7 @@
         "required": ["checkpointName", "timestamp", "availableCheckpoints"]
       },
       "sampleInput": { "action": "save", "checkpointName": "before_migration" },
+      "sideEffects": true,
       "approxSchemaTokens": 82,
       "executionScope": "server"
     },
@@ -1558,6 +1567,7 @@
         "required": ["recorded", "timestamp", "eventCount"]
       },
       "sampleInput": { "step": "verify", "message": "Contract verified", "level": "info" },
+      "sideEffects": true,
       "approxSchemaTokens": 86,
       "executionScope": "server"
     }

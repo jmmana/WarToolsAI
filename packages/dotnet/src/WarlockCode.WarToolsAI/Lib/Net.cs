@@ -92,13 +92,19 @@ namespace WarlockCode.WarToolsAI.Lib
                         currentUri = loc.IsAbsoluteUri ? loc : new Uri(currentUri, loc);
                         continue;
                     }
+                    if (code == 429) throw new ToolExecutionException("RATE_LIMITED", "Remote server answered 429 Too Many Requests.", true, true);
+                    if (code == 502 || code == 503 || code == 504) throw new ToolExecutionException("UPSTREAM_UNAVAILABLE", $"Remote server answered {code}.", true, true);
                     var ct = resp.Content.Headers.ContentType?.ToString() ?? "text/plain";
                     var body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
                     return (code, ct, body, currentUri.ToString());
                 }
                 catch (OperationCanceledException)
                 {
-                    throw new ToolExecutionException("TIMEOUT", $"HTTP request exceeded {timeoutMs}ms timeout.");
+                    throw new ToolExecutionException("TIMEOUT", $"HTTP request exceeded {timeoutMs}ms timeout.", true, true);
+                }
+                catch (HttpRequestException ex)
+                {
+                    throw new ToolExecutionException("HTTP_REQUEST_FAILED", ex.Message, true, true);
                 }
             }
             throw new ToolExecutionException("TOO_MANY_REDIRECTS", "Exceeded maximum allowed redirects.");

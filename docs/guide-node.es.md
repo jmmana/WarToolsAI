@@ -25,5 +25,5 @@ else console.error(res.error?.code);
 ```
 
 - `kit.execute(nombre, entrada)` devuelve un [`WarToolEnvelope`](envelope.md); no lanza excepción por errores de herramienta.
-- Las opciones de runtime van en `runtime`: `approval` ([approval gate](approval-gate.md); `kit.approve(id)` / `kit.deny(id)`) y `budget` ([budget guard](budget-guard.md); `kit.budgetUsage()`).
+- Las opciones de runtime van en `runtime`: `approval` ([approval gate](approval-gate.md); `kit.approve(id)` / `kit.deny(id)`) y `budget` ([budget guard](budget-guard.md); `kit.budgetUsage()`), `retry` e `idempotency` ([reintentos e idempotencia](retry-idempotency.md)).
 - El CLI del servidor MCP es el binario `wartools-ai` del paquete: `npx -y @warlockcode/wartools-ai --preset agent-core`.

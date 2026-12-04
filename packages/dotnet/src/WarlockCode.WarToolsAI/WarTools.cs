@@ -20,6 +20,8 @@ namespace WarlockCode.WarToolsAI
         private readonly HashSet<string> _activeTools;
         private readonly ApprovalGate _gate;
         private readonly BudgetGuard _budget;
+        private readonly RetryPolicy _retry;
+        private readonly IdempotencyCache _cache;
 
         private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
         {
@@ -38,6 +40,8 @@ namespace WarlockCode.WarToolsAI
             _activeTools = ResolveSelectors(Catalog, Presets, opts.Preset, opts.Enable);
             _gate = new ApprovalGate(opts.Runtime);
             _budget = new BudgetGuard(opts.Runtime);
+            _retry = new RetryPolicy(opts.Runtime);
+            _cache = new IdempotencyCache(opts.Runtime);
         }
 
         public static WarTools Create(WarToolsOptions? options = null) => new WarTools(options);
@@ -177,6 +181,14 @@ namespace WarlockCode.WarToolsAI
                 };
             }
 
+            var cacheOn = false;
+            int? attempts = null;
+            WarToolMeta PolicyMeta(WarToolMeta m)
+            {
+                if (cacheOn) m.CacheHit = false;
+                if (attempts.HasValue) m.Attempts = attempts;
+                return m;
+            }
             try
             {
                 var inputMap = ToInputDictionary(input);
@@ -198,6 +210,31 @@ namespace WarlockCode.WarToolsAI
                     };
                 }
                 inputMap = gate.Input!;
+                var sessionId = inputMap.TryGetValue("sessionId", out var sidEl) && sidEl.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(sidEl.GetString()) ? sidEl.GetString()! : "default";
+                cacheOn = _cache.Applies(descriptor);
+                if (cacheOn)
+                {
+                    var hit = _cache.Lookup(toolName, sessionId, inputMap);
+                    if (hit.HasValue)
+                    {
+                        var hu = _budget.Active ? _budget.Usage() : null;
+                        return new WarToolEnvelope
+                        {
+                            Ok = true,
+                            Tool = toolName,
+                            Data = hit.Value,
+                            Error = null,
+                            Meta = new WarToolMeta
+                            {
+                                DurationMs = Math.Max(1, sw.ElapsedMilliseconds),
+                                Truncated = hit.Value.GetRawText().Length > Security.MaxOutputChars,
+                                CallsUsed = hu?.CallsUsed,
+                                CallsRemaining = hu?.CallsRemaining,
+                                CacheHit = true
+                            }
+                        };
+                    }
+                }
                 BudgetResult? token = null;
                 if (_budget.Active)
                 {
@@ -222,7 +259,27 @@ namespace WarlockCode.WarToolsAI
                 object? data;
                 try
                 {
-                    data = await ToolRegistry.DispatchAsync(toolName, new ToolContext(inputMap, Security, Store, TraceSink, Catalog, _activeTools)).ConfigureAwait(false);
+                    if (_retry.Applies(descriptor))
+                    {
+                        attempts = 0;
+                        while (true)
+                        {
+                            attempts++;
+                            try
+                            {
+                                data = await ToolRegistry.DispatchAsync(toolName, new ToolContext(inputMap, Security, Store, TraceSink, Catalog, _activeTools)).ConfigureAwait(false);
+                                break;
+                            }
+                            catch (ToolExecutionException e) when (e.Transient && attempts < _retry.MaxAttempts)
+                            {
+                                await _retry.SleepAsync(_retry.DelayMs(attempts.Value)).ConfigureAwait(false);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        data = await ToolRegistry.DispatchAsync(toolName, new ToolContext(inputMap, Security, Store, TraceSink, Catalog, _activeTools)).ConfigureAwait(false);
+                    }
                 }
                 finally
                 {
@@ -231,13 +288,14 @@ namespace WarlockCode.WarToolsAI
                 var usage = token != null ? _budget.Usage() : null;
                 var serialized = JsonSerializer.Serialize(data);
                 var truncated = serialized.Length > Security.MaxOutputChars;
+                if (cacheOn) _cache.Save(toolName, sessionId, inputMap, data);
                 return new WarToolEnvelope
                 {
                     Ok = true,
                     Tool = toolName,
                     Data = data,
                     Error = null,
-                    Meta = new WarToolMeta { DurationMs = Math.Max(1, sw.ElapsedMilliseconds), Truncated = truncated, CallsUsed = usage?.CallsUsed, CallsRemaining = usage?.CallsRemaining }
+                    Meta = PolicyMeta(new WarToolMeta { DurationMs = Math.Max(1, sw.ElapsedMilliseconds), Truncated = truncated, CallsUsed = usage?.CallsUsed, CallsRemaining = usage?.CallsRemaining })
                 };
             }
             catch (ToolExecutionException ex)
@@ -247,7 +305,7 @@ namespace WarlockCode.WarToolsAI
                     Ok = false,
                     Tool = toolName,
                     Error = new WarToolError { Code = ex.Code, Message = ex.Message, Recoverable = ex.Recoverable },
-                    Meta = new WarToolMeta { DurationMs = Math.Max(1, sw.ElapsedMilliseconds), Truncated = false }
+                    Meta = PolicyMeta(new WarToolMeta { DurationMs = Math.Max(1, sw.ElapsedMilliseconds), Truncated = false })
                 };
             }
             catch (Exception ex)
@@ -257,7 +315,7 @@ namespace WarlockCode.WarToolsAI
                     Ok = false,
                     Tool = toolName,
                     Error = new WarToolError { Code = "EXECUTION_ERROR", Message = ex.Message, Recoverable = true },
-                    Meta = new WarToolMeta { DurationMs = Math.Max(1, sw.ElapsedMilliseconds), Truncated = false }
+                    Meta = PolicyMeta(new WarToolMeta { DurationMs = Math.Max(1, sw.ElapsedMilliseconds), Truncated = false })
                 };
             }
         }

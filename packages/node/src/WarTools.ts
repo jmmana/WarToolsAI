@@ -1,6 +1,7 @@
 import { DEFAULT_WARTOOLS_CONFIG, getManifestTools, resolveSelectors } from './manifest.js';
 import { ToolExecutionError } from './runtime/errors.js';
 import { APPROVAL_HINT, ApprovalGate, BudgetGuard, withApprovalIdSchema, type RuntimeOptions } from './runtime/pipeline.js';
+import { IdempotencyCache, RetryPolicy, isTransient } from './runtime/retry.js';
 import { MemoryKvStore, MemoryTraceSink, type KvStore, type TraceSink } from './stores.js';
 import type { ToolContext } from './tools/context.js';
 import { TOOL_HANDLERS } from './tools/index.js';
@@ -31,6 +32,8 @@ export class WarTools {
   private readonly activeTools: Set<string>;
   private readonly gate: ApprovalGate;
   private readonly budget: BudgetGuard;
+  private readonly retry: RetryPolicy;
+  private readonly cache: IdempotencyCache;
 
   constructor(options: WarToolsOptions = {}) {
     this.catalog = getManifestTools();
@@ -48,6 +51,8 @@ export class WarTools {
     this.activeTools = resolveSelectors(this.catalog, this.config.preset, this.config.enable);
     this.gate = new ApprovalGate(options.runtime);
     this.budget = new BudgetGuard(options.runtime);
+    this.retry = new RetryPolicy(options.runtime);
+    this.cache = new IdempotencyCache(options.runtime);
   }
 
   static create(options: WarToolsOptions = {}): WarTools {
@@ -152,6 +157,12 @@ export class WarTools {
       };
     }
 
+    let attempts: number | undefined;
+    let cacheOn = false;
+    const policyMeta = (): { cacheHit?: boolean; attempts?: number } => ({
+      ...(cacheOn ? { cacheHit: false } : {}),
+      ...(attempts !== undefined ? { attempts } : {}),
+    });
     try {
       const gateSession = typeof input.sessionId === 'string' && input.sessionId ? input.sessionId : 'default';
       const gate = await this.gate.check(toolName, input, gateSession, descriptor.requiresApproval === true);
@@ -163,6 +174,26 @@ export class WarTools {
           error: gate.error,
           meta: { durationMs: Math.max(1, Math.round(performance.now() - start)), truncated: false, ...(gate.meta ?? {}) },
         };
+      }
+      cacheOn = this.cache.applies(descriptor);
+      if (cacheOn) {
+        const hit = this.cache.lookup(toolName, gateSession, gate.input);
+        if (hit) {
+          const u = this.budget.active ? this.budget.usage() : undefined;
+          const hs = JSON.stringify(hit.data);
+          return {
+            ok: true,
+            tool: toolName,
+            data: hit.data as T,
+            error: null,
+            meta: {
+              durationMs: Math.max(1, Math.round(performance.now() - start)),
+              truncated: hs.length > (this.config.security.maxOutputChars ?? 16000),
+              ...(u ? { callsUsed: u.callsUsed, ...(u.callsRemaining !== undefined ? { callsRemaining: u.callsRemaining } : {}) } : {}),
+              cacheHit: true,
+            },
+          };
+        }
       }
       let budgetMeta: { callsUsed: number; callsRemaining?: number } | undefined;
       if (this.budget.active) {
@@ -179,7 +210,21 @@ export class WarTools {
       }
       let data: T;
       try {
-        data = (await this.dispatch(toolName, gate.input)) as T;
+        if (this.retry.applies(descriptor)) {
+          attempts = 0;
+          for (;;) {
+            attempts++;
+            try {
+              data = (await this.dispatch(toolName, gate.input)) as T;
+              break;
+            } catch (e) {
+              if (!isTransient(e) || attempts >= this.retry.maxAttempts) throw e;
+              await this.retry.sleep(this.retry.delayMs(attempts));
+            }
+          }
+        } else {
+          data = (await this.dispatch(toolName, gate.input)) as T;
+        }
       } finally {
         if (this.budget.active) {
           this.budget.commit();
@@ -190,6 +235,7 @@ export class WarTools {
       const serialized = JSON.stringify(data);
       const maxChars = this.config.security.maxOutputChars ?? 16000;
       const truncated = serialized.length > maxChars;
+      if (cacheOn) this.cache.save(toolName, gateSession, gate.input, data);
       return {
         ok: true,
         tool: toolName,
@@ -199,6 +245,7 @@ export class WarTools {
           durationMs: Math.max(1, Math.round(performance.now() - start)),
           truncated,
           ...(budgetMeta ?? {}),
+          ...policyMeta(),
         },
       };
     } catch (err) {
@@ -219,7 +266,7 @@ export class WarTools {
           message: toolErr.message,
           recoverable: toolErr.recoverable,
         },
-        meta: { durationMs: Math.max(1, Math.round(performance.now() - start)), truncated: false },
+        meta: { durationMs: Math.max(1, Math.round(performance.now() - start)), truncated: false, ...policyMeta() },
       };
     }
   }

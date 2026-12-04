@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional, Set
 
 from .models import SecurityConfig, WarToolEnvelope, WarToolError, WarToolMeta, coerce_security_config
 from .stores import KvStore, MemoryKvStore, MemoryTraceSink, TraceSink
+from .runtime.retry import IdempotencyCache, RetryPolicy, is_transient
 from .runtime.pipeline import APPROVAL_HINT, ApprovalGate, BudgetGuard, with_approval_id_schema
 from .tools import ToolExecutionError, dispatch_tool
 
@@ -69,6 +70,8 @@ class WarTools:
         self.active_tools = resolve_selectors(self.catalog, self.presets, self.preset, self.enable)
         self._gate = ApprovalGate(runtime)
         self._budget = BudgetGuard(runtime)
+        self._retry = RetryPolicy(runtime)
+        self._cache = IdempotencyCache(runtime)
 
     @classmethod
     def create(
@@ -148,6 +151,16 @@ class WarTools:
             )
             return env.model_dump(by_alias=True)
 
+        attempts: Optional[int] = None
+        cache_on = False
+
+        def policy_meta(out: Dict[str, Any]) -> Dict[str, Any]:
+            if cache_on:
+                out["meta"]["cacheHit"] = False
+            if attempts is not None:
+                out["meta"]["attempts"] = attempts
+            return out
+
         try:
             sid = inp.get("sessionId")
             sid = sid if isinstance(sid, str) and sid else "default"
@@ -169,6 +182,28 @@ class WarTools:
                 )
                 return env.model_dump(by_alias=True)
             inp = gate["input"]
+            cache_on = self._cache.applies(descriptor)
+            if cache_on:
+                hit = self._cache.lookup(tool_name, sid, inp)
+                if hit is not None:
+                    hdata = hit["data"]
+                    hout = WarToolEnvelope(
+                        ok=True,
+                        tool=tool_name,
+                        data=hdata,
+                        error=None,
+                        meta=WarToolMeta(
+                            duration_ms=max(1, int((time.perf_counter() - start) * 1000)),
+                            truncated=len(json.dumps(hdata)) > self.security.max_output_chars,
+                        ),
+                    ).model_dump(by_alias=True)
+                    if self._budget.active:
+                        hu = self._budget.usage()
+                        hout["meta"]["callsUsed"] = hu["callsUsed"]
+                        if "callsRemaining" in hu:
+                            hout["meta"]["callsRemaining"] = hu["callsRemaining"]
+                    hout["meta"]["cacheHit"] = True
+                    return hout
             token = None
             if self._budget.active:
                 r = self._budget.reserve(tool_name, inp)
@@ -185,11 +220,25 @@ class WarTools:
                     return out
                 token = r["token"]
             try:
-                data = dispatch_tool(tool_name, inp, self.security, self.store, self.trace_sink, self.catalog, self.active_tools)
+                if self._retry.applies(descriptor):
+                    attempts = 0
+                    while True:
+                        attempts += 1
+                        try:
+                            data = dispatch_tool(tool_name, inp, self.security, self.store, self.trace_sink, self.catalog, self.active_tools)
+                            break
+                        except Exception as e:
+                            if not is_transient(e) or attempts >= self._retry.max_attempts:
+                                raise
+                            self._retry.sleep(self._retry.delay_ms(attempts))
+                else:
+                    data = dispatch_tool(tool_name, inp, self.security, self.store, self.trace_sink, self.catalog, self.active_tools)
             finally:
                 if token is not None:
                     self._budget.commit(token)
             serialized = json.dumps(data)
+            if cache_on:
+                self._cache.save(tool_name, sid, inp, data)
             truncated = len(serialized) > self.security.max_output_chars
             env = WarToolEnvelope(
                 ok=True,
@@ -204,7 +253,7 @@ class WarTools:
                 out["meta"]["callsUsed"] = u["callsUsed"]
                 if "callsRemaining" in u:
                     out["meta"]["callsRemaining"] = u["callsRemaining"]
-            return out
+            return policy_meta(out)
         except ToolExecutionError as err:
             env = WarToolEnvelope(
                 ok=False,
@@ -213,7 +262,7 @@ class WarTools:
                 error=WarToolError(code=err.code, message=err.message, recoverable=err.recoverable),
                 meta=WarToolMeta(duration_ms=max(1, int((time.perf_counter() - start) * 1000)), truncated=False),
             )
-            return env.model_dump(by_alias=True)
+            return policy_meta(env.model_dump(by_alias=True))
         except Exception as exc:
             env = WarToolEnvelope(
                 ok=False,
@@ -222,4 +271,4 @@ class WarTools:
                 error=WarToolError(code="EXECUTION_ERROR", message=str(exc), recoverable=True),
                 meta=WarToolMeta(duration_ms=max(1, int((time.perf_counter() - start) * 1000)), truncated=False),
             )
-            return env.model_dump(by_alias=True)
+            return policy_meta(env.model_dump(by_alias=True))

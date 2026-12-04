@@ -37,6 +37,8 @@ namespace WarlockCode.WarToolsAI.Tests
             _ = Task.Run(ServeAsync);
         }
 
+        private readonly HashSet<string> _flakySeen = new HashSet<string>();
+
         private static int GetFreePort()
         {
             var l = new TcpListener(IPAddress.Loopback, 0);
@@ -67,6 +69,20 @@ namespace WarlockCode.WarToolsAI.Tests
                         var json = Encoding.UTF8.GetBytes("{\"service\":\"wartools\",\"ok\":true}");
                         ctx.Response.ContentType = "application/json";
                         await ctx.Response.OutputStream.WriteAsync(json, 0, json.Length);
+                    }
+                    else if (path == "/flaky" || path == "/ratelimit")
+                    {
+                        var key = ctx.Request.Url?.PathAndQuery ?? path;
+                        bool first;
+                        lock (_flakySeen) first = _flakySeen.Add(key);
+                        if (path == "/ratelimit") ctx.Response.StatusCode = 429;
+                        else if (first) ctx.Response.StatusCode = 503;
+                        else
+                        {
+                            var json = Encoding.UTF8.GetBytes("{\"flaky\":\"ok\"}");
+                            ctx.Response.ContentType = "application/json";
+                            await ctx.Response.OutputStream.WriteAsync(json, 0, json.Length);
+                        }
                     }
                     else if (path == "/slow")
                     {
@@ -205,6 +221,12 @@ namespace WarlockCode.WarToolsAI.Tests
                             var mEl = JsonSerializer.SerializeToElement(res.Meta);
                             foreach (var mkk in mk.EnumerateArray())
                                 Assert.True(mEl.TryGetProperty(mkk.GetString()!, out _), $"{id}: meta missing {mkk.GetString()}");
+                        }
+                        if (expect.TryGetProperty("metaKeysAbsent", out var mka))
+                        {
+                            var mEl2 = JsonSerializer.SerializeToElement(res.Meta);
+                            foreach (var k in mka.EnumerateArray())
+                                Assert.False(mEl2.TryGetProperty(k.GetString()!, out _), $"{id}: meta unexpectedly has {k.GetString()}");
                         }
                         if (expect.TryGetProperty("metaEquals", out var me))
                         {
@@ -345,7 +367,32 @@ namespace WarlockCode.WarToolsAI.Tests
                     };
                 }
             }
-            return new RuntimeOptions { Approval = ap };
+            var opts = new RuntimeOptions { Approval = ap };
+            if (cfg.TryGetProperty("runtime", out var rt2))
+            {
+                if (rt2.TryGetProperty("retry", out var r))
+                {
+                    opts.Retry = new RetryOptions
+                    {
+                        Tools = r.TryGetProperty("tools", out var rtl) ? rtl.EnumerateArray().Select(x => x.GetString() ?? "").ToList() : null,
+                        MaxAttempts = r.TryGetProperty("maxAttempts", out var ma) ? ma.GetInt32() : (int?)null,
+                        BaseDelayMs = r.TryGetProperty("baseDelayMs", out var bd) ? bd.GetInt32() : (int?)null,
+                        MaxDelayMs = r.TryGetProperty("maxDelayMs", out var xd) ? xd.GetInt32() : (int?)null,
+                        Jitter = r.TryGetProperty("jitter", out var jt) ? jt.GetDouble() : (double?)null,
+                        AllowSideEffects = r.TryGetProperty("allowSideEffects", out var ase) && ase.GetBoolean()
+                    };
+                }
+                if (rt2.TryGetProperty("idempotency", out var idm))
+                {
+                    opts.Idempotency = new IdempotencyOptions
+                    {
+                        Tools = idm.TryGetProperty("tools", out var itl) ? itl.EnumerateArray().Select(x => x.GetString() ?? "").ToList() : null,
+                        TtlMs = idm.TryGetProperty("ttlMs", out var tt) ? tt.GetInt64() : (long?)null,
+                        AllowSideEffects = idm.TryGetProperty("allowSideEffects", out var ase2) && ase2.GetBoolean()
+                    };
+                }
+            }
+            return opts;
         }
 
         private static string JsString(JsonElement v) => v.ValueKind switch

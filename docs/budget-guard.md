@@ -9,6 +9,6 @@ Pipeline order: `resolve -> enabled -> approval -> budget.reserve -> dispatch ->
 - A dispatched call counts even if the tool fails. `TOOL_DISABLED`, unknown tools and `APPROVAL_*` outcomes never reach reserve.
 - A `costFn` that throws or returns a negative/non-finite number fails closed with `BUDGET_EXCEEDED`.
 - State lives in the `PolicyStateStore` keyed by `policyScope` (never the spoofable input `sessionId`), under `budget:calls`, `budget:cost`, `budget:tool:<name>`. `kv.*` and `state.checkpoint` cannot reset it.
-- Planned for #67 (not implemented): retries and cache hits will not consume extra budget.
+- Retries and cache hits do not consume extra budget (see [retry and idempotency](retry-idempotency.md)).
 
 Usage: `WarTools.budgetUsage()` (Node), `budget_usage()` (Python), `BudgetUsage()` (.NET) return `{callsUsed, callsRemaining?, costUsed}`. Successful and denied envelopes carry `meta.callsUsed` / `meta.callsRemaining` when a budget is configured.

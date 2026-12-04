@@ -20,5 +20,5 @@ res = kit.execute("time.now", {"timezone": "America/Bogota"})
 ```
 
 - `kit.execute(nombre, entrada)` es síncrono y devuelve el [envelope](envelope.md) como dict.
-- Opciones de runtime: `WarTools.create(runtime={"approval": {...}, "budget": {...}})`; `kit.approve(id)` / `kit.deny(id)`, `kit.budget_usage()`. Ver [approval gate](approval-gate.md) y [budget guard](budget-guard.md).
+- Opciones de runtime: `WarTools.create(runtime={"approval": {...}, "budget": {...}, "retry": {...}, "idempotency": {...}})`; `kit.approve(id)` / `kit.deny(id)`, `kit.budget_usage()`. Ver [approval gate](approval-gate.md) y [budget guard](budget-guard.md).
 - El paquete instala el comando `wartools-ai` (MCP por stdio).

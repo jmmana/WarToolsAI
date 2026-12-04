@@ -5,7 +5,7 @@
 - Manifiesto canónico y suites de contrato compartidas (`spec/`), con verificación de paridad en CI.
 - SDK Node/TypeScript, Python y .NET, publicados en npm, PyPI y NuGet (`0.1.2`).
 - Servidor MCP por stdio (Node, Python) y HTTP SSE (Node).
-- Approval gate ([#68](https://github.com/jmmana/WarToolsAI/issues/68)) y budget guard ([#66](https://github.com/jmmana/WarToolsAI/issues/66)).
+- Approval gate ([#68](https://github.com/jmmana/WarToolsAI/issues/68)) budget guard ([#66](https://github.com/jmmana/WarToolsAI/issues/66)) y reintentos/idempotencia ([#67](https://github.com/jmmana/WarToolsAI/issues/67)).
 - 59 herramientas en `main`, 54 en el último release; mira el [catálogo](catalog.md) para el estado por herramienta.
 
 ## Planeado
