@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
 from .models import SecurityConfig, WarToolEnvelope, WarToolError, WarToolMeta, coerce_security_config
+from .runtime.redacting_trace_sink import RedactingTraceSink
 from .stores import KvStore, MemoryKvStore, MemoryTraceSink, TraceSink
 from .runtime.retry import IdempotencyCache, RetryPolicy, is_transient
 from .runtime.pipeline import APPROVAL_HINT, ApprovalGate, BudgetGuard, with_approval_id_schema
@@ -66,7 +67,7 @@ class WarTools:
         self.enable = list(enable or [])
         self.security: SecurityConfig = coerce_security_config(security)
         self.store: KvStore = store or MemoryKvStore()
-        self.trace_sink: TraceSink = trace_sink or MemoryTraceSink()
+        self.trace_sink: TraceSink = RedactingTraceSink(trace_sink or MemoryTraceSink())
         self.active_tools = resolve_selectors(self.catalog, self.presets, self.preset, self.enable)
         self._gate = ApprovalGate(runtime)
         self._budget = BudgetGuard(runtime)

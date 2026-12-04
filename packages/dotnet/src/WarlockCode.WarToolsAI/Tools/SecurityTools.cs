@@ -12,6 +12,7 @@ namespace WarlockCode.WarToolsAI.Tools
         internal static void Register(IDictionary<string, ToolHandler> map)
         {
             map.Add("security.scan_prompt_injection", ToolRegistry.Sync(ScanPromptInjection));
+            map.Add("security.redact_secrets", ToolRegistry.Sync(RedactSecrets));
             map.Add("security.url_inspect", ToolRegistry.Sync(UrlInspect));
         }
 
@@ -26,6 +27,20 @@ namespace WarlockCode.WarToolsAI.Tools
             var riskLevel = flags.Count >= 2 ? "high" : flags.Count == 1 ? "medium" : "low";
             var sanitized = Regex.Replace(text, @"[\u200B-\u200F\u202A-\u202E\uFEFF]", "");
             return new { riskLevel, flags, sanitizedText = sanitized };
+        }
+
+        private static object RedactSecrets(ToolContext c)
+        {
+            if (!c.Input.TryGetValue("text", out var el) || el.ValueKind != System.Text.Json.JsonValueKind.String)
+                throw new ToolExecutionException("INVALID_INPUT", "text is required and must be a string.");
+            var text = el.GetString() ?? "";
+            if (text.Length > PatternEngine.MaxInputChars)
+                throw new ToolExecutionException("INVALID_INPUT", $"text exceeds {PatternEngine.MaxInputChars} characters.");
+            var r = PatternEngine.RedactSecrets(text);
+            var findings = new List<Dictionary<string, object>>();
+            var total = 0;
+            foreach (var f in r.Findings) { findings.Add(new Dictionary<string, object> { ["type"] = f.Type, ["count"] = f.Count }); total += f.Count; }
+            return new { redactedText = r.Text, count = total, findings };
         }
 
         private static object UrlInspect(ToolContext c)

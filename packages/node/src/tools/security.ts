@@ -1,8 +1,16 @@
 import net from 'node:net';
 import { isPrivateIp } from '../lib/net.js';
+import { MAX_INPUT_CHARS, redactSecrets } from '../lib/patterns.js';
+import { ToolExecutionError } from '../runtime/errors.js';
 import type { ToolHandlerMap } from './context.js';
 
 export const securityHandlers: ToolHandlerMap = {
+  'security.redact_secrets': ({ input }) => {
+    if (typeof input.text !== 'string') throw new ToolExecutionError('INVALID_INPUT', 'text is required and must be a string.');
+    if (input.text.length > MAX_INPUT_CHARS) throw new ToolExecutionError('INVALID_INPUT', `text exceeds ${MAX_INPUT_CHARS} characters.`);
+    const r = redactSecrets(input.text);
+    return { redactedText: r.text, count: r.findings.reduce((n, f) => n + f.count, 0), findings: r.findings };
+  },
   'security.scan_prompt_injection': ({ input }) => {
     const text = String(input.text ?? '');
     const flags: string[] = [];

@@ -8,7 +8,7 @@ Un runtime de herramientas y servidor [MCP](https://modelcontextprotocol.io) par
 
 ## ¿Qué es?
 
-Un catálogo de **59 utilidades pequeñas y deterministas** para agentes (reloj y zonas horarias, memoria clave-valor, scratchpad de planes, archivos en sandbox, web fetch protegido, JSON/CSV, hashes, detección de prompt injection...). 54 están en el último release (`0.1.2`); mira el [catálogo](catalog.md).
+Un catálogo de **60 utilidades pequeñas y deterministas** para agentes (reloj y zonas horarias, memoria clave-valor, scratchpad de planes, archivos en sandbox, web fetch protegido, JSON/CSV, hashes, detección de prompt injection...). 54 están en el último release (`0.1.2`); mira el [catálogo](catalog.md).
 
 | | Cómo | Úsalo cuando |
 | :--- | :--- | :--- |

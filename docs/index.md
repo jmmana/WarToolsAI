@@ -8,7 +8,7 @@ A tool runtime and [MCP](https://modelcontextprotocol.io) server for AI agents, 
 
 ## What is it?
 
-A catalog of **59 small, deterministic utilities** for agents (clock and timezones, key-value memory, planning scratchpad, sandboxed files, guarded web fetch, JSON/CSV tooling, hashing, prompt-injection scanning...). 54 of them are in the latest release (`0.1.2`); see the [catalog](catalog.md).
+A catalog of **60 small, deterministic utilities** for agents (clock and timezones, key-value memory, planning scratchpad, sandboxed files, guarded web fetch, JSON/CSV tooling, hashing, prompt-injection scanning...). 54 of them are in the latest release (`0.1.2`); see the [catalog](catalog.md).
 
 | | How | Use it when |
 | :--- | :--- | :--- |
