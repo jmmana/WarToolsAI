@@ -47,6 +47,12 @@ Activa más herramientas cuando las necesites: `--preset research`, o `--enable 
 | "¿Qué herramientas tienes?" | `catalog.search` lista solo las activadas |
 | "Lee el archivo notas.txt" | Rechazado con `TOOL_DISABLED`: `fs.read_file` está apagada hasta que la actives |
 
+## Pruébalo antes de instalar
+
+[![WarToolsAI MCP server](https://glama.ai/mcp/servers/jmmana/WarToolsAI/badges/score.svg)](https://glama.ai/mcp/servers/jmmana/WarToolsAI)
+
+El servidor está listado en [Glama](https://glama.ai/mcp/servers/jmmana/WarToolsAI). Ahí puedes ver sus herramientas y su puntuación de calidad, y probarlo en línea con el [MCP Inspector](https://glama.ai/mcp/inspector).
+
 ## Instalación y descargas
 
 La misma versión en los tres registros:

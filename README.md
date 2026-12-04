@@ -47,6 +47,12 @@ Turn on more tools when you need them: `--preset research`, or `--enable "time.*
 | "Which tools do you have?" | `catalog.search` lists only what is enabled |
 | "Read the file notes.txt" | Rejected with `TOOL_DISABLED`: `fs.read_file` is off until you enable it |
 
+## Try it before installing
+
+[![WarToolsAI MCP server](https://glama.ai/mcp/servers/jmmana/WarToolsAI/badges/score.svg)](https://glama.ai/mcp/servers/jmmana/WarToolsAI)
+
+The server is listed on [Glama](https://glama.ai/mcp/servers/jmmana/WarToolsAI). There you can browse its tools and see its quality score, and test it online with the [MCP Inspector](https://glama.ai/mcp/inspector).
+
 ## What is this?
 
 WarToolsAI is a catalog of **62 small, deterministic utilities** for agents (clock and timezones, key-value memory, planning scratchpad, safe file access, web fetch, JSON/CSV tooling, hashing, prompt-injection scanning…). You can use it in two ways:
