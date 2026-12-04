@@ -115,6 +115,23 @@ namespace WarlockCode.WarToolsAI.Tests
         }
 
         [Fact]
+        public void Vault_session_cap_evicts_closest_to_expiry_and_empty_id_is_rejected()
+        {
+            var t = new System.DateTime(2026, 1, 1, 0, 0, 0, System.DateTimeKind.Utc);
+            var v = new SecretVault(System.TimeSpan.FromSeconds(1), now: () => t, maxSessions: 2);
+            v.Open("a");
+            v.Add("a", "value-a");
+            t = t.AddMilliseconds(10);
+            v.Open("b");
+            v.Add("b", "value-b");
+            v.Open("c");
+            Assert.Equal("[SecretVault 1 entries]", v.ToString());
+            Assert.Equal("value-b", v.Restore("b", null, "<SECRET_1>"));
+            Assert.Throws<ToolExecutionException>(() => v.Restore("a", null, "<SECRET_1>"));
+            Assert.Throws<ToolExecutionException>(() => v.Restore("b", "", "<SECRET_1>"));
+        }
+
+        [Fact]
         public async Task Vault_values_never_reach_traces_or_vault_string()
         {
             var w = WarTools.Create(new WarToolsOptions { Preset = "none", Enable = new[] { "security.redact_secrets", "trace.log_event" } });

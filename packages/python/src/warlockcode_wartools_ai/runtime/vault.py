@@ -5,12 +5,20 @@ import re
 import secrets
 import threading
 import time
-from typing import Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from .._lib.errors import ToolExecutionError
 
 PLACEHOLDER_PREFIX = "<SECRET_"
-_PLACEHOLDER_RE = re.compile(r"<SECRET_([0-9]{1,6})>", re.ASCII)
+# Canonical placeholders only (no leading zeros): <SECRET_01> is not an alias of <SECRET_1>.
+_PLACEHOLDER_RE = re.compile(r"<SECRET_([1-9][0-9]{0,5})>", re.ASCII)
+
+# Calls whose result depends on (or mutates) the vault: never served from or saved to the idempotency cache.
+VAULT_TOOLS = ("security.restore_secrets", "security.vault_clear")
+
+
+def touches_vault(tool_name: str, inp: Dict[str, Any]) -> bool:
+    return tool_name in VAULT_TOOLS or (tool_name == "security.redact_secrets" and inp.get("vault") is True)
 
 
 def _locked(fn):  # type: ignore[no-untyped-def]
@@ -38,9 +46,16 @@ class SecretVault:
     It is not part of the KvStore, so snapshots, checkpoints and exported traces cannot contain it.
     """
 
-    def __init__(self, ttl_ms: int = 15 * 60_000, max_entries: int = 1000, now: Optional[Callable[[], float]] = None) -> None:
+    def __init__(
+        self,
+        ttl_ms: int = 15 * 60_000,
+        max_entries: int = 1000,
+        now: Optional[Callable[[], float]] = None,
+        max_sessions: int = 1000,
+    ) -> None:
         self._ttl_ms = ttl_ms
         self._max_entries = max_entries
+        self._max_sessions = max_sessions
         self._now = now or (lambda: time.time() * 1000.0)
         self._vaults: Dict[str, _Vault] = {}
         self._lock = threading.RLock()
@@ -56,6 +71,11 @@ class SecretVault:
     def open(self, session_id: str) -> str:
         v = self._live(session_id)
         if v is None:
+            # Expired vaults are dropped eagerly; past max_sessions the vault closest to expiry is evicted.
+            for s in list(self._vaults):
+                self._live(s)
+            while self._vaults and len(self._vaults) >= self._max_sessions:
+                del self._vaults[min(self._vaults, key=lambda k: self._vaults[k].expires_at)]
             v = _Vault(secrets.token_hex(16))
             self._vaults[session_id] = v
         v.expires_at = self._now() + self._ttl_ms

@@ -97,3 +97,21 @@ test('SecretVault: TTL expiry, count-only serialization, capacity, trace masking
   assert.ok(!JSON.stringify(w.exportTraces('q')).includes('Sup3rS3cret'));
   assert.ok(!JSON.stringify(w.getSessionSnapshot('q')).includes('Sup3rS3cret'));
 });
+
+test('SecretVault: session cap evicts the vault closest to expiry and sweeps expired ones', async () => {
+  const { SecretVault } = await import('../dist/esm/index.js');
+  let t = 0;
+  const v = new SecretVault({ ttlMs: 1000, maxSessions: 2, now: () => t });
+  v.open('a');
+  v.add('a', 'value-a');
+  t = 10;
+  v.open('b');
+  v.add('b', 'value-b');
+  v.open('c');
+  assert.equal(v.size('a'), 0);
+  assert.equal(v.size('b'), 1);
+  t = 1010;
+  v.open('d');
+  assert.equal(String(v), '[SecretVault 0 entries]');
+  assert.throws(() => v.restore('b', undefined, '<SECRET_1>'), /Unknown or expired vault/);
+});

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace WarlockCode.WarToolsAI
@@ -14,7 +15,13 @@ namespace WarlockCode.WarToolsAI
     public sealed class SecretVault
     {
         internal const string PlaceholderPrefix = "<SECRET_";
-        private static readonly Regex PlaceholderRe = new Regex("<SECRET_([0-9]{1,6})>", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2));
+        // Canonical placeholders only (no leading zeros): <SECRET_01> is not an alias of <SECRET_1>.
+        private static readonly Regex PlaceholderRe = new Regex("<SECRET_([1-9][0-9]{0,5})>", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2));
+
+        /// <summary>Calls whose result depends on (or mutates) the vault: never served from or saved to the idempotency cache.</summary>
+        internal static bool TouchesVault(string toolName, IReadOnlyDictionary<string, JsonElement> input) =>
+            toolName == "security.restore_secrets" || toolName == "security.vault_clear" ||
+            (toolName == "security.redact_secrets" && input.TryGetValue("vault", out var v) && v.ValueKind == JsonValueKind.True);
 
         private sealed class Vault
         {
@@ -28,12 +35,15 @@ namespace WarlockCode.WarToolsAI
         private readonly Dictionary<string, Vault> _vaults = new Dictionary<string, Vault>(StringComparer.Ordinal);
         private readonly TimeSpan _ttl;
         private readonly int _maxEntries;
+        private readonly int _maxSessions;
         private readonly Func<DateTime> _now;
 
-        public SecretVault(TimeSpan? ttl = null, int maxEntries = 1000, Func<DateTime>? now = null)
+        /// <param name="maxSessions">Max concurrent session vaults; past it the vault closest to expiry is evicted.</param>
+        public SecretVault(TimeSpan? ttl = null, int maxEntries = 1000, Func<DateTime>? now = null, int maxSessions = 1000)
         {
             _ttl = ttl ?? TimeSpan.FromMinutes(15);
             _maxEntries = maxEntries;
+            _maxSessions = maxSessions;
             _now = now ?? (() => DateTime.UtcNow);
         }
 
@@ -54,6 +64,10 @@ namespace WarlockCode.WarToolsAI
                 var v = Live(sessionId);
                 if (v == null)
                 {
+                    // Expired vaults are dropped eagerly; past maxSessions the vault closest to expiry is evicted.
+                    foreach (var s in _vaults.Keys.ToList()) Live(s);
+                    while (_vaults.Count > 0 && _vaults.Count >= _maxSessions)
+                        _vaults.Remove(_vaults.OrderBy(kv => kv.Value.ExpiresAt).First().Key);
                     var b = new byte[16];
                     using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(b);
                     v = new Vault { Id = string.Concat(b.Select(x => x.ToString("x2", System.Globalization.CultureInfo.InvariantCulture))) };
@@ -80,10 +94,12 @@ namespace WarlockCode.WarToolsAI
             }
         }
 
+        // Vault ids have a fixed, public length, so only the content comparison needs to be constant time.
         private static bool FixedTimeEquals(byte[] a, byte[] b)
         {
-            var diff = a.Length ^ b.Length;
-            for (var i = 0; i < a.Length; i++) diff |= a[i] ^ b[i % Math.Max(1, b.Length)];
+            if (a.Length != b.Length) return false;
+            var diff = 0;
+            for (var i = 0; i < a.Length; i++) diff |= a[i] ^ b[i];
             return diff == 0;
         }
 

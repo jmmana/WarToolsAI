@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional, Set
 
 from .models import SecurityConfig, WarToolEnvelope, WarToolError, WarToolMeta, coerce_security_config
 from .runtime.redacting_trace_sink import RedactingTraceSink
-from .runtime.vault import SecretVault
+from .runtime.vault import SecretVault, touches_vault
 from .stores import KvStore, MemoryKvStore, MemoryTraceSink, TraceSink
 from .runtime.retry import IdempotencyCache, RetryPolicy, is_transient
 from .runtime.pipeline import APPROVAL_HINT, ApprovalGate, BudgetGuard, with_approval_id_schema
@@ -185,7 +185,8 @@ class WarTools:
                 )
                 return env.model_dump(by_alias=True)
             inp = gate["input"]
-            cache_on = self._cache.applies(descriptor)
+            # Vault calls are never cached: a hit would return plaintext after vault_clear/TTL or skip filling the vault.
+            cache_on = self._cache.applies(descriptor) and not touches_vault(tool_name, inp)
             if cache_on:
                 hit = self._cache.lookup(tool_name, sid, inp)
                 if hit is not None:

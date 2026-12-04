@@ -212,7 +212,8 @@ namespace WarlockCode.WarToolsAI
                 }
                 inputMap = gate.Input!;
                 var sessionId = inputMap.TryGetValue("sessionId", out var sidEl) && sidEl.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(sidEl.GetString()) ? sidEl.GetString()! : "default";
-                cacheOn = _cache.Applies(descriptor);
+                // Vault calls are never cached: a hit would return plaintext after vault_clear/TTL or skip filling the vault.
+                cacheOn = _cache.Applies(descriptor) && !SecretVault.TouchesVault(toolName, inputMap);
                 if (cacheOn)
                 {
                     var hit = _cache.Lookup(toolName, sessionId, inputMap);

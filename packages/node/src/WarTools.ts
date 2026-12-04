@@ -2,7 +2,7 @@ import { DEFAULT_WARTOOLS_CONFIG, getManifestTools, resolveSelectors } from './m
 import { ToolExecutionError } from './runtime/errors.js';
 import { APPROVAL_HINT, ApprovalGate, BudgetGuard, withApprovalIdSchema, type RuntimeOptions } from './runtime/pipeline.js';
 import { IdempotencyCache, RetryPolicy, isTransient } from './runtime/retry.js';
-import { SecretVault } from './runtime/vault.js';
+import { SecretVault, touchesVault } from './runtime/vault.js';
 import { RedactingTraceSink } from './runtime/redacting-trace-sink.js';
 import { MemoryKvStore, MemoryTraceSink, type KvStore, type TraceSink } from './stores.js';
 import type { ToolContext } from './tools/context.js';
@@ -179,7 +179,8 @@ export class WarTools {
           meta: { durationMs: Math.max(1, Math.round(performance.now() - start)), truncated: false, ...(gate.meta ?? {}) },
         };
       }
-      cacheOn = this.cache.applies(descriptor);
+      // Vault calls are never cached: a hit would return plaintext after vault_clear/TTL or skip filling the vault.
+      cacheOn = this.cache.applies(descriptor) && !touchesVault(toolName, gate.input);
       if (cacheOn) {
         const hit = this.cache.lookup(toolName, gateSession, gate.input);
         if (hit) {
