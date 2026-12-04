@@ -120,6 +120,16 @@ def main() -> int:
             print(f"FAIL: .NET missing handlers: {missing_dotnet}", file=sys.stderr)
         return 1
 
+    packaged = ROOT / "packages" / "python" / "src" / "warlockcode_wartools_ai" / "registry-manifest.json"
+    if not packaged.exists() or packaged.read_text(encoding="utf-8") != MANIFEST_PATH.read_text(encoding="utf-8"):
+        print(
+            "FAIL: packages/python/src/warlockcode_wartools_ai/registry-manifest.json must be an exact copy of "
+            "spec/registry-manifest.json (the PyPI wheel ships it). Run: cp spec/registry-manifest.json "
+            "packages/python/src/warlockcode_wartools_ai/registry-manifest.json",
+            file=sys.stderr,
+        )
+        return 1
+
     print(
         f"OK: Verified {len(tools)} tools across {len(domains)} domains, {len(presets)} presets, "
         f"{len(contract_files)} contract files, and 100% tool parity across Node, Python, and .NET."

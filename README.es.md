@@ -18,6 +18,28 @@ WarToolsAI resuelve la saturación de contexto (*schema bloat*) y la exposición
 
 ---
 
+## Empieza en 1 minuto
+
+No hay que clonar nada. El servidor MCP corre directo desde npm con el preset `minimal` (9 herramientas: hora, una memoria clave-valor pequeña y el catálogo); todo lo demás queda apagado.
+
+[![Add to Cursor](https://img.shields.io/badge/Add%20to-Cursor-000000?style=for-the-badge&logo=cursor&logoColor=white)](https://cursor.com/en/install-mcp?name=wartools&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkB3YXJsb2NrY29kZS93YXJ0b29scy1haSIsIi0tcHJlc2V0IiwibWluaW1hbCJdfQ==) [![Install in VS Code](https://img.shields.io/badge/Install%20in-VS%20Code-007ACC?style=for-the-badge&logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522wartools%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540warlockcode%252Fwartools-ai%2522%252C%2522--preset%2522%252C%2522minimal%2522%255D%257D)
+
+| Cliente | Haz esto |
+| :--- | :--- |
+| **Claude Code** | `claude mcp add wartools -- npx -y @warlockcode/wartools-ai --preset minimal` |
+| **Claude Desktop** | Añade a `claude_desktop_config.json`: `{"mcpServers": {"wartools": {"command": "npx", "args": ["-y", "@warlockcode/wartools-ai", "--preset", "minimal"]}}}` |
+| **Cursor / VS Code** | Usa los botones de arriba |
+| **Python (`uvx`)** | `uvx --from warlockcode-wartools-ai wartools-ai --preset minimal` |
+
+Activa más herramientas cuando las necesites: `--preset research`, o `--enable "time.*,fs.read_file" --fs-root ./workspace`. Luego prueba esto en tu cliente:
+
+| Pega esto | Qué pasa |
+| :--- | :--- |
+| "¿Qué hora es en Tokio?" | Llama a `time.now` |
+| "Recuerda que mi día de despliegue es el viernes." | Lo guarda con `kv.set`; pregúntalo después y `kv.get` lo devuelve |
+| "¿Qué herramientas tienes?" | `catalog.search` lista solo las activadas |
+| "Lee el archivo notas.txt" | Rechazado con `TOOL_DISABLED`: `fs.read_file` está apagada hasta que la actives |
+
 ## Instalación y descargas
 
 La misma versión en los tres registros:

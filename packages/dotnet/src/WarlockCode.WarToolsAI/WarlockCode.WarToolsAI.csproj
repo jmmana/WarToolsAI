@@ -14,7 +14,7 @@
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
-    <None Include="..\..\..\..\spec\registry-manifest.json" Link="registry-manifest.json" CopyToOutputDirectory="PreserveNewest" Pack="true" PackagePath="contentFiles\any\any\spec\registry-manifest.json" />
+    <EmbeddedResource Include="..\..\..\..\spec\registry-manifest.json" LogicalName="registry-manifest.json" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">

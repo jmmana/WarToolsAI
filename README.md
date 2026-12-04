@@ -19,6 +19,28 @@ A tool runtime and [MCP](https://modelcontextprotocol.io) server for AI agents, 
 
 ---
 
+## Start in 1 minute
+
+Nothing to clone. The MCP server runs straight from npm with the `minimal` preset (9 tools: time, a tiny key-value memory and the catalog); everything else stays off.
+
+[![Add to Cursor](https://img.shields.io/badge/Add%20to-Cursor-000000?style=for-the-badge&logo=cursor&logoColor=white)](https://cursor.com/en/install-mcp?name=wartools&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkB3YXJsb2NrY29kZS93YXJ0b29scy1haSIsIi0tcHJlc2V0IiwibWluaW1hbCJdfQ==) [![Install in VS Code](https://img.shields.io/badge/Install%20in-VS%20Code-007ACC?style=for-the-badge&logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522wartools%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540warlockcode%252Fwartools-ai%2522%252C%2522--preset%2522%252C%2522minimal%2522%255D%257D)
+
+| Client | Do this |
+| :--- | :--- |
+| **Claude Code** | `claude mcp add wartools -- npx -y @warlockcode/wartools-ai --preset minimal` |
+| **Claude Desktop** | Add to `claude_desktop_config.json`: `{"mcpServers": {"wartools": {"command": "npx", "args": ["-y", "@warlockcode/wartools-ai", "--preset", "minimal"]}}}` |
+| **Cursor / VS Code** | Use the buttons above |
+| **Python (`uvx`)** | `uvx --from warlockcode-wartools-ai wartools-ai --preset minimal` |
+
+Turn on more tools when you need them: `--preset research`, or `--enable "time.*,fs.read_file" --fs-root ./workspace`. Then try these in your client:
+
+| Paste this | What happens |
+| :--- | :--- |
+| "What time is it in Tokyo?" | Calls `time.now` |
+| "Remember that my deploy day is Friday." | Stores it with `kv.set`; ask again later and `kv.get` brings it back |
+| "Which tools do you have?" | `catalog.search` lists only what is enabled |
+| "Read the file notes.txt" | Rejected with `TOOL_DISABLED`: `fs.read_file` is off until you enable it |
+
 ## What is this?
 
 WarToolsAI is a catalog of **54 small, deterministic utilities** for agents (clock and timezones, key-value memory, planning scratchpad, safe file access, web fetch, JSON/CSV tooling, hashing, prompt-injection scanning…). You can use it in two ways:
