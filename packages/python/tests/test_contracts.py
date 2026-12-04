@@ -32,6 +32,9 @@ def _make_store(kind, store_file):
     return JsonFileKvStore(str(store_file))
 
 
+_FLAKY_SEEN: set[str] = set()
+
+
 class _ContractHandler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:
         return
@@ -56,6 +59,24 @@ class _ContractHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(body)
+            return
+        if self.path.startswith("/flaky"):
+            # First request per distinct URL answers 503, later ones 200 (used by the retry contracts).
+            if self.path not in _FLAKY_SEEN:
+                _FLAKY_SEEN.add(self.path)
+                self.send_response(503)
+                self.end_headers()
+                self.wfile.write(b"unavailable")
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(b'{"flaky": "ok"}')
+            return
+        if self.path.startswith("/ratelimit"):
+            self.send_response(429)
+            self.end_headers()
+            self.wfile.write(b"slow down")
             return
         if self.path == "/slow":
             time.sleep(0.4)
@@ -211,6 +232,9 @@ class PythonContractsTest(unittest.TestCase):
 
                         for mk in expect.get("metaKeys") or []:
                             self.assertIn(mk, res["meta"], f"{case['id']} meta missing {mk}")
+
+                        for mk in expect.get("metaKeysAbsent") or []:
+                            self.assertNotIn(mk, res["meta"], f"{case['id']} meta unexpectedly has {mk}")
 
                         for k, v in (expect.get("metaEquals") or {}).items():
                             self.assertEqual(res["meta"].get(k), v, f"{case['id']} meta.{k}")

@@ -32,4 +32,4 @@ All 54 released schemas together are roughly **3,900 tokens**; a preset is a fra
 
 - [Quickstart](quickstart.md): running in one minute.
 - Guides: [Node/TypeScript](guide-node.md), [Python](guide-python.md), [.NET](guide-dotnet.md).
-- [Security model](security-model.md), [approval gate](approval-gate.md), [budget guard](budget-guard.md).
+- [Security model](security-model.md), [approval gate](approval-gate.md), [budget guard](budget-guard.md), [retry and idempotency](retry-idempotency.md).

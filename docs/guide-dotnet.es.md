@@ -20,5 +20,5 @@ var res = await kit.ExecuteAsync("time.now", new { timezone = "America/Bogota" }
 ```
 
 - `ExecuteAsync(nombre, entrada)` devuelve un `WarToolEnvelope` (ver [envelope](envelope.md)).
-- Opciones de runtime: `Runtime = new RuntimeOptions { Approval = ..., ... }`; `kit.Approve(id)`, `kit.BudgetUsage()`. Ver [approval gate](approval-gate.md) y [budget guard](budget-guard.md).
+- Opciones de runtime: `Runtime = new RuntimeOptions { Approval = ..., Budget = ..., Retry = ..., Idempotency = ... }`; `kit.Approve(id)`, `kit.BudgetUsage()`. Ver [approval gate](approval-gate.md) y [budget guard](budget-guard.md).
 - El paquete .NET es solo SDK; el servidor MCP viene en los paquetes Node y Python.

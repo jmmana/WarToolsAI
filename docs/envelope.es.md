@@ -12,7 +12,7 @@ Toda llamada, en cualquier SDK y por MCP, devuelve el mismo envelope:
 }
 ```
 
-`meta` también puede traer `approvalId` y `approvalExpiresAt` (approval gate) y `callsUsed` / `callsRemaining` (budget guard). La salida se limita a `maxOutputChars`; si se corta, `meta.truncated` es `true`.
+`meta` también puede traer `approvalId` y `approvalExpiresAt` (approval gate) y `callsUsed` / `callsRemaining` (budget guard), `cacheHit` / `attempts` ([reintentos e idempotencia](retry-idempotency.md)). La salida se limita a `maxOutputChars`; si se corta, `meta.truncated` es `true`.
 
 ## Códigos de error
 
@@ -25,6 +25,7 @@ Runtime y políticas:
 | `INVALID_INPUT` | La entrada no cumple el esquema. |
 | `APPROVAL_REQUIRED`, `APPROVAL_PENDING`, `APPROVAL_DENIED`, `APPROVAL_EXPIRED`, `APPROVAL_MISMATCH`, `APPROVAL_INVALID` | Ver [approval gate](approval-gate.md). |
 | `BUDGET_EXCEEDED` | Se alcanzó un límite de llamadas, por herramienta o de costo. Ver [budget guard](budget-guard.md). |
+| `RATE_LIMITED`, `UPSTREAM_UNAVAILABLE` | Fallos transitorios de `web.*` (HTTP 429, 502/503/504); se reintentan con opt-in. Ver [reintentos e idempotencia](retry-idempotency.md). |
 | `EXECUTION_ERROR`, `TIMEOUT` | La herramienta falló o excedió el tiempo. |
 
 Seguridad (ver [modelo de seguridad](security-model.md)): `SANDBOX_PATH_DENIED`, `DOMAIN_NOT_ALLOWED`, `PRIVATE_NETWORK_BLOCKED`, `UNSUPPORTED_PROTOCOL`, `REDIRECT_ERROR`, `TOO_MANY_REDIRECTS`, `DNS_RESOLUTION_FAILED`.

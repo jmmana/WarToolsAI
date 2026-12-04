@@ -9,6 +9,6 @@ Orden del pipeline: `resolve -> enabled -> approval -> budget.reserve -> dispatc
 - Una llamada despachada cuenta aunque la herramienta falle. `TOOL_DISABLED`, las herramientas desconocidas y los resultados `APPROVAL_*` nunca llegan a la reserva.
 - Un `costFn` que lanza una excepción o devuelve un número negativo o no finito falla cerrado con `BUDGET_EXCEEDED`.
 - El estado vive en el `PolicyStateStore`, indexado por `policyScope` (nunca por el `sessionId` de entrada, que es falsificable), bajo `budget:calls`, `budget:cost`, `budget:tool:<name>`. `kv.*` y `state.checkpoint` no pueden reiniciarlo.
-- Previsto para #67 (no implementado): los reintentos y los aciertos de caché no consumirán presupuesto adicional.
+- Los reintentos y los aciertos de caché no consumen presupuesto adicional (ver [reintentos e idempotencia](retry-idempotency.md)).
 
 Uso: `WarTools.budgetUsage()` (Node), `budget_usage()` (Python), `BudgetUsage()` (.NET) devuelven `{callsUsed, callsRemaining?, costUsed}`. Los envelopes exitosos y los denegados incluyen `meta.callsUsed` / `meta.callsRemaining` cuando hay un presupuesto configurado.

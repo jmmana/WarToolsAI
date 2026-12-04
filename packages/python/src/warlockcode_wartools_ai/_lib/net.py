@@ -116,17 +116,23 @@ def safe_fetch_text(
                 raise ToolExecutionError("REDIRECT_ERROR", "Redirect response missing Location header.")
             current_url = urllib.parse.urljoin(current_url, redir.location)
             continue
+        except urllib.error.HTTPError as err:
+            if err.code == 429:
+                raise ToolExecutionError("RATE_LIMITED", "Remote server answered 429 Too Many Requests.", True, True)
+            if err.code in (502, 503, 504):
+                raise ToolExecutionError("UPSTREAM_UNAVAILABLE", f"Remote server answered {err.code}.", True, True)
+            raise ToolExecutionError("HTTP_REQUEST_FAILED", str(err.reason))
         except urllib.error.URLError as err:
             if isinstance(err.reason, (socket.timeout, TimeoutError)) or "timed out" in str(err.reason).lower():
-                raise ToolExecutionError("TIMEOUT", f"HTTP request exceeded {int(timeout_ms)}ms timeout.")
-            raise ToolExecutionError("HTTP_REQUEST_FAILED", str(err.reason))
+                raise ToolExecutionError("TIMEOUT", f"HTTP request exceeded {int(timeout_ms)}ms timeout.", True, True)
+            raise ToolExecutionError("HTTP_REQUEST_FAILED", str(err.reason), True, True)
         except (socket.timeout, TimeoutError):
-            raise ToolExecutionError("TIMEOUT", f"HTTP request exceeded {int(timeout_ms)}ms timeout.")
+            raise ToolExecutionError("TIMEOUT", f"HTTP request exceeded {int(timeout_ms)}ms timeout.", True, True)
         except ToolExecutionError:
             raise
         except Exception as exc:
             if "timed out" in str(exc).lower():
-                raise ToolExecutionError("TIMEOUT", f"HTTP request exceeded {int(timeout_ms)}ms timeout.")
-            raise ToolExecutionError("HTTP_REQUEST_FAILED", str(exc))
+                raise ToolExecutionError("TIMEOUT", f"HTTP request exceeded {int(timeout_ms)}ms timeout.", True, True)
+            raise ToolExecutionError("HTTP_REQUEST_FAILED", str(exc), True, True)
 
     raise ToolExecutionError("TOO_MANY_REDIRECTS", "Exceeded maximum allowed redirects.")

@@ -31,6 +31,8 @@ namespace WarlockCode.WarToolsAI
         public string? PolicyScope { get; set; }
         public Func<long>? Now { get; set; }
         public BudgetOptions? Budget { get; set; }
+        public RetryOptions? Retry { get; set; }
+        public IdempotencyOptions? Idempotency { get; set; }
     }
 
     public sealed class BudgetOptions

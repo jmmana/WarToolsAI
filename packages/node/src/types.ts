@@ -16,6 +16,7 @@ export interface ToolDescriptor {
   approxSchemaTokens: number;
   executionScope: 'local' | 'server';
   requiresApproval?: boolean;
+  sideEffects?: boolean;
 }
 
 export interface PresetDefinition {
@@ -59,6 +60,8 @@ export interface WarToolEnvelope<T = unknown> {
     approvalExpiresAt?: string;
     callsUsed?: number;
     callsRemaining?: number;
+    cacheHit?: boolean;
+    attempts?: number;
   };
 }
 

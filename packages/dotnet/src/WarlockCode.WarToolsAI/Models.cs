@@ -71,6 +71,14 @@ namespace WarlockCode.WarToolsAI
         [JsonPropertyName("callsRemaining")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public long? CallsRemaining { get; set; }
+
+        [JsonPropertyName("cacheHit")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? CacheHit { get; set; }
+
+        [JsonPropertyName("attempts")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? Attempts { get; set; }
     }
 
     public sealed class WarToolEnvelope
@@ -111,6 +119,9 @@ namespace WarlockCode.WarToolsAI
         [JsonPropertyName("requiresApproval")]
         public bool RequiresApproval { get; set; }
 
+        [JsonPropertyName("sideEffects")]
+        public bool SideEffects { get; set; }
+
         [JsonPropertyName("inputSchema")]
         public Dictionary<string, object?> InputSchema { get; set; } = new Dictionary<string, object?>();
     }
@@ -143,12 +154,15 @@ namespace WarlockCode.WarToolsAI
     {
         public string Code { get; }
         public bool Recoverable { get; }
+        /// <summary>True for failures worth retrying (network, rate limit, 5xx); only these are retried by runtime.retry.</summary>
+        public bool Transient { get; }
 
-        public ToolExecutionException(string code, string message, bool recoverable = true)
+        public ToolExecutionException(string code, string message, bool recoverable = true, bool transient = false)
             : base(message)
         {
             Code = code;
             Recoverable = recoverable;
+            Transient = transient;
         }
     }
 }

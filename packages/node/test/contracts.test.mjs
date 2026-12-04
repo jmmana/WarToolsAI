@@ -31,6 +31,8 @@ function makeStore(kind, storeFile) {
   return new esmPkg.JsonFileKvStore(storeFile);
 }
 
+const flakySeen = new Set();
+
 function startLocalTestServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
@@ -55,6 +57,23 @@ function startLocalTestServer() {
       if (req.url === '/api/data') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ service: 'wartools', ok: true }));
+        return;
+      }
+      if (req.url.startsWith('/flaky')) {
+        // First request per distinct URL answers 503, later ones 200 (used by the retry contracts).
+        if (!flakySeen.has(req.url)) {
+          flakySeen.add(req.url);
+          res.writeHead(503);
+          res.end('unavailable');
+          return;
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ flaky: 'ok' }));
+        return;
+      }
+      if (req.url.startsWith('/ratelimit')) {
+        res.writeHead(429);
+        res.end('slow down');
         return;
       }
       if (req.url === '/slow') {
@@ -218,6 +237,10 @@ for (const file of contractFiles) {
 
         for (const k of c.expect.metaKeys ?? []) {
           assert.ok(k in res.meta, `${c.id}: meta missing key ${k}`);
+        }
+
+        for (const k of c.expect.metaKeysAbsent ?? []) {
+          assert.ok(!(k in res.meta), `${c.id}: meta unexpectedly has key ${k}`);
         }
 
         if (c.expect.metaEquals) {

@@ -104,6 +104,12 @@ export async function safeFetchText(
         continue;
       }
 
+      if (response.status === 429) {
+        throw new ToolExecutionError('RATE_LIMITED', 'Remote server answered 429 Too Many Requests.', true, true);
+      }
+      if (response.status === 502 || response.status === 503 || response.status === 504) {
+        throw new ToolExecutionError('UPSTREAM_UNAVAILABLE', `Remote server answered ${response.status}.`, true, true);
+      }
       const contentType = response.headers.get('content-type') ?? 'text/plain';
       const maxBytes = Math.max(security.maxOutputChars * 4, 64000);
       const buffer = await response.arrayBuffer();
@@ -117,9 +123,9 @@ export async function safeFetchText(
   } catch (err) {
     if (err instanceof ToolExecutionError) throw err;
     if (err instanceof Error && err.name === 'AbortError') {
-      throw new ToolExecutionError('TIMEOUT', `HTTP request exceeded ${timeoutMs}ms timeout.`);
+      throw new ToolExecutionError('TIMEOUT', `HTTP request exceeded ${timeoutMs}ms timeout.`, true, true);
     }
-    throw new ToolExecutionError('HTTP_REQUEST_FAILED', err instanceof Error ? err.message : 'Network request failed.');
+    throw new ToolExecutionError('HTTP_REQUEST_FAILED', err instanceof Error ? err.message : 'Network request failed.', true, true);
   } finally {
     clearTimeout(timer);
   }

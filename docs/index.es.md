@@ -32,4 +32,4 @@ Los 54 esquemas publicados juntos suman unos **3,900 tokens**; un preset es una 
 
 - [Empezar](quickstart.md): funcionando en un minuto.
 - Guías: [Node/TypeScript](guide-node.md), [Python](guide-python.md), [.NET](guide-dotnet.md).
-- [Modelo de seguridad](security-model.md), [approval gate](approval-gate.md), [budget guard](budget-guard.md).
+- [Modelo de seguridad](security-model.md), [approval gate](approval-gate.md), [budget guard](budget-guard.md), [reintentos e idempotencia](retry-idempotency.md).

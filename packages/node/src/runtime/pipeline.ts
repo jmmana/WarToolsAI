@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { argsHash } from '../lib/canonical.js';
+import type { IdempotencyOptions, RetryOptions } from './retry.js';
 import { MemoryPolicyStateStore, type PolicyStateStore } from './policy-store.js';
 
 const DEFAULT_TTL_MS = 300_000;
@@ -39,6 +40,8 @@ export interface RuntimeOptions {
   policyScope?: string;
   now?: () => number;
   budget?: BudgetOptions;
+  retry?: RetryOptions;
+  idempotency?: IdempotencyOptions;
 }
 
 export interface BudgetOptions {
