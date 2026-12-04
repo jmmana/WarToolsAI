@@ -209,6 +209,7 @@ Output is capped by `maxOutputChars`; when it is cut, `meta.truncated` is `true`
 | ✅ | `text.diff` | text | P1 | Generate a line-by-line unified diff between original and updated text. |
 | ✅ | `text.apply_patch` | text | P1 | Apply a unified diff to text, tolerating line offsets and CRLF; fails atomically with… |
 | ✅ | `text.rerank_chunks` | text | P1 | Rerank text chunks against a query with deterministic BM25 (no embeddings, no network). |
+| ✅ | `text.summarize_extractive` | text | P2 | Reduce a long text to its N most representative sentences (TF-IDF cosine centrality, optional query bias), preserving order and generating no new text. |
 | ✅ | `doc.detect_type` | doc | P2 | Detect document type (json, csv, markdown, html, yaml, code, text, empty) from the first 512… |
 | ✅ | `math.eval` | math | P2 | Safely evaluate arithmetic expressions and math functions using a recursive-descent AST. |
 | ✅ | `math.stats` | math | P2 | Compute descriptive statistics (count, sum, mean, median, min, max, stdDev, p95). |

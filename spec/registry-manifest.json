@@ -4,7 +4,7 @@
     "requiresApproval": "Optional per-tool boolean. When true the runtime approval gate (runtime.approval.mode != 'off') blocks the call until a host approves a single-use approvalId bound to tool + argsHash."
   },
   "defaultState": "off",
-  "totalTools": 55,
+  "totalTools": 56,
   "presets": [
     {
       "name": "none",
@@ -760,6 +760,32 @@
     },
     {
       "issueNumber": 58, "name": "text.rerank_chunks", "domain": "text", "priority": "P1", "dependencies": "none", "summary": "Rerank text chunks against a query with deterministic BM25 (no embeddings, no network).", "inputSignature": "{ query: string, chunks: (string | { id?: string, text: string })[], topK?: number }", "outputSignature": "{ ranked: { index, id?, score, text }[], totalChunks }", "inputSchema": { "type": "object", "required": ["query", "chunks"], "properties": { "query": { "type": "string" }, "chunks": { "type": "array", "description": "Strings or { id?, text } objects (max 1000)" }, "topK": { "type": "integer", "description": "Return only the best K chunks" } } }, "outputSchema": { "type": "object", "required": ["ranked", "totalChunks"] }, "sampleInput": { "query": "cat", "chunks": ["dog", "cat"] }, "approxSchemaTokens": 90, "executionScope": "server" },
+    {
+      "issueNumber": 57,
+      "name": "text.summarize_extractive",
+      "domain": "text",
+      "priority": "P2",
+      "dependencies": "none",
+      "summary": "Reduce a long text to its N most representative sentences (TF-IDF cosine centrality, optional query bias), preserving original order and generating no new text.",
+      "inputSignature": "{ text: string, maxSentences?: number, queryBias?: string }",
+      "outputSignature": "{ compressedText, compressionRatio, selectedIndices }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string", "description": "Text to compress (max 200000 chars, max 1000 sentences)" },
+          "maxSentences": { "type": "integer", "description": "Sentences to keep (default 3)" },
+          "queryBias": { "type": "string", "description": "Optional question; favors sentences close to it" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["compressedText", "compressionRatio", "selectedIndices"]
+      },
+      "sampleInput": { "text": "Cats purr. Dogs bark. Cats and dogs play." },
+      "approxSchemaTokens": 100,
+      "executionScope": "server"
+    },
     {
       "issueNumber": 63,
       "name": "doc.detect_type",

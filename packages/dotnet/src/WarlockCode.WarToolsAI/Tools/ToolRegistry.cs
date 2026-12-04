@@ -23,6 +23,7 @@ namespace WarlockCode.WarToolsAI.Tools
             TextTools.Register(map);
             TextPatchTools.Register(map);
             TextRerankTools.Register(map);
+            TextSummarizeTools.Register(map);
             MathTools.Register(map);
             CsvTools.Register(map);
             FsTools.Register(map);
