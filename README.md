@@ -37,7 +37,7 @@ For scale: all 50 tool schemas together are roughly **3,900 tokens** (`approxSch
 
 ## Quick start
 
-> **Status:** `0.1.0`, not yet published to npm / PyPI / NuGet. Install from source for now.
+> **Status:** `0.1.2`, published on all three registries: `npm i @warlockcode/wartools-ai` · `pip install warlockcode-wartools-ai` · `dotnet add package WarlockCode.WarToolsAI`.
 
 ```bash
 git clone https://github.com/jmmana/WarToolsAI.git && cd WarToolsAI
