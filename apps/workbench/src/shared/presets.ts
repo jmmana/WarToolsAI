@@ -1,4 +1,4 @@
-import manifest from '../../spec/registry-manifest.json';
+import manifest from '../../../../spec/registry-manifest.json';
 import type { PresetDefinition, PresetName, ToolDescriptor, WarToolsConfig } from './types';
 
 export const PRESET_DEFINITIONS: PresetDefinition[] = manifest.presets as PresetDefinition[];

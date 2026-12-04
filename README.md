@@ -349,7 +349,7 @@ Details and threat model: [`docs/security-model.md`](./docs/security-model.md). 
 | Node / TypeScript SDK + MCP | `packages/node` → `@warlockcode/wartools-ai` |
 | Python SDK + MCP (stdio) | `packages/python` → `warlockcode-wartools-ai` |
 | .NET SDK | `packages/dotnet` → `WarlockCode.WarToolsAI` |
-| Workbench (catalog, playground, policy export) | `src/` + `server.ts`, `npm run dev` → port 3000 |
+| Workbench (catalog, playground, policy export) | `apps/workbench/`, `npm run dev` → port 3000 |
 | Parity check and CI | `scripts/sync-manifest.py`, `.github/workflows/` |
 
 The three SDKs implement every tool independently and must pass the **same JSON contract suites**; `sync-manifest.py` fails CI if the manifest, contracts or any language drift apart. Architecture: [`docs/architecture.md`](./docs/architecture.md).

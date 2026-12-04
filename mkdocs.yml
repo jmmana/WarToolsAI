@@ -39,3 +39,6 @@ nav:
   - Architecture: architecture.md
   - Roadmap: roadmap.md
   - Contributing: contributing.md
+
+exclude_docs: |
+  internal/
