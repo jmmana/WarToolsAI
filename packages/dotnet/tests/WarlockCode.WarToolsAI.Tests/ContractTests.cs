@@ -9,6 +9,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Threading.Tasks;
 using WarlockCode.WarToolsAI;
+using WarlockCode.WarToolsAI.Sqlite;
 using Xunit;
 
 namespace WarlockCode.WarToolsAI.Tests
@@ -18,6 +19,13 @@ namespace WarlockCode.WarToolsAI.Tests
         private static readonly JsonSerializerOptions RawJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
         private readonly HttpListener _listener;
         private readonly string _baseUrl;
+
+        private static IKvStore? MakeStore(JsonElement c, string storeFile)
+        {
+            if (!c.TryGetProperty("persistentStore", out var ps)) return null;
+            if (ps.ValueKind == JsonValueKind.String && ps.GetString() == "sqlite") return new SqliteKvStore(storeFile + ".db");
+            return ps.ValueKind == JsonValueKind.True ? new JsonFileKvStore(storeFile) : null;
+        }
 
         public ContractTests()
         {
@@ -141,7 +149,7 @@ namespace WarlockCode.WarToolsAI.Tests
                                 : Array.Empty<string>(),
                             Security = sec,
                             Runtime = BuildRuntime(cfg),
-                            Store = c.TryGetProperty("persistentStore", out var ps) && ps.GetBoolean() ? new JsonFileKvStore(storeFile) : null,
+                            Store = MakeStore(c, storeFile),
                             TraceSink = c.TryGetProperty("useTraceSink", out var ts) && ts.GetBoolean() ? new FileTraceSink(traceFile) : null
                         });
 
