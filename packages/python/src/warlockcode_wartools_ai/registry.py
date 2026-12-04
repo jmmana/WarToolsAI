@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional, Set
 
 from .models import SecurityConfig, WarToolEnvelope, WarToolError, WarToolMeta, coerce_security_config
 from .stores import KvStore, MemoryKvStore, MemoryTraceSink, TraceSink
-from .runtime.pipeline import APPROVAL_HINT, ApprovalGate, with_approval_id_schema
+from .runtime.pipeline import APPROVAL_HINT, ApprovalGate, BudgetGuard, with_approval_id_schema
 from .tools import ToolExecutionError, dispatch_tool
 
 
@@ -68,6 +68,7 @@ class WarTools:
         self.trace_sink: TraceSink = trace_sink or MemoryTraceSink()
         self.active_tools = resolve_selectors(self.catalog, self.presets, self.preset, self.enable)
         self._gate = ApprovalGate(runtime)
+        self._budget = BudgetGuard(runtime)
 
     @classmethod
     def create(
@@ -104,6 +105,9 @@ class WarTools:
 
     def export_traces(self, session_id: str = "default") -> List[Dict[str, Any]]:
         return self.trace_sink.export(session_id)
+
+    def budget_usage(self) -> Dict[str, Any]:
+        return self._budget.usage()
 
     def approve(self, approval_id: str) -> bool:
         """Host-side approval of a pending approvalId. Never exposed as an LLM tool."""
@@ -165,7 +169,26 @@ class WarTools:
                 )
                 return env.model_dump(by_alias=True)
             inp = gate["input"]
-            data = dispatch_tool(tool_name, inp, self.security, self.store, self.trace_sink, self.catalog, self.active_tools)
+            token = None
+            if self._budget.active:
+                r = self._budget.reserve(tool_name, inp)
+                if not r["ok"]:
+                    berr = r["error"]
+                    out = WarToolEnvelope(
+                        ok=False,
+                        tool=tool_name,
+                        data=None,
+                        error=WarToolError(code=berr["code"], message=berr["message"], recoverable=berr["recoverable"]),
+                        meta=WarToolMeta(duration_ms=max(1, int((time.perf_counter() - start) * 1000)), truncated=False),
+                    ).model_dump(by_alias=True)
+                    out["meta"].update(r["meta"])
+                    return out
+                token = r["token"]
+            try:
+                data = dispatch_tool(tool_name, inp, self.security, self.store, self.trace_sink, self.catalog, self.active_tools)
+            finally:
+                if token is not None:
+                    self._budget.commit(token)
             serialized = json.dumps(data)
             truncated = len(serialized) > self.security.max_output_chars
             env = WarToolEnvelope(
@@ -175,7 +198,13 @@ class WarTools:
                 error=None,
                 meta=WarToolMeta(duration_ms=max(1, int((time.perf_counter() - start) * 1000)), truncated=truncated),
             )
-            return env.model_dump(by_alias=True)
+            out = env.model_dump(by_alias=True)
+            if token is not None:
+                u = self._budget.usage()
+                out["meta"]["callsUsed"] = u["callsUsed"]
+                if "callsRemaining" in u:
+                    out["meta"]["callsRemaining"] = u["callsRemaining"]
+            return out
         except ToolExecutionError as err:
             env = WarToolEnvelope(
                 ok=False,

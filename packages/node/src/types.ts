@@ -57,6 +57,8 @@ export interface WarToolEnvelope<T = unknown> {
     truncated: boolean;
     approvalId?: string;
     approvalExpiresAt?: string;
+    callsUsed?: number;
+    callsRemaining?: number;
   };
 }
 

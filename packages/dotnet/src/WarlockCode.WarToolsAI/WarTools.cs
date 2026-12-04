@@ -19,6 +19,7 @@ namespace WarlockCode.WarToolsAI
         public IReadOnlyList<PresetDescriptor> Presets { get; }
         private readonly HashSet<string> _activeTools;
         private readonly ApprovalGate _gate;
+        private readonly BudgetGuard _budget;
 
         private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
         {
@@ -36,6 +37,7 @@ namespace WarlockCode.WarToolsAI
             TraceSink = opts.TraceSink ?? new MemoryTraceSink();
             _activeTools = ResolveSelectors(Catalog, Presets, opts.Preset, opts.Enable);
             _gate = new ApprovalGate(opts.Runtime);
+            _budget = new BudgetGuard(opts.Runtime);
         }
 
         public static WarTools Create(WarToolsOptions? options = null) => new WarTools(options);
@@ -121,6 +123,8 @@ namespace WarlockCode.WarToolsAI
         public bool IsEnabled(string toolName) => _activeTools.Contains(toolName);
 
         /// <summary>Host-side approval of a pending approvalId. Never exposed as an LLM tool.</summary>
+        public BudgetUsageInfo BudgetUsage() => _budget.Usage();
+
         public bool Approve(string approvalId) => !string.IsNullOrEmpty(approvalId) && _gate.Approve(approvalId);
         public bool Deny(string approvalId) => !string.IsNullOrEmpty(approvalId) && _gate.Deny(approvalId);
         public List<TraceEvent> ExportTraces(string sessionId = "default") => TraceSink.Export(sessionId);
@@ -182,7 +186,37 @@ namespace WarlockCode.WarToolsAI
                     };
                 }
                 inputMap = gate.Input!;
-                var data = await ToolRegistry.DispatchAsync(toolName, new ToolContext(inputMap, Security, Store, TraceSink, Catalog, _activeTools)).ConfigureAwait(false);
+                BudgetResult? token = null;
+                if (_budget.Active)
+                {
+                    token = _budget.Reserve(toolName, inputMap);
+                    if (!token.Ok)
+                    {
+                        return new WarToolEnvelope
+                        {
+                            Ok = false,
+                            Tool = toolName,
+                            Error = token.Error,
+                            Meta = new WarToolMeta
+                            {
+                                DurationMs = Math.Max(1, sw.ElapsedMilliseconds),
+                                Truncated = false,
+                                CallsUsed = token.CallsUsed,
+                                CallsRemaining = token.CallsRemaining
+                            }
+                        };
+                    }
+                }
+                object? data;
+                try
+                {
+                    data = await ToolRegistry.DispatchAsync(toolName, new ToolContext(inputMap, Security, Store, TraceSink, Catalog, _activeTools)).ConfigureAwait(false);
+                }
+                finally
+                {
+                    if (token != null) _budget.Commit(token);
+                }
+                var usage = token != null ? _budget.Usage() : null;
                 var serialized = JsonSerializer.Serialize(data);
                 var truncated = serialized.Length > Security.MaxOutputChars;
                 return new WarToolEnvelope
@@ -191,7 +225,7 @@ namespace WarlockCode.WarToolsAI
                     Tool = toolName,
                     Data = data,
                     Error = null,
-                    Meta = new WarToolMeta { DurationMs = Math.Max(1, sw.ElapsedMilliseconds), Truncated = truncated }
+                    Meta = new WarToolMeta { DurationMs = Math.Max(1, sw.ElapsedMilliseconds), Truncated = truncated, CallsUsed = usage?.CallsUsed, CallsRemaining = usage?.CallsRemaining }
                 };
             }
             catch (ToolExecutionException ex)

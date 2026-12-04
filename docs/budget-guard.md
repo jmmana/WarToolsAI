@@ -11,4 +11,4 @@ Pipeline order: `resolve -> enabled -> approval -> budget.reserve -> dispatch ->
 - State lives in the `PolicyStateStore` keyed by `policyScope` (never the spoofable input `sessionId`), under `budget:calls`, `budget:cost`, `budget:tool:<name>`. `kv.*` and `state.checkpoint` cannot reset it.
 - Planned for #67 (not implemented): retries and cache hits will not consume extra budget.
 
-Status: BudgetGuard classes exist in all three SDK pipelines. Wiring into `execute()`, `meta` fields and `budgetUsage()` is pending.
+Usage: `WarTools.budgetUsage()` (Node), `budget_usage()` (Python), `BudgetUsage()` (.NET) return `{callsUsed, callsRemaining?, costUsed}`. Successful and denied envelopes carry `meta.callsUsed` / `meta.callsRemaining` when a budget is configured.

@@ -63,6 +63,14 @@ namespace WarlockCode.WarToolsAI
         [JsonPropertyName("approvalExpiresAt")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? ApprovalExpiresAt { get; set; }
+
+        [JsonPropertyName("callsUsed")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public long? CallsUsed { get; set; }
+
+        [JsonPropertyName("callsRemaining")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public long? CallsRemaining { get; set; }
     }
 
     public sealed class WarToolEnvelope
