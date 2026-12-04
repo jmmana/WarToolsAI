@@ -14,14 +14,36 @@ A tool runtime and [MCP](https://modelcontextprotocol.io) server for AI agents, 
 [![CI .NET](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-dotnet.yml/badge.svg)](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-dotnet.yml)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
-[English](./README.md) · [Español](./README.es.md)
+**[Docs](https://jmmana.github.io/WarToolsAI/)** · [English](./README.md) · [Español](./README.es.md)
 </div>
 
 ---
 
+## Start in 1 minute
+
+Nothing to clone. The MCP server runs straight from npm with the `minimal` preset (9 tools: time, a tiny key-value memory and the catalog); everything else stays off.
+
+[![Add to Cursor](https://img.shields.io/badge/Add%20to-Cursor-000000?style=for-the-badge&logo=cursor&logoColor=white)](https://cursor.com/en/install-mcp?name=wartools&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkB3YXJsb2NrY29kZS93YXJ0b29scy1haSIsIi0tcHJlc2V0IiwibWluaW1hbCJdfQ==) [![Install in VS Code](https://img.shields.io/badge/Install%20in-VS%20Code-007ACC?style=for-the-badge&logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522wartools%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540warlockcode%252Fwartools-ai%2522%252C%2522--preset%2522%252C%2522minimal%2522%255D%257D)
+
+| Client | Do this |
+| :--- | :--- |
+| **Claude Code** | `claude mcp add wartools -- npx -y @warlockcode/wartools-ai --preset minimal` |
+| **Claude Desktop** | Add to `claude_desktop_config.json`: `{"mcpServers": {"wartools": {"command": "npx", "args": ["-y", "@warlockcode/wartools-ai", "--preset", "minimal"]}}}` |
+| **Cursor / VS Code** | Use the buttons above |
+| **Python (`uvx`)** | `uvx --from warlockcode-wartools-ai wartools-ai --preset minimal` |
+
+Turn on more tools when you need them: `--preset research`, or `--enable "time.*,fs.read_file" --fs-root ./workspace`. Then try these in your client:
+
+| Paste this | What happens |
+| :--- | :--- |
+| "What time is it in Tokyo?" | Calls `time.now` |
+| "Remember that my deploy day is Friday." | Stores it with `kv.set`; ask again later and `kv.get` brings it back |
+| "Which tools do you have?" | `catalog.search` lists only what is enabled |
+| "Read the file notes.txt" | Rejected with `TOOL_DISABLED`: `fs.read_file` is off until you enable it |
+
 ## What is this?
 
-WarToolsAI is a catalog of **54 small, deterministic utilities** for agents (clock and timezones, key-value memory, planning scratchpad, safe file access, web fetch, JSON/CSV tooling, hashing, prompt-injection scanning…). You can use it in two ways:
+WarToolsAI is a catalog of **59 small, deterministic utilities** for agents (clock and timezones, key-value memory, planning scratchpad, safe file access, web fetch, JSON/CSV tooling, hashing, prompt-injection scanning…). You can use it in two ways:
 
 | | How | Use it when |
 | :--- | :--- | :--- |
@@ -57,7 +79,7 @@ Same version on all three registries. Pick your language:
 
 ## Quick start
 
-> **Status:** `0.1.2`, published on all three registries: `npm i @warlockcode/wartools-ai` · `pip install warlockcode-wartools-ai` · `dotnet add package WarlockCode.WarToolsAI`.
+> **Status:** `0.1.3`, published on all three registries: `npm i @warlockcode/wartools-ai` · `pip install warlockcode-wartools-ai` · `dotnet add package WarlockCode.WarToolsAI`.
 
 ```bash
 git clone https://github.com/jmmana/WarToolsAI.git && cd WarToolsAI
@@ -183,9 +205,10 @@ If SQLite was built without FTS5, `ftsAvailable` / `fts_available` / `FtsAvailab
 
 Output is capped by `maxOutputChars`; when it is cut, `meta.truncated` is `true`.
 
+<!-- catalog:start -->
 ## Tool catalog and status
 
-**54 tools shipped in `0.1.2`**, identical in TypeScript, Python and .NET. 7 more are on the way.
+**59 tools shipped**, identical in TypeScript, Python and .NET. 2 more tool(s) planned.
 
 | | Meaning |
 | :-: | :--- |
@@ -203,6 +226,7 @@ Output is capped by `maxOutputChars`; when it is cut, `meta.truncated` is `true`
 | ✅ | `time.add` | time | P0 | Add or subtract minutes, hours, days, weeks, or months from a base timestamp. |
 | ✅ | `time.convert_tz` | time | P0 | Convert a timestamp from one IANA timezone to another. |
 | ✅ | `time.business_days` | time | P2 | Count business days between two dates or add/subtract business days, with custom weekend and… |
+| ✅ | `time.cron_next` | time | P2 | Compute the next N run times of a 5-field cron expression in an IANA timezone with… |
 | ✅ | `kv.set` | kv | P0 | Persist a JSON value under a namespace/key with optional TTL. |
 | ✅ | `kv.get` | kv | P0 | Retrieve a previously stored JSON value from a session namespace. |
 | ✅ | `kv.delete` | kv | P0 | Delete a key from a KV namespace. |
@@ -225,10 +249,10 @@ Output is capped by `maxOutputChars`; when it is cut, `meta.truncated` is `true`
 | ✅ | `text.diff` | text | P1 | Generate a line-by-line unified diff between original and updated text. |
 | ✅ | `text.apply_patch` | text | P1 | Apply a unified diff to text, tolerating line offsets and CRLF; fails atomically with… |
 | ✅ | `text.rerank_chunks` | text | P1 | Rerank text chunks against a query with deterministic BM25 (no embeddings, no network). |
-| ✅ | `logs.cluster_templates` | logs | P3 | Group log lines by template (IPs, UUIDs, timestamps, numbers masked as <VAR>) and flag rare templates. |
-| ✅ | `agent.detect_loop` | agent | P2 | Detect loops and stagnation in a window of tool calls (blind retry, repeated call, cycles, oscillating arguments, identical outputs) and recommend replanning. |
-| ✅ | `text.detect_language` | text | P3 | Detect language (en/es/pt/fr/de/it/und) with confidence and a heuristic urgency signal, offline (stopwords + diacritic markers). |
-| ✅ | `text.summarize_extractive` | text | P2 | Reduce a long text to its N most representative sentences (TF-IDF cosine centrality, optional query bias), preserving order and generating no new text. |
+| ✅ | `text.detect_language` | text | P3 | Detect the language of a text (en, es, pt, fr, de, it or und) with a confidence score and a… |
+| ✅ | `text.summarize_extractive` | text | P2 | Reduce a long text to its N most representative sentences (TF-IDF cosine centrality, optional… |
+| ✅ | `logs.cluster_templates` | logs | P3 | Group log lines by template (timestamps, UUIDs, IPs, hex ids and numbers masked as <VAR>) and… |
+| ✅ | `agent.detect_loop` | agent | P2 | Detect loops and stagnation in a window of tool calls (blind retry of an error, same call… |
 | ✅ | `doc.detect_type` | doc | P2 | Detect document type (json, csv, markdown, html, yaml, code, text, empty) from the first 512… |
 | ✅ | `math.eval` | math | P2 | Safely evaluate arithmetic expressions and math functions using a recursive-descent AST. |
 | ✅ | `math.stats` | math | P2 | Compute descriptive statistics (count, sum, mean, median, min, max, stdDev, p95). |
@@ -257,12 +281,10 @@ Output is capped by `maxOutputChars`; when it is cut, `meta.truncated` is `true`
 | ✅ | `doc.to_markdown_report` | doc | P4 | Compile structured sections and data tables into a formatted Markdown report. |
 | ✅ | `trace.log_event` | trace | P4 | Record a structured execution trace event to the configured session trace sink. |
 
-### In progress and planned
+### Planned tools
 
 | | Tool | Domain | What it does | Tracking |
 | :-: | :--- | :--- | :--- | :--- |
-| 🟡 | `time.cron_next` | time | Next N run times for a cron expression, DST-aware. | [#88](https://github.com/jmmana/WarToolsAI/pull/88) · in review |
-| ⏳ | `text.summarize_extractive` | text | Deterministic extractive summary, no model call. | [#57](https://github.com/jmmana/WarToolsAI/issues/57) |
 | ⏳ | `security.redact_secrets` | security | Detect and redact secrets, plus a secret vault. | [#60](https://github.com/jmmana/WarToolsAI/issues/60) |
 | ⏳ | `kv.search` | kv | Search stored values. | [#64](https://github.com/jmmana/WarToolsAI/issues/64) |
 
@@ -270,13 +292,14 @@ Output is capped by `maxOutputChars`; when it is cut, `meta.truncated` is `true`
 
 | | Feature | What it does | Tracking |
 | :-: | :--- | :--- | :--- |
-| ✅ | Approval gate (`requiresApproval`) | Single-use approvals bound to tool, arguments and session | [#68](https://github.com/jmmana/WarToolsAI/issues/68) · shipped |
-| 🟡 | Budget guard | Per-session limits on calls, steps and cost | [#66](https://github.com/jmmana/WarToolsAI/pull/89) · in review |
+| ✅ | Approval gate (`requiresApproval`) | Single-use approvals bound to tool, arguments and session | [#68](https://github.com/jmmana/WarToolsAI/issues/68) |
+| ✅ | Budget guard | Per-session limits on calls, per-tool calls and cost | [#66](https://github.com/jmmana/WarToolsAI/issues/66) |
 | ⏳ | Retry with backoff + idempotency cache | Safe retries for flaky tools | [#67](https://github.com/jmmana/WarToolsAI/issues/67) |
 | ⏳ | `SqliteKvStore` | Persistent KV with TTL, namespaces and FTS5 | [#65](https://github.com/jmmana/WarToolsAI/issues/65) |
-| 💡 | `wartools-ml` (ONNX models) | Optional separate package | [#69](https://github.com/jmmana/WarToolsAI/issues/69) · design only |
+| 💡 | `wartools-ml` (ONNX models) | Optional separate package | [#69](https://github.com/jmmana/WarToolsAI/issues/69) |
 
 Full schemas live in [`spec/registry-manifest.json`](./spec/registry-manifest.json), the single source of truth.
+<!-- catalog:end -->
 
 ### Presets
 

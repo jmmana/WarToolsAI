@@ -5,16 +5,19 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <PackageId>WarlockCode.WarToolsAI</PackageId>
-    <Version>0.1.2</Version>
+    <Version>0.1.3</Version>
     <Authors>WarlockCode</Authors>
     <Description>Modular, Default-Off tool runtime and MCP server for AI agents.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://jmmana.github.io/WarToolsAI/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/jmmana/WarToolsAI</RepositoryUrl>
+    <PackageTags>mcp;model-context-protocol;ai-agents;tools;llm;default-off</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
-    <None Include="..\..\..\..\spec\registry-manifest.json" Link="registry-manifest.json" CopyToOutputDirectory="PreserveNewest" Pack="true" PackagePath="contentFiles\any\any\spec\registry-manifest.json" />
+    <EmbeddedResource Include="..\..\..\..\spec\registry-manifest.json" LogicalName="registry-manifest.json" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">

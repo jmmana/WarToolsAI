@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "warlockcode-wartools-ai"
-version = "0.1.2"
+version = "0.1.3"
 description = "Modular, Default-Off tool runtime and MCP server for AI agents."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,6 +13,12 @@ authors = [{ name = "WarlockCode" }]
 dependencies = [
   "pydantic>=2.0",
 ]
+
+[project.urls]
+Homepage = "https://jmmana.github.io/WarToolsAI/"
+Documentation = "https://jmmana.github.io/WarToolsAI/"
+Source = "https://github.com/jmmana/WarToolsAI"
+Issues = "https://github.com/jmmana/WarToolsAI/issues"
 
 [project.scripts]
 wartools-ai = "warlockcode_wartools_ai.mcp:main"

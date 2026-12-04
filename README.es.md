@@ -4,6 +4,8 @@
 
 # WarToolsAI
 
+**[Documentación](https://jmmana.github.io/WarToolsAI/es/)** · [English](./README.md)
+
 [![PyPI downloads](https://img.shields.io/pepy/dt/warlockcode-wartools-ai?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI%20downloads&color=10B981)](https://pepy.tech/projects/warlockcode-wartools-ai)
 [![npm downloads per month](https://img.shields.io/npm/dm/@warlockcode/wartools-ai?style=for-the-badge&logo=npm&logoColor=white&label=npm%20downloads&color=CB3837)](https://www.npmjs.com/package/@warlockcode/wartools-ai)
 [![NuGet downloads](https://img.shields.io/nuget/dt/WarlockCode.WarToolsAI?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet%20downloads&color=004880)](https://www.nuget.org/packages/WarlockCode.WarToolsAI)
@@ -18,6 +20,28 @@ WarToolsAI resuelve la saturación de contexto (*schema bloat*) y la exposición
 
 ---
 
+## Empieza en 1 minuto
+
+No hay que clonar nada. El servidor MCP corre directo desde npm con el preset `minimal` (9 herramientas: hora, una memoria clave-valor pequeña y el catálogo); todo lo demás queda apagado.
+
+[![Add to Cursor](https://img.shields.io/badge/Add%20to-Cursor-000000?style=for-the-badge&logo=cursor&logoColor=white)](https://cursor.com/en/install-mcp?name=wartools&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkB3YXJsb2NrY29kZS93YXJ0b29scy1haSIsIi0tcHJlc2V0IiwibWluaW1hbCJdfQ==) [![Install in VS Code](https://img.shields.io/badge/Install%20in-VS%20Code-007ACC?style=for-the-badge&logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522wartools%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540warlockcode%252Fwartools-ai%2522%252C%2522--preset%2522%252C%2522minimal%2522%255D%257D)
+
+| Cliente | Haz esto |
+| :--- | :--- |
+| **Claude Code** | `claude mcp add wartools -- npx -y @warlockcode/wartools-ai --preset minimal` |
+| **Claude Desktop** | Añade a `claude_desktop_config.json`: `{"mcpServers": {"wartools": {"command": "npx", "args": ["-y", "@warlockcode/wartools-ai", "--preset", "minimal"]}}}` |
+| **Cursor / VS Code** | Usa los botones de arriba |
+| **Python (`uvx`)** | `uvx --from warlockcode-wartools-ai wartools-ai --preset minimal` |
+
+Activa más herramientas cuando las necesites: `--preset research`, o `--enable "time.*,fs.read_file" --fs-root ./workspace`. Luego prueba esto en tu cliente:
+
+| Pega esto | Qué pasa |
+| :--- | :--- |
+| "¿Qué hora es en Tokio?" | Llama a `time.now` |
+| "Recuerda que mi día de despliegue es el viernes." | Lo guarda con `kv.set`; pregúntalo después y `kv.get` lo devuelve |
+| "¿Qué herramientas tienes?" | `catalog.search` lista solo las activadas |
+| "Lee el archivo notas.txt" | Rechazado con `TOOL_DISABLED`: `fs.read_file` está apagada hasta que la actives |
+
 ## Instalación y descargas
 
 La misma versión en los tres registros:
@@ -30,9 +54,10 @@ La misma versión en los tres registros:
 
 > Los contadores empiezan en 0 y tardan cerca de un día en aparecer en npm y PyPI tras el primer release.
 
+<!-- catalog:start -->
 ## Catálogo de herramientas y estado
 
-**54 herramientas entregadas en `0.1.2`**, idénticas en TypeScript, Python y .NET.
+**59 herramientas entregadas**, idénticas en TypeScript, Python y .NET. 2 más planeada(s).
 
 | | Significado |
 | :-: | :--- |
@@ -50,6 +75,7 @@ La misma versión en los tres registros:
 | ✅ | `time.add` | time | P0 |
 | ✅ | `time.convert_tz` | time | P0 |
 | ✅ | `time.business_days` | time | P2 |
+| ✅ | `time.cron_next` | time | P2 |
 | ✅ | `kv.set` | kv | P0 |
 | ✅ | `kv.get` | kv | P0 |
 | ✅ | `kv.delete` | kv | P0 |
@@ -72,10 +98,10 @@ La misma versión en los tres registros:
 | ✅ | `text.diff` | text | P1 |
 | ✅ | `text.apply_patch` | text | P1 |
 | ✅ | `text.rerank_chunks` | text | P1 |
-| ✅ | `logs.cluster_templates` | logs | P3 |
-| ✅ | `agent.detect_loop` | agent | P2 |
 | ✅ | `text.detect_language` | text | P3 |
 | ✅ | `text.summarize_extractive` | text | P2 |
+| ✅ | `logs.cluster_templates` | logs | P3 |
+| ✅ | `agent.detect_loop` | agent | P2 |
 | ✅ | `doc.detect_type` | doc | P2 |
 | ✅ | `math.eval` | math | P2 |
 | ✅ | `math.stats` | math | P2 |
@@ -104,12 +130,10 @@ La misma versión en los tres registros:
 | ✅ | `doc.to_markdown_report` | doc | P4 |
 | ✅ | `trace.log_event` | trace | P4 |
 
-### En curso y planeadas
+### Herramientas planeadas
 
 | | Herramienta | Dominio | Seguimiento |
 | :-: | :--- | :--- | :--- |
-| 🟡 | `time.cron_next` | time | [#88](https://github.com/jmmana/WarToolsAI/pull/88) · en revisión |
-| ⏳ | `text.summarize_extractive` | text | [#57](https://github.com/jmmana/WarToolsAI/issues/57) |
 | ⏳ | `security.redact_secrets` | security | [#60](https://github.com/jmmana/WarToolsAI/issues/60) |
 | ⏳ | `kv.search` | kv | [#64](https://github.com/jmmana/WarToolsAI/issues/64) |
 
@@ -117,13 +141,14 @@ La misma versión en los tres registros:
 
 | | Función | Seguimiento |
 | :-: | :--- | :--- |
-| ✅ | Puerta de aprobación (`requiresApproval`) | [#68](https://github.com/jmmana/WarToolsAI/issues/68) · entregado |
-| 🟡 | Límite de presupuesto por sesión | [#66](https://github.com/jmmana/WarToolsAI/pull/89) · en revisión |
+| ✅ | Puerta de aprobación (`requiresApproval`) | [#68](https://github.com/jmmana/WarToolsAI/issues/68) |
+| ✅ | Límite de presupuesto por sesión | [#66](https://github.com/jmmana/WarToolsAI/issues/66) |
 | ⏳ | Reintentos con backoff e idempotencia | [#67](https://github.com/jmmana/WarToolsAI/issues/67) |
 | ⏳ | `SqliteKvStore` (TTL, namespaces, FTS5) | [#65](https://github.com/jmmana/WarToolsAI/issues/65) |
-| 💡 | `wartools-ml` (modelos ONNX, paquete aparte) | [#69](https://github.com/jmmana/WarToolsAI/issues/69) · solo diseño |
+| 💡 | `wartools-ml` (modelos ONNX, paquete aparte) | [#69](https://github.com/jmmana/WarToolsAI/issues/69) |
 
 Los esquemas completos están en [`spec/registry-manifest.json`](./spec/registry-manifest.json), la única fuente de verdad.
+<!-- catalog:end -->
 
 ## Arquitectura Entregada (`wartools-dod-v1`)
 

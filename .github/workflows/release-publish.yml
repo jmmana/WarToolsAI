@@ -30,6 +30,8 @@ jobs:
         working-directory: packages/node
       - run: dotnet pack packages/dotnet/src/WarlockCode.WarToolsAI/WarlockCode.WarToolsAI.csproj -c Release -o dist-nuget
       - run: dotnet pack packages/dotnet/src/WarlockCode.WarToolsAI.Sqlite/WarlockCode.WarToolsAI.Sqlite.csproj -c Release -o dist-nuget
+      - name: Smoke test the built packages in clean environments
+        run: bash scripts/smoke-packages.sh
 
   # Versions of the three packages must agree before anything is published.
   versions:

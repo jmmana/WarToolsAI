@@ -44,6 +44,18 @@ namespace WarlockCode.WarToolsAI
 
         public static RegistryManifest LoadManifest(string? explicitPath = null)
         {
+            if (string.IsNullOrEmpty(explicitPath))
+            {
+                // The manifest ships inside the assembly, so the NuGet package works in any app.
+                using var embedded = typeof(WarTools).Assembly.GetManifestResourceStream("registry-manifest.json");
+                if (embedded != null)
+                {
+                    using var reader = new StreamReader(embedded, Encoding.UTF8);
+                    var fromAssembly = JsonSerializer.Deserialize<RegistryManifest>(reader.ReadToEnd(), JsonOptions);
+                    if (fromAssembly != null) return fromAssembly;
+                }
+            }
+
             var candidates = new List<string>();
             if (!string.IsNullOrEmpty(explicitPath)) candidates.Add(explicitPath!);
             var baseDir = AppContext.BaseDirectory;
