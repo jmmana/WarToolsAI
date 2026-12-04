@@ -1,0 +1,38 @@
+site_name: WarToolsAI
+site_url: https://jmmana.github.io/WarToolsAI/
+repo_url: https://github.com/jmmana/WarToolsAI
+edit_uri: edit/main/docs/
+theme:
+  name: material
+  features: [navigation.sections, content.code.copy, search.suggest]
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: {icon: material/weather-night, name: Dark mode}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: {icon: material/weather-sunny, name: Light mode}
+plugins:
+  - search
+  - i18n:
+      docs_structure: suffix
+      reconfigure_material: true
+      languages:
+        - {locale: en, default: true, name: English, build: true}
+        - {locale: es, name: Español, build: true}
+nav:
+  - Home: index.md
+  - Quickstart: quickstart.md
+  - Guides:
+      - Node / TypeScript: guide-node.md
+      - Python: guide-python.md
+      - .NET: guide-dotnet.md
+  - Tool catalog: catalog.md
+  - Presets: presets.md
+  - Security model: security-model.md
+  - Approval gate: approval-gate.md
+  - Budget guard: budget-guard.md
+  - Envelope and errors: envelope.md
+  - Architecture: architecture.md
+  - Roadmap: roadmap.md
+  - Contributing: contributing.md
