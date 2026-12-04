@@ -4,7 +4,7 @@
     "requiresApproval": "Optional per-tool boolean. When true the runtime approval gate (runtime.approval.mode != 'off') blocks the call until a host approves a single-use approvalId bound to tool + argsHash."
   },
   "defaultState": "off",
-  "totalTools": 57,
+  "totalTools": 58,
   "presets": [
     {
       "name": "none",
@@ -809,6 +809,30 @@
       },
       "sampleInput": { "lines": ["conn from 10.0.0.1 ok", "conn from 10.0.0.2 ok"] },
       "approxSchemaTokens": 95,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 61,
+      "name": "agent.detect_loop",
+      "domain": "agent",
+      "priority": "P2",
+      "dependencies": "none",
+      "summary": "Detect loops and stagnation in a window of tool calls (blind retry of an error, same call repeated, A->B->A->B cycles, oscillating arguments, identical outputs) and recommend replanning. Deterministic heuristics, no ML.",
+      "inputSignature": "{ traceWindow: { tool, argsHash, ok, outputLen? }[] }",
+      "outputSignature": "{ loopProbability, pattern, recommendedAction }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["traceWindow"],
+        "properties": {
+          "traceWindow": { "type": "array", "description": "Most recent tool calls, oldest first (max 200). Each: { tool: string, argsHash: string (canonical args hash), ok: boolean, outputLen?: integer >= 0 }" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["loopProbability", "pattern", "recommendedAction"]
+      },
+      "sampleInput": { "traceWindow": [{ "tool": "fs.read_file", "argsHash": "a1", "ok": false }, { "tool": "fs.read_file", "argsHash": "a1", "ok": false }] },
+      "approxSchemaTokens": 90,
       "executionScope": "server"
     },
     {

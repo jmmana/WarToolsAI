@@ -73,6 +73,7 @@ La misma versión en los tres registros:
 | ✅ | `text.apply_patch` | text | P1 |
 | ✅ | `text.rerank_chunks` | text | P1 |
 | ✅ | `logs.cluster_templates` | logs | P3 |
+| ✅ | `agent.detect_loop` | agent | P2 |
 | ✅ | `text.summarize_extractive` | text | P2 |
 | ✅ | `doc.detect_type` | doc | P2 |
 | ✅ | `math.eval` | math | P2 |
@@ -109,7 +110,6 @@ La misma versión en los tres registros:
 | 🟡 | `time.cron_next` | time | [#88](https://github.com/jmmana/WarToolsAI/pull/88) · en revisión |
 | ⏳ | `text.summarize_extractive` | text | [#57](https://github.com/jmmana/WarToolsAI/issues/57) |
 | ⏳ | `security.redact_secrets` | security | [#60](https://github.com/jmmana/WarToolsAI/issues/60) |
-| ⏳ | `agent.detect_loop` | agent | [#61](https://github.com/jmmana/WarToolsAI/issues/61) |
 | ⏳ | `text.detect_language` | text | [#62](https://github.com/jmmana/WarToolsAI/issues/62) |
 | ⏳ | `kv.search` | kv | [#64](https://github.com/jmmana/WarToolsAI/issues/64) |
 
