@@ -19,6 +19,7 @@ from .state import HANDLERS as _STATE
 from .text import HANDLERS as _TEXT
 from .text_patch import HANDLERS as _TEXT_PATCH
 from .text_rerank import HANDLERS as _TEXT_RERANK
+from .text_summarize import HANDLERS as _TEXT_SUMMARIZE
 from .time import HANDLERS as _TIME
 from .time_business import HANDLERS as _TIME_BUSINESS
 from .time_cron import HANDLERS as _TIME_CRON
@@ -28,7 +29,7 @@ from .web import HANDLERS as _WEB
 
 REGISTRY: Dict[str, Handler] = {}
 for _mod in (
-    _TIME, _TIME_BUSINESS, _TIME_CRON, _KV, _SCRATCHPAD, _WEB, _JSON, _TEXT, _TEXT_PATCH, _TEXT_RERANK, _MATH, _CSV, _FS,
+    _TIME, _TIME_BUSINESS, _TIME_CRON, _KV, _SCRATCHPAD, _WEB, _JSON, _TEXT, _TEXT_PATCH, _TEXT_RERANK, _TEXT_SUMMARIZE, _MATH, _CSV, _FS,
     _CRYPTO, _ENCODING, _SECURITY, _VALIDATE, _STATE, _CATALOG, _DOC, _DOC_DETECT, _TRACE,
 ):
     for _name, _handler in _mod.items():

@@ -72,6 +72,7 @@ La misma versión en los tres registros:
 | ✅ | `text.diff` | text | P1 |
 | ✅ | `text.apply_patch` | text | P1 |
 | ✅ | `text.rerank_chunks` | text | P1 |
+| ✅ | `text.summarize_extractive` | text | P2 |
 | ✅ | `doc.detect_type` | doc | P2 |
 | ✅ | `math.eval` | math | P2 |
 | ✅ | `math.stats` | math | P2 |

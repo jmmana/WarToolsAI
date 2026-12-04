@@ -35,8 +35,8 @@ test('presets are frozen explicit lists', async () => {
   }
   const extra = [...cat, { name: 'time.extra', domain: 'time' }];
   assert.equal(m.resolveSelectors(extra, 'minimal', []).size, 9);
-  assert.equal(m.resolveSelectors(cat, 'minimal', ['text.*']).size, 17);
-  assert.equal(m.resolveSelectors(cat, 'none', ['*']).size, 55);
+  assert.equal(m.resolveSelectors(cat, 'minimal', ['text.*']).size, 18);
+  assert.equal(m.resolveSelectors(cat, 'none', ['*']).size, 56);
 });
 
 test('frozen presets equal the pre-freeze glob expansion', async () => {
