@@ -77,5 +77,57 @@ class RedactTest(unittest.TestCase):
             self.assertLess(time.time() - t0, 3)
 
 
+class VaultTests(unittest.TestCase):
+    def test_ttl_repr_and_no_secret_in_errors(self) -> None:
+        from warlockcode_wartools_ai import SecretVault
+
+        clock = [0.0]
+        v = SecretVault(ttl_ms=1000, now=lambda: clock[0])
+        v.open("s")
+        self.assertEqual(v.add("s", "Sup3rS3cret!x"), "<SECRET_1>")
+        self.assertEqual(repr(v), "[SecretVault 1 entries]")
+        self.assertNotIn("Sup3rS3cret", str(v) + repr(v))
+        clock[0] = 1000.0
+        self.assertEqual(repr(v), "[SecretVault 0 entries]")
+        with self.assertRaises(Exception) as cm:
+            v.restore("s", None, "<SECRET_1>")
+        self.assertNotIn("Sup3rS3cret", str(cm.exception))
+
+    def test_capacity_and_reset_isolation(self) -> None:
+        from warlockcode_wartools_ai import SecretVault
+
+        v = SecretVault(max_entries=2)
+        v.open("a")
+        v.add("a", "one-value")
+        v.add("a", "two-value")
+        with self.assertRaises(Exception):
+            v.add("a", "three-value")
+        self.assertEqual(v.clear("a"), 2)
+
+    def test_session_cap_evicts_closest_to_expiry_and_sweeps_expired(self) -> None:
+        from warlockcode_wartools_ai import SecretVault
+
+        clock = [0.0]
+        v = SecretVault(ttl_ms=1000, max_sessions=2, now=lambda: clock[0])
+        v.open("a")
+        v.add("a", "value-a")
+        clock[0] = 10.0
+        v.open("b")
+        v.add("b", "value-b")
+        v.open("c")  # evicts "a" (closest to expiry)
+        self.assertEqual(v.size("a"), 0)
+        self.assertEqual(v.size("b"), 1)
+        clock[0] = 1010.0  # "b" expired, "c" alive until 1010 -> both gone
+        v.open("d")
+        self.assertEqual(sorted(v._vaults), ["d"])
+
+    def test_vault_values_never_reach_trace_or_snapshot_json(self) -> None:
+        w = WarTools.create(preset="none", enable=["security.redact_secrets", "trace.log_event"])
+        w.execute("security.redact_secrets", {"sessionId": "q", "text": "password=Sup3rS3cret!x", "vault": True})
+        w.execute("trace.log_event", {"sessionId": "q", "step": "x", "message": "pw Sup3rS3cret!x", "metadata": {"n": "Sup3rS3cret!x"}})
+        self.assertNotIn("Sup3rS3cret", json.dumps(w.export_traces("q")))
+        self.assertNotIn("Sup3rS3cret", repr(w._vault))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -13,6 +13,7 @@ namespace WarlockCode.WarToolsAI.Tools
         public ITraceSink TraceSink { get; }
         public IReadOnlyList<ToolDescriptor> Catalog { get; }
         public HashSet<string> ActiveTools { get; }
+        public SecretVault Vault { get; }
 
         public ToolContext(
             Dictionary<string, JsonElement> input,
@@ -20,7 +21,8 @@ namespace WarlockCode.WarToolsAI.Tools
             IKvStore store,
             ITraceSink traceSink,
             IReadOnlyList<ToolDescriptor> catalog,
-            HashSet<string> activeTools)
+            HashSet<string> activeTools,
+            SecretVault? vault = null)
         {
             Input = input;
             Security = security;
@@ -28,6 +30,7 @@ namespace WarlockCode.WarToolsAI.Tools
             TraceSink = traceSink;
             Catalog = catalog;
             ActiveTools = activeTools;
+            Vault = vault ?? new SecretVault();
             var sid = JsonInput.GetString(input, "sessionId");
             SessionId = string.IsNullOrEmpty(sid) ? "default" : sid;
         }

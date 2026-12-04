@@ -76,3 +76,42 @@ test('redact_secrets stays linear on overlapping-start inputs', async () => {
     assert.ok(Date.now() - t0 < 3000);
   }
 });
+
+test('SecretVault: TTL expiry, count-only serialization, capacity, trace masking', async () => {
+  const { SecretVault, WarTools } = await import('../dist/esm/index.js');
+  let t = 0;
+  const v = new SecretVault({ ttlMs: 1000, maxEntries: 2, now: () => t });
+  v.open('s');
+  assert.equal(v.add('s', 'Sup3rS3cret!x'), '<SECRET_1>');
+  assert.equal(JSON.stringify(v), '"[SecretVault 1 entries]"');
+  assert.ok(!String(v).includes('Sup3rS3cret'));
+  v.add('s', 'second-value');
+  assert.throws(() => v.add('s', 'third-value'), /full/);
+  t = 1000;
+  assert.equal(String(v), '[SecretVault 0 entries]');
+  assert.throws(() => v.restore('s', undefined, '<SECRET_1>'), (e) => !String(e.message).includes('Sup3rS3cret'));
+
+  const w = WarTools.create({ preset: 'none', enable: ['security.redact_secrets', 'trace.log_event'] });
+  await w.execute('security.redact_secrets', { sessionId: 'q', text: 'password=Sup3rS3cret!x', vault: true });
+  await w.execute('trace.log_event', { sessionId: 'q', step: 'x', message: 'pw Sup3rS3cret!x', metadata: { n: 'Sup3rS3cret!x' } });
+  assert.ok(!JSON.stringify(w.exportTraces('q')).includes('Sup3rS3cret'));
+  assert.ok(!JSON.stringify(w.getSessionSnapshot('q')).includes('Sup3rS3cret'));
+});
+
+test('SecretVault: session cap evicts the vault closest to expiry and sweeps expired ones', async () => {
+  const { SecretVault } = await import('../dist/esm/index.js');
+  let t = 0;
+  const v = new SecretVault({ ttlMs: 1000, maxSessions: 2, now: () => t });
+  v.open('a');
+  v.add('a', 'value-a');
+  t = 10;
+  v.open('b');
+  v.add('b', 'value-b');
+  v.open('c');
+  assert.equal(v.size('a'), 0);
+  assert.equal(v.size('b'), 1);
+  t = 1010;
+  v.open('d');
+  assert.equal(String(v), '[SecretVault 0 entries]');
+  assert.throws(() => v.restore('b', undefined, '<SECRET_1>'), /Unknown or expired vault/);
+});

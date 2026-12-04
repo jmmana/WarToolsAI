@@ -43,7 +43,7 @@ Turn on more tools when you need them: `--preset research`, or `--enable "time.*
 
 ## What is this?
 
-WarToolsAI is a catalog of **60 small, deterministic utilities** for agents (clock and timezones, key-value memory, planning scratchpad, safe file access, web fetch, JSON/CSV tooling, hashing, prompt-injection scanning…). You can use it in two ways:
+WarToolsAI is a catalog of **62 small, deterministic utilities** for agents (clock and timezones, key-value memory, planning scratchpad, safe file access, web fetch, JSON/CSV tooling, hashing, prompt-injection scanning…). You can use it in two ways:
 
 | | How | Use it when |
 | :--- | :--- | :--- |
@@ -208,7 +208,7 @@ Output is capped by `maxOutputChars`; when it is cut, `meta.truncated` is `true`
 <!-- catalog:start -->
 ## Tool catalog and status
 
-**60 tools shipped**, identical in TypeScript, Python and .NET. 1 more tool(s) planned.
+**62 tools shipped**, identical in TypeScript, Python and .NET. 1 more tool(s) planned.
 
 | | Meaning |
 | :-: | :--- |
@@ -275,6 +275,8 @@ Output is capped by `maxOutputChars`; when it is cut, `meta.truncated` is `true`
 | ✅ | `security.scan_prompt_injection` | security | P3 | Scan untrusted text for prompt injection phrases, role impersonation, and hidden Unicode. |
 | ✅ | `security.url_inspect` | security | P3 | Inspect a URL for protocol, private/loopback network status, punycode, and query params. |
 | ✅ | `security.redact_secrets` | security | P1 | Detect and mask secrets (private keys, cloud/API tokens, JWT, bearer/basic auth, URL… |
+| ✅ | `security.restore_secrets` | security | P1 | Restore <SECRET_n> placeholders from the session's in-memory vault (created by… |
+| ✅ | `security.vault_clear` | security | P1 | Discard the session's in-memory secret vault; returns how many entries were removed. |
 | ✅ | `validate.batch_rules` | validate | P3 | Validate arrays of records against field constraints (required, min, max, email, iso_date… |
 | ✅ | `state.checkpoint` | state | P3 | Save, restore, or list named session checkpoints covering KV and scratchpad state. |
 | ✅ | `catalog.search` | catalog | P4 | Search WarToolsAI capabilities by keyword, domain, or active policy status. |

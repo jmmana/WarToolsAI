@@ -61,7 +61,7 @@ interface Span {
   prio: number;
 }
 
-export function redactSecrets(input: string): RedactionResult {
+export function redactSecrets(input: string, mask?: (type: string, value: string) => string): RedactionResult {
   if (input.length > MAX_INPUT_CHARS) throw new RangeError('input too large');
   const spans: Span[] = [];
   PATTERNS.forEach((p, prio) => {
@@ -94,7 +94,7 @@ export function redactSecrets(input: string): RedactionResult {
     const first = spans[i];
     let end = first.e;
     for (i++; i < spans.length && spans[i].s < end; i++) end = Math.max(end, spans[i].e);
-    out += input.slice(pos, first.s) + `[REDACTED_${first.type}]`;
+    out += input.slice(pos, first.s) + (mask ? mask(first.type, input.slice(first.s, end)) : `[REDACTED_${first.type}]`);
     pos = end;
     counts.set(first.type, (counts.get(first.type) ?? 0) + 1);
   }

@@ -72,7 +72,7 @@ namespace WarlockCode.WarToolsAI.Lib
             },
         };
 
-        internal static (string Text, List<(string Type, int Count)> Findings) RedactSecrets(string text)
+        internal static (string Text, List<(string Type, int Count)> Findings) RedactSecrets(string text, Func<string, string, string>? mask = null)
         {
             if (text.Length > MaxInputChars) throw new ArgumentException("input too large");
             var spans = new List<(int S, int E, int Prio, string Type)>();
@@ -113,7 +113,9 @@ namespace WarlockCode.WarToolsAI.Lib
                 var first = ordered[i];
                 var end = first.E;
                 for (i++; i < ordered.Count && ordered[i].S < end; i++) end = Math.Max(end, ordered[i].E);
-                sb.Append(text, pos, first.S - pos).Append("[REDACTED_").Append(first.Type).Append(']');
+                sb.Append(text, pos, first.S - pos);
+                if (mask != null) sb.Append(mask(first.Type, text.Substring(first.S, end - first.S)));
+                else sb.Append("[REDACTED_").Append(first.Type).Append(']');
                 pos = end;
                 counts[first.Type] = counts.TryGetValue(first.Type, out var n) ? n + 1 : 1;
             }

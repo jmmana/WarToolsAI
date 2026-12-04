@@ -5,7 +5,7 @@
     "sideEffects": "Optional per-tool boolean. When true the tool changes state (filesystem, KV, scratchpad, checkpoints, traces). The runtime never retries or caches it unless the host opts in with runtime.retry.allowSideEffects / runtime.idempotency.allowSideEffects."
   },
   "defaultState": "off",
-  "totalTools": 60,
+  "totalTools": 62,
   "presets": [
     {
       "name": "none",
@@ -1414,13 +1414,15 @@
       "priority": "P1",
       "dependencies": "deterministic heuristics",
       "summary": "Detect and mask secrets (private keys, cloud/API tokens, JWT, bearer/basic auth, URL passwords, credential assignments) in text; output contains only [REDACTED_TYPE] masks.",
-      "inputSignature": "{ text: string }",
-      "outputSignature": "{ redactedText, count, findings: [{ type, count }] }",
+      "inputSignature": "{ text: string, vault?: boolean, sessionId?: string }",
+      "outputSignature": "{ redactedText, count, findings: [{ type, count }], vaultId? }",
       "inputSchema": {
         "type": "object",
         "required": ["text"],
         "properties": {
-          "text": { "type": "string", "maxLength": 200000 }
+          "text": { "type": "string", "maxLength": 200000 },
+          "vault": { "type": "boolean" },
+          "sessionId": { "type": "string" }
         }
       },
       "outputSchema": {
@@ -1428,7 +1430,59 @@
         "required": ["redactedText", "count", "findings"]
       },
       "sampleInput": { "text": "aws key AKIAIOSFODNN7EXAMPLE" },
+      "approxSchemaTokens": 100,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 6001,
+      "name": "security.restore_secrets",
+      "domain": "security",
+      "priority": "P1",
+      "dependencies": "none",
+      "summary": "Restore <SECRET_n> placeholders from the session's in-memory vault (created by security.redact_secrets with vault:true). Output contains real secrets: enable only for trusted flows.",
+      "inputSignature": "{ text: string, vaultId?: string, sessionId?: string }",
+      "outputSignature": "{ restoredText }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string", "maxLength": 200000 },
+          "vaultId": { "type": "string" },
+          "sessionId": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["restoredText"]
+      },
+      "sampleInput": { "text": "token <SECRET_1>" },
+      "requiresApproval": true,
+      "sideEffects": true,
       "approxSchemaTokens": 90,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 6002,
+      "name": "security.vault_clear",
+      "domain": "security",
+      "priority": "P1",
+      "dependencies": "none",
+      "summary": "Discard the session's in-memory secret vault; returns how many entries were removed.",
+      "inputSignature": "{ sessionId?: string }",
+      "outputSignature": "{ cleared }",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["cleared"]
+      },
+      "sampleInput": {},
+      "sideEffects": true,
+      "approxSchemaTokens": 40,
       "executionScope": "server"
     },
     {
