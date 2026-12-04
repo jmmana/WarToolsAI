@@ -1,0 +1,1370 @@
+{
+  "domain": "agent",
+  "cases": [
+    {
+      "id": "agent.detect_loop.disabled",
+      "tool": "agent.detect_loop",
+      "config": {
+        "preset": "none",
+        "enable": []
+      },
+      "input": {
+        "traceWindow": [
+          {
+            "tool": "a",
+            "argsHash": "1",
+            "ok": true
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "errorCode": "TOOL_DISABLED"
+      }
+    },
+    {
+      "id": "agent.detect_loop.happy_no_loop",
+      "tool": "agent.detect_loop",
+      "config": {
+        "preset": "none",
+        "enable": [
+          "agent.detect_loop"
+        ]
+      },
+      "input": {
+        "traceWindow": [
+          {
+            "tool": "a",
+            "argsHash": "1",
+            "ok": true
+          },
+          {
+            "tool": "b",
+            "argsHash": "2",
+            "ok": true
+          },
+          {
+            "tool": "c",
+            "argsHash": "3",
+            "ok": true
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "dataEquals": {
+          "loopProbability": 0,
+          "pattern": "none",
+          "recommendedAction": "No loop detected; continue."
+        }
+      }
+    },
+    {
+      "id": "agent.detect_loop.empty_window",
+      "tool": "agent.detect_loop",
+      "config": {
+        "preset": "none",
+        "enable": [
+          "agent.detect_loop"
+        ]
+      },
+      "input": {
+        "traceWindow": []
+      },
+      "expect": {
+        "ok": true,
+        "dataEquals": {
+          "loopProbability": 0,
+          "pattern": "none",
+          "recommendedAction": "No loop detected; continue."
+        }
+      }
+    },
+    {
+      "id": "agent.detect_loop.blind_retry_error",
+      "tool": "agent.detect_loop",
+      "config": {
+        "preset": "none",
+        "enable": [
+          "agent.detect_loop"
+        ]
+      },
+      "input": {
+        "traceWindow": [
+          {
+            "tool": "web.fetch_markdown",
+            "argsHash": "u1",
+            "ok": false
+          },
+          {
+            "tool": "web.fetch_markdown",
+            "argsHash": "u1",
+            "ok": false
+          },
+          {
+            "tool": "web.fetch_markdown",
+            "argsHash": "u1",
+            "ok": false
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "dataEquals": {
+          "loopProbability": 0.8,
+          "pattern": "blind_retry_error",
+          "recommendedAction": "Stop retrying the same failing call; change the arguments or use a different tool, then replan."
+        }
+      }
+    },
+    {
+      "id": "agent.detect_loop.repeat_same_call",
+      "tool": "agent.detect_loop",
+      "config": {
+        "preset": "none",
+        "enable": [
+          "agent.detect_loop"
+        ]
+      },
+      "input": {
+        "traceWindow": [
+          {
+            "tool": "kv.get",
+            "argsHash": "k1",
+            "ok": true
+          },
+          {
+            "tool": "kv.get",
+            "argsHash": "k1",
+            "ok": true
+          },
+          {
+            "tool": "kv.get",
+            "argsHash": "k1",
+            "ok": true
+          },
+          {
+            "tool": "kv.get",
+            "argsHash": "k1",
+            "ok": true
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "dataEquals": {
+          "loopProbability": 0.7,
+          "pattern": "repeat_same_call",
+          "recommendedAction": "The same call keeps returning; use its output or try a different approach."
+        }
+      }
+    },
+    {
+      "id": "agent.detect_loop.cycle",
+      "tool": "agent.detect_loop",
+      "config": {
+        "preset": "none",
+        "enable": [
+          "agent.detect_loop"
+        ]
+      },
+      "input": {
+        "traceWindow": [
+          {
+            "tool": "a",
+            "argsHash": "1",
+            "ok": true
+          },
+          {
+            "tool": "b",
+            "argsHash": "2",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "1",
+            "ok": true
+          },
+          {
+            "tool": "b",
+            "argsHash": "2",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "1",
+            "ok": true
+          },
+          {
+            "tool": "b",
+            "argsHash": "2",
+            "ok": true
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "dataEquals": {
+          "loopProbability": 0.8,
+          "pattern": "cycle",
+          "recommendedAction": "Break the cycle: replan the steps and avoid repeating this sequence of calls."
+        }
+      }
+    },
+    {
+      "id": "agent.detect_loop.param_oscillation",
+      "tool": "agent.detect_loop",
+      "config": {
+        "preset": "none",
+        "enable": [
+          "agent.detect_loop"
+        ]
+      },
+      "input": {
+        "traceWindow": [
+          {
+            "tool": "math.eval",
+            "argsHash": "h1",
+            "ok": true
+          },
+          {
+            "tool": "math.eval",
+            "argsHash": "h2",
+            "ok": true
+          },
+          {
+            "tool": "math.eval",
+            "argsHash": "h1",
+            "ok": true
+          },
+          {
+            "tool": "math.eval",
+            "argsHash": "h2",
+            "ok": true
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "dataEquals": {
+          "loopProbability": 0.7,
+          "pattern": "param_oscillation",
+          "recommendedAction": "Stop oscillating between parameter values; decide from the previous results or ask for input."
+        }
+      }
+    },
+    {
+      "id": "agent.detect_loop.stagnation",
+      "tool": "agent.detect_loop",
+      "config": {
+        "preset": "none",
+        "enable": [
+          "agent.detect_loop"
+        ]
+      },
+      "input": {
+        "traceWindow": [
+          {
+            "tool": "web.search",
+            "argsHash": "h0",
+            "ok": true,
+            "outputLen": 100
+          },
+          {
+            "tool": "web.search",
+            "argsHash": "h1",
+            "ok": true,
+            "outputLen": 100
+          },
+          {
+            "tool": "web.search",
+            "argsHash": "h2",
+            "ok": true,
+            "outputLen": 100
+          },
+          {
+            "tool": "web.search",
+            "argsHash": "h3",
+            "ok": true,
+            "outputLen": 100
+          },
+          {
+            "tool": "web.search",
+            "argsHash": "h4",
+            "ok": true,
+            "outputLen": 100
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "dataEquals": {
+          "loopProbability": 0.7,
+          "pattern": "stagnation",
+          "recommendedAction": "Calls produce no new output; replan or ask for clarification."
+        }
+      }
+    },
+    {
+      "id": "agent.detect_loop.invalid_missing_window",
+      "tool": "agent.detect_loop",
+      "config": {
+        "preset": "none",
+        "enable": [
+          "agent.detect_loop"
+        ]
+      },
+      "input": {},
+      "expect": {
+        "ok": false,
+        "errorCode": "INVALID_INPUT"
+      }
+    },
+    {
+      "id": "agent.detect_loop.invalid_entry",
+      "tool": "agent.detect_loop",
+      "config": {
+        "preset": "none",
+        "enable": [
+          "agent.detect_loop"
+        ]
+      },
+      "input": {
+        "traceWindow": [
+          {
+            "tool": "a",
+            "argsHash": "1",
+            "ok": "yes"
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "errorCode": "INVALID_INPUT"
+      }
+    },
+    {
+      "id": "agent.detect_loop.limit_window_exceeded",
+      "tool": "agent.detect_loop",
+      "config": {
+        "preset": "none",
+        "enable": [
+          "agent.detect_loop"
+        ]
+      },
+      "input": {
+        "traceWindow": [
+          {
+            "tool": "a",
+            "argsHash": "h0",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h1",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h2",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h3",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h4",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h5",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h6",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h7",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h8",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h9",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h10",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h11",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h12",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h13",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h14",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h15",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h16",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h17",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h18",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h19",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h20",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h21",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h22",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h23",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h24",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h25",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h26",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h27",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h28",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h29",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h30",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h31",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h32",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h33",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h34",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h35",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h36",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h37",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h38",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h39",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h40",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h41",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h42",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h43",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h44",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h45",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h46",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h47",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h48",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h49",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h50",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h51",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h52",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h53",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h54",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h55",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h56",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h57",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h58",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h59",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h60",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h61",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h62",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h63",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h64",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h65",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h66",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h67",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h68",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h69",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h70",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h71",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h72",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h73",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h74",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h75",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h76",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h77",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h78",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h79",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h80",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h81",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h82",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h83",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h84",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h85",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h86",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h87",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h88",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h89",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h90",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h91",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h92",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h93",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h94",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h95",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h96",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h97",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h98",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h99",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h100",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h101",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h102",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h103",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h104",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h105",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h106",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h107",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h108",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h109",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h110",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h111",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h112",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h113",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h114",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h115",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h116",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h117",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h118",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h119",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h120",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h121",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h122",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h123",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h124",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h125",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h126",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h127",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h128",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h129",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h130",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h131",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h132",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h133",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h134",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h135",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h136",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h137",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h138",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h139",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h140",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h141",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h142",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h143",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h144",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h145",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h146",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h147",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h148",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h149",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h150",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h151",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h152",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h153",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h154",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h155",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h156",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h157",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h158",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h159",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h160",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h161",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h162",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h163",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h164",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h165",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h166",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h167",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h168",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h169",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h170",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h171",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h172",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h173",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h174",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h175",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h176",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h177",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h178",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h179",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h180",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h181",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h182",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h183",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h184",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h185",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h186",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h187",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h188",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h189",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h190",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h191",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h192",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h193",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h194",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h195",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h196",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h197",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h198",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h199",
+            "ok": true
+          },
+          {
+            "tool": "a",
+            "argsHash": "h200",
+            "ok": true
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "errorCode": "INVALID_INPUT"
+      }
+    }
+  ]
+}

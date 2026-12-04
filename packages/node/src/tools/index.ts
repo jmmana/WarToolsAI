@@ -9,6 +9,7 @@ import { textPatchHandlers } from './text-patch.js';
 import { textRerankHandlers } from './text-rerank.js';
 import { textSummarizeHandlers } from './text-summarize.js';
 import { logsHandlers } from './logs.js';
+import { agentHandlers } from './agent.js';
 import { docDetectHandlers } from './doc-detect.js';
 import { mathHandlers } from './math.js';
 import { timeBusinessHandlers } from './time-business.js';
@@ -37,6 +38,7 @@ const DOMAIN_MAPS: ToolHandlerMap[] = [
   textRerankHandlers,
   textSummarizeHandlers,
   logsHandlers,
+  agentHandlers,
   mathHandlers,
   csvHandlers,
   fsHandlers,
