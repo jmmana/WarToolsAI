@@ -15,4 +15,4 @@ WarToolsAI separa la especificación, la política del runtime, el transporte y 
    - `TraceSink` / `ITraceSink` admite `MemoryTraceSink` y la exportación JSONL de `FileTraceSink`.
 4. **Transportes y workbench**:
    - Node y Python proporcionan servidores MCP JSON-RPC (`stdio`, y además `HTTP SSE` en Node).
-   - El `server.ts` raíz monta la API del workbench (`/api/catalog`, `/api/tools/execute`, `/api/session`, `/api/docs`) delegando directamente en `packages/node/src`.
+   - `apps/workbench/server.ts` monta la API del workbench (`/api/catalog`, `/api/tools/execute`, `/api/session`, `/api/docs`) delegando directamente en `packages/node/src`.

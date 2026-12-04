@@ -22,8 +22,8 @@ __pycache__/
 build/
 
 # Workspace: only seed files are versioned
-workspace/*
-!workspace/notes.md
+apps/workbench/workspace/*
+!apps/workbench/workspace/notes.md
 
 # OS / editors
 .DS_Store

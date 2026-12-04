@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { MemoryKvStore, MemoryPolicyStateStore, MemoryTraceSink, WarTools } from '../packages/node/src/index.ts';
+import { MemoryKvStore, MemoryPolicyStateStore, MemoryTraceSink, WarTools } from '../../../packages/node/src/index.ts';
 import type { SessionSnapshot, WarToolEnvelope, WarToolsConfig } from '../src/shared/types.ts';
 
 const sharedStore = new MemoryKvStore();

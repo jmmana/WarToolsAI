@@ -12,7 +12,7 @@ El agente principal **orquesta**; el trabajo lo hacen subagentes con el modelo m
 | :--- | :--- |
 | **haiku** | Explorar el repo (devolver SOLO rutas + resumen de 5–10 líneas) · clasificar issues S/M/L · correr tests/lint/build y resumir SOLO los fallos (archivo, test, error en 1 línea) · documentación de API ya implementada · cambios mecánicos (renombrados, imports, formato, checklists, changelog) · comprobar formato del PR |
 | **sonnet** (por defecto) | Implementar issues S y M · escribir specs, contratos y tests · corregir fallos reportados por haiku · revisar trabajo de haiku |
-| **opus** | Planear un lote UNA vez (`PLAN.md`) · diseñar issues L y revisarlos · escalado tras 2 fallos de sonnet · revisión final de P0 y de cambios a contratos/manifiesto públicos |
+| **opus** | Planear un lote UNA vez (`docs/internal/PLAN.md`) · diseñar issues L y revisarlos · escalado tras 2 fallos de sonnet · revisión final de P0 y de cambios a contratos/manifiesto públicos |
 | **fable** | Último recurso: opus falló en el mismo problema, o revisión de código sensible a seguridad. Nunca en tareas rutinarias |
 
 ### Clasificación de cada issue (la hace haiku antes de empezar)
@@ -42,7 +42,7 @@ haiku → sonnet → opus → fable. Sube solo tras **2 intentos fallidos** en e
 - Tests afectados mientras iteras; la suite completa una vez al final del lote.
 - Subagentes independientes (sin archivos en común) van en paralelo; agrupa issues S que comparten archivos en un solo subagente.
 - Sin narración entre llamadas. Al cerrar un lote informa solo: terminados, bloqueados (con motivo) y siguiente lote.
-- Para un lote de varios issues: opus genera `PLAN.md` (lotes de 5–10, orden por dependencias, clasificación estimada) y se detiene al terminar el primer lote para revisión.
+- Para un lote de varios issues: opus genera `docs/internal/PLAN.md` (lotes de 5–10, orden por dependencias, clasificación estimada) y se detiene al terminar el primer lote para revisión.
 
 ## Calidad mínima (no negociable aunque cueste tokens)
 
