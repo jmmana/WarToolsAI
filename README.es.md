@@ -4,6 +4,14 @@
 
 # WarToolsAI
 
+[![PyPI downloads](https://img.shields.io/pepy/dt/warlockcode-wartools-ai?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI%20downloads&color=10B981)](https://pepy.tech/projects/warlockcode-wartools-ai)
+[![npm downloads per month](https://img.shields.io/npm/dm/@warlockcode/wartools-ai?style=for-the-badge&logo=npm&logoColor=white&label=npm%20downloads&color=CB3837)](https://www.npmjs.com/package/@warlockcode/wartools-ai)
+[![NuGet downloads](https://img.shields.io/nuget/dt/WarlockCode.WarToolsAI?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet%20downloads&color=004880)](https://www.nuget.org/packages/WarlockCode.WarToolsAI)
+
+[![CI Node](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-node.yml/badge.svg)](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-node.yml)
+[![CI Python](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-python.yml/badge.svg)](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-python.yml)
+[![CI .NET](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-dotnet.yml/badge.svg)](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-dotnet.yml)
+
 **Runtime modular Default-Off, servidor MCP (Model Context Protocol) y SDKs multi-lenguaje para agentes de IA.**
 
 WarToolsAI resuelve la saturación de contexto (*schema bloat*) y la exposición accidental de herramientas mediante una arquitectura **Default-Off**: ninguna herramienta está activa ni se envía al modelo hasta ser habilitada explícitamente por selector (`time.now`, `kv.*` o preset).
