@@ -23,8 +23,8 @@ PLANNED = [
 RUNTIME = [
     ("✅", "Approval gate (`requiresApproval`)", "Single-use approvals bound to tool, arguments and session", "Puerta de aprobación (`requiresApproval`)", 68),
     ("✅", "Budget guard", "Per-session limits on calls, per-tool calls and cost", "Límite de presupuesto por sesión", 66),
-    ("⏳", "Retry with backoff + idempotency cache", "Safe retries for flaky tools", "Reintentos con backoff e idempotencia", 67),
-    ("⏳", "`SqliteKvStore`", "Persistent KV with TTL, namespaces and FTS5", "`SqliteKvStore` (TTL, namespaces, FTS5)", 65),
+    ("✅", "Retry with backoff + idempotency cache", "Safe retries for flaky tools", "Reintentos con backoff e idempotencia", 67),
+    ("✅", "`SqliteKvStore`", "Persistent KV with TTL, namespaces and FTS5", "`SqliteKvStore` (TTL, namespaces, FTS5)", 65),
     ("💡", "`wartools-ml` (ONNX models)", "Optional separate package", "`wartools-ml` (modelos ONNX, paquete aparte)", 69),
 ]
 
