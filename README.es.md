@@ -52,9 +52,10 @@ La misma versión en los tres registros:
 
 > Los contadores empiezan en 0 y tardan cerca de un día en aparecer en npm y PyPI tras el primer release.
 
+<!-- catalog:start -->
 ## Catálogo de herramientas y estado
 
-**54 herramientas entregadas en `0.1.2`**, idénticas en TypeScript, Python y .NET.
+**59 herramientas entregadas**, idénticas en TypeScript, Python y .NET. 2 más planeada(s).
 
 | | Significado |
 | :-: | :--- |
@@ -72,6 +73,7 @@ La misma versión en los tres registros:
 | ✅ | `time.add` | time | P0 |
 | ✅ | `time.convert_tz` | time | P0 |
 | ✅ | `time.business_days` | time | P2 |
+| ✅ | `time.cron_next` | time | P2 |
 | ✅ | `kv.set` | kv | P0 |
 | ✅ | `kv.get` | kv | P0 |
 | ✅ | `kv.delete` | kv | P0 |
@@ -94,10 +96,10 @@ La misma versión en los tres registros:
 | ✅ | `text.diff` | text | P1 |
 | ✅ | `text.apply_patch` | text | P1 |
 | ✅ | `text.rerank_chunks` | text | P1 |
-| ✅ | `logs.cluster_templates` | logs | P3 |
-| ✅ | `agent.detect_loop` | agent | P2 |
 | ✅ | `text.detect_language` | text | P3 |
 | ✅ | `text.summarize_extractive` | text | P2 |
+| ✅ | `logs.cluster_templates` | logs | P3 |
+| ✅ | `agent.detect_loop` | agent | P2 |
 | ✅ | `doc.detect_type` | doc | P2 |
 | ✅ | `math.eval` | math | P2 |
 | ✅ | `math.stats` | math | P2 |
@@ -126,12 +128,10 @@ La misma versión en los tres registros:
 | ✅ | `doc.to_markdown_report` | doc | P4 |
 | ✅ | `trace.log_event` | trace | P4 |
 
-### En curso y planeadas
+### Herramientas planeadas
 
 | | Herramienta | Dominio | Seguimiento |
 | :-: | :--- | :--- | :--- |
-| 🟡 | `time.cron_next` | time | [#88](https://github.com/jmmana/WarToolsAI/pull/88) · en revisión |
-| ⏳ | `text.summarize_extractive` | text | [#57](https://github.com/jmmana/WarToolsAI/issues/57) |
 | ⏳ | `security.redact_secrets` | security | [#60](https://github.com/jmmana/WarToolsAI/issues/60) |
 | ⏳ | `kv.search` | kv | [#64](https://github.com/jmmana/WarToolsAI/issues/64) |
 
@@ -139,13 +139,14 @@ La misma versión en los tres registros:
 
 | | Función | Seguimiento |
 | :-: | :--- | :--- |
-| ✅ | Puerta de aprobación (`requiresApproval`) | [#68](https://github.com/jmmana/WarToolsAI/issues/68) · entregado |
-| 🟡 | Límite de presupuesto por sesión | [#66](https://github.com/jmmana/WarToolsAI/pull/89) · en revisión |
+| ✅ | Puerta de aprobación (`requiresApproval`) | [#68](https://github.com/jmmana/WarToolsAI/issues/68) |
+| ✅ | Límite de presupuesto por sesión | [#66](https://github.com/jmmana/WarToolsAI/issues/66) |
 | ⏳ | Reintentos con backoff e idempotencia | [#67](https://github.com/jmmana/WarToolsAI/issues/67) |
 | ⏳ | `SqliteKvStore` (TTL, namespaces, FTS5) | [#65](https://github.com/jmmana/WarToolsAI/issues/65) |
-| 💡 | `wartools-ml` (modelos ONNX, paquete aparte) | [#69](https://github.com/jmmana/WarToolsAI/issues/69) · solo diseño |
+| 💡 | `wartools-ml` (modelos ONNX, paquete aparte) | [#69](https://github.com/jmmana/WarToolsAI/issues/69) |
 
 Los esquemas completos están en [`spec/registry-manifest.json`](./spec/registry-manifest.json), la única fuente de verdad.
+<!-- catalog:end -->
 
 ## Arquitectura Entregada (`wartools-dod-v1`)
 
