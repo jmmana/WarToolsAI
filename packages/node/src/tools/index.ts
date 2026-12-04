@@ -7,6 +7,7 @@ import { jsonHandlers } from './json.js';
 import { textHandlers } from './text.js';
 import { textPatchHandlers } from './text-patch.js';
 import { textRerankHandlers } from './text-rerank.js';
+import { textLanguageHandlers } from './text-language.js';
 import { textSummarizeHandlers } from './text-summarize.js';
 import { logsHandlers } from './logs.js';
 import { agentHandlers } from './agent.js';
@@ -36,6 +37,7 @@ const DOMAIN_MAPS: ToolHandlerMap[] = [
   textHandlers,
   textPatchHandlers,
   textRerankHandlers,
+  textLanguageHandlers,
   textSummarizeHandlers,
   logsHandlers,
   agentHandlers,
