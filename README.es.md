@@ -18,6 +18,112 @@ WarToolsAI resuelve la saturación de contexto (*schema bloat*) y la exposición
 
 ---
 
+## Instalación y descargas
+
+La misma versión en los tres registros:
+
+| Registro | Paquete | Instalar | Versión | Descargas |
+| :--- | :--- | :--- | :-: | :-: |
+| **npm** | [`@warlockcode/wartools-ai`](https://www.npmjs.com/package/@warlockcode/wartools-ai) | `npm i @warlockcode/wartools-ai` | ![npm](https://img.shields.io/npm/v/@warlockcode/wartools-ai?label=) | ![npm downloads](https://img.shields.io/npm/dm/@warlockcode/wartools-ai?label=%2Fmes) |
+| **PyPI** | [`warlockcode-wartools-ai`](https://pypi.org/project/warlockcode-wartools-ai/) | `pip install warlockcode-wartools-ai` | ![PyPI](https://img.shields.io/pypi/v/warlockcode-wartools-ai?label=) | ![PyPI downloads](https://img.shields.io/pypi/dm/warlockcode-wartools-ai?label=%2Fmes) |
+| **NuGet** | [`WarlockCode.WarToolsAI`](https://www.nuget.org/packages/WarlockCode.WarToolsAI) | `dotnet add package WarlockCode.WarToolsAI` | ![NuGet](https://img.shields.io/nuget/v/WarlockCode.WarToolsAI?label=) | ![NuGet downloads](https://img.shields.io/nuget/dt/WarlockCode.WarToolsAI?label=total) |
+
+> Los contadores empiezan en 0 y tardan cerca de un día en aparecer en npm y PyPI tras el primer release.
+
+## Catálogo de herramientas y estado
+
+**54 herramientas entregadas en `0.1.2`**, idénticas en TypeScript, Python y .NET.
+
+| | Significado |
+| :-: | :--- |
+| ✅ | Entregada y cubierta por los tests de contrato compartidos |
+| 🟡 | Implementada, en revisión (pull request abierto) |
+| ⏳ | Planeada, con issue |
+| 💡 | Idea, solo diseño |
+
+### Herramientas entregadas
+
+| | Herramienta | Dominio | Prioridad |
+| :-: | :--- | :--- | :-: |
+| ✅ | `time.now` | time | P0 |
+| ✅ | `time.diff` | time | P0 |
+| ✅ | `time.add` | time | P0 |
+| ✅ | `time.convert_tz` | time | P0 |
+| ✅ | `time.business_days` | time | P2 |
+| ✅ | `kv.set` | kv | P0 |
+| ✅ | `kv.get` | kv | P0 |
+| ✅ | `kv.delete` | kv | P0 |
+| ✅ | `kv.list` | kv | P0 |
+| ✅ | `scratchpad.set_plan` | scratchpad | P0 |
+| ✅ | `scratchpad.update_step` | scratchpad | P0 |
+| ✅ | `scratchpad.add_note` | scratchpad | P0 |
+| ✅ | `scratchpad.get_workspace` | scratchpad | P0 |
+| ✅ | `web.fetch_markdown` | web | P1 |
+| ✅ | `web.fetch_json` | web | P1 |
+| ✅ | `web.extract_links` | web | P1 |
+| ✅ | `web.extract_metadata` | web | P1 |
+| ✅ | `json.query` | json | P1 |
+| ✅ | `json.repair` | json | P1 |
+| ✅ | `json.validate` | json | P1 |
+| ✅ | `json.diff` | json | P1 |
+| ✅ | `text.chunk` | text | P1 |
+| ✅ | `text.regex_extract` | text | P1 |
+| ✅ | `text.count_tokens_approx` | text | P1 |
+| ✅ | `text.diff` | text | P1 |
+| ✅ | `text.apply_patch` | text | P1 |
+| ✅ | `text.rerank_chunks` | text | P1 |
+| ✅ | `doc.detect_type` | doc | P2 |
+| ✅ | `math.eval` | math | P2 |
+| ✅ | `math.stats` | math | P2 |
+| ✅ | `math.convert_unit` | math | P2 |
+| ✅ | `csv.parse` | csv | P2 |
+| ✅ | `csv.summarize` | csv | P2 |
+| ✅ | `csv.filter_aggregate` | csv | P2 |
+| ✅ | `fs.list_dir` | fs | P2 |
+| ✅ | `fs.read_file` | fs | P2 |
+| ✅ | `fs.write_file` | fs | P2 |
+| ✅ | `fs.search_text` | fs | P2 |
+| ✅ | `kv.incr` | kv | P2 |
+| ✅ | `text.redact_pii` | text | P2 |
+| ✅ | `text.template_render` | text | P2 |
+| ✅ | `json.flatten` | json | P2 |
+| ✅ | `crypto.hash` | crypto | P3 |
+| ✅ | `crypto.uuid` | crypto | P3 |
+| ✅ | `encoding.base64` | encoding | P3 |
+| ✅ | `encoding.jwt_inspect` | encoding | P3 |
+| ✅ | `security.scan_prompt_injection` | security | P3 |
+| ✅ | `security.url_inspect` | security | P3 |
+| ✅ | `validate.batch_rules` | validate | P3 |
+| ✅ | `state.checkpoint` | state | P3 |
+| ✅ | `catalog.search` | catalog | P4 |
+| ✅ | `doc.extract_tables` | doc | P4 |
+| ✅ | `doc.to_markdown_report` | doc | P4 |
+| ✅ | `trace.log_event` | trace | P4 |
+
+### En curso y planeadas
+
+| | Herramienta | Dominio | Seguimiento |
+| :-: | :--- | :--- | :--- |
+| 🟡 | `time.cron_next` | time | [#88](https://github.com/jmmana/WarToolsAI/pull/88) · en revisión |
+| ⏳ | `text.summarize_extractive` | text | [#57](https://github.com/jmmana/WarToolsAI/issues/57) |
+| ⏳ | `logs.cluster_templates` | logs | [#59](https://github.com/jmmana/WarToolsAI/issues/59) |
+| ⏳ | `security.redact_secrets` | security | [#60](https://github.com/jmmana/WarToolsAI/issues/60) |
+| ⏳ | `agent.detect_loop` | agent | [#61](https://github.com/jmmana/WarToolsAI/issues/61) |
+| ⏳ | `text.detect_language` | text | [#62](https://github.com/jmmana/WarToolsAI/issues/62) |
+| ⏳ | `kv.search` | kv | [#64](https://github.com/jmmana/WarToolsAI/issues/64) |
+
+### Runtime y almacenamiento
+
+| | Función | Seguimiento |
+| :-: | :--- | :--- |
+| ✅ | Puerta de aprobación (`requiresApproval`) | [#68](https://github.com/jmmana/WarToolsAI/issues/68) · entregado |
+| 🟡 | Límite de presupuesto por sesión | [#66](https://github.com/jmmana/WarToolsAI/pull/89) · en revisión |
+| ⏳ | Reintentos con backoff e idempotencia | [#67](https://github.com/jmmana/WarToolsAI/issues/67) |
+| ⏳ | `SqliteKvStore` (TTL, namespaces, FTS5) | [#65](https://github.com/jmmana/WarToolsAI/issues/65) |
+| 💡 | `wartools-ml` (modelos ONNX, paquete aparte) | [#69](https://github.com/jmmana/WarToolsAI/issues/69) · solo diseño |
+
+Los esquemas completos están en [`spec/registry-manifest.json`](./spec/registry-manifest.json), la única fuente de verdad.
+
 ## Arquitectura Entregada (`wartools-dod-v1`)
 
 | Capa | Ubicación | Responsabilidad |
