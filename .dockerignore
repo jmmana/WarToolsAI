@@ -1,0 +1,7 @@
+.git
+**/node_modules
+**/dist
+workspace
+*.md
+!packages/node/README.md
+docs
