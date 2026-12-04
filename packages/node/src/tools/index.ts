@@ -10,6 +10,7 @@ import { textRerankHandlers } from './text-rerank.js';
 import { docDetectHandlers } from './doc-detect.js';
 import { mathHandlers } from './math.js';
 import { timeBusinessHandlers } from './time-business.js';
+import { timeCronHandlers } from './time-cron.js';
 import { csvHandlers } from './csv.js';
 import { fsHandlers } from './fs.js';
 import { cryptoHandlers } from './crypto.js';
@@ -24,6 +25,7 @@ import { traceHandlers } from './trace.js';
 const DOMAIN_MAPS: ToolHandlerMap[] = [
   timeHandlers,
   timeBusinessHandlers,
+  timeCronHandlers,
   kvHandlers,
   scratchpadHandlers,
   webHandlers,
