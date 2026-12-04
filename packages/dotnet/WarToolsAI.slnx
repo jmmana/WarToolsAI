@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="src/WarlockCode.WarToolsAI/WarlockCode.WarToolsAI.csproj" />
+  <Project Path="src/WarlockCode.WarToolsAI.Sqlite/WarlockCode.WarToolsAI.Sqlite.csproj" />
   <Project Path="tests/WarlockCode.WarToolsAI.Tests/WarlockCode.WarToolsAI.Tests.csproj" />
 </Solution>

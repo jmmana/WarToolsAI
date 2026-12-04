@@ -12,6 +12,11 @@
       "types": "./dist/types/index.d.ts",
       "import": "./dist/esm/index.js",
       "require": "./dist/cjs/index.cjs"
+    },
+    "./sqlite": {
+      "types": "./dist/types/stores-sqlite.d.ts",
+      "import": "./dist/esm/stores-sqlite.js",
+      "require": "./dist/cjs/stores-sqlite.cjs"
     }
   },
   "bin": {
@@ -23,7 +28,7 @@
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test test/contracts.test.mjs test/budget.test.mjs"
+    "test": "node --test test/contracts.test.mjs test/budget.test.mjs test/sqlite-store.test.mjs"
   },
   "engines": {
     "node": ">=18.0.0"

@@ -153,6 +153,22 @@ var res = await kit.ExecuteAsync("time.now", new { timezone = "America/Bogota" }
 ```
 </details>
 
+## Optional: SqliteKvStore
+
+A persistent `KvStore` backed by SQLite (namespaces, TTL expiry, optional FTS5 index). It is **not a tool** and never loaded by the core, so the core keeps zero dependencies. All three SDKs share the same on-disk schema (version 1).
+
+| SDK | Import | Driver |
+| :--- | :--- | :--- |
+| Node | `import { SqliteKvStore } from '@warlockcode/wartools-ai/sqlite'` | built-in `node:sqlite`, Node >= 22.5 (22.5-22.12 needs `--experimental-sqlite`); on Node 18/20 constructing it throws a clear error |
+| Python | `from warlockcode_wartools_ai import SqliteKvStore` | stdlib `sqlite3` (lazy import) |
+| .NET | `using WarlockCode.WarToolsAI.Sqlite;` | separate package `WarlockCode.WarToolsAI.Sqlite` (Microsoft.Data.Sqlite) |
+
+```ts
+const kit = await WarTools.create({ enable: ['kv.*'], store: new SqliteKvStore('./.wartools.db') });
+```
+
+If SQLite was built without FTS5, `ftsAvailable` / `fts_available` / `FtsAvailable` is false and search falls back to scan + BM25.
+
 ## Every call returns the same envelope
 
 ```jsonc

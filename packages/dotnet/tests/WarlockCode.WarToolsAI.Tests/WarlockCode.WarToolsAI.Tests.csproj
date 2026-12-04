@@ -14,5 +14,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\WarlockCode.WarToolsAI\WarlockCode.WarToolsAI.csproj" />
+    <ProjectReference Include="..\..\src\WarlockCode.WarToolsAI.Sqlite\WarlockCode.WarToolsAI.Sqlite.csproj" />
   </ItemGroup>
 </Project>

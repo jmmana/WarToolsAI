@@ -17,6 +17,20 @@ const esmPkg = await import(path.join(pkgDir, 'dist', 'esm', 'index.js'));
 const require = createRequire(import.meta.url);
 const cjsPkg = require(path.join(pkgDir, 'dist', 'cjs', 'index.cjs'));
 
+const sqliteMod = await import(path.join(pkgDir, 'dist', 'esm', 'stores-sqlite.js'));
+let sqliteAvailable = true;
+try {
+  new sqliteMod.SqliteKvStore(':memory:').close();
+} catch {
+  sqliteAvailable = false; // node:sqlite needs Node >= 22.5; sqlite contract cases are skipped on 18/20
+}
+
+function makeStore(kind, storeFile) {
+  if (!kind) return undefined;
+  if (kind === 'sqlite') return new sqliteMod.SqliteKvStore(`${storeFile}.db`);
+  return new esmPkg.JsonFileKvStore(storeFile);
+}
+
 function startLocalTestServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
@@ -108,6 +122,7 @@ for (const file of contractFiles) {
 
   test(`Contract Suite [${contract.domain}] (${contract.cases.length} cases)`, async () => {
     for (const c of contract.cases) {
+      if (c.persistentStore === 'sqlite' && !sqliteAvailable) continue;
       const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wartools-contract-'));
       try {
         const fsRoot = path.join(tmpDir, 'sandbox');
@@ -146,7 +161,7 @@ for (const file of contractFiles) {
               ...(c.config?.security ?? {}),
               ...(c.useSandboxFs ? { fsRoot } : {}),
             },
-            store: c.persistentStore ? new esmPkg.JsonFileKvStore(storeFile) : undefined,
+            store: makeStore(c.persistentStore, storeFile),
             traceSink: c.useTraceSink ? new esmPkg.FileTraceSink(traceFile) : undefined,
           });
 

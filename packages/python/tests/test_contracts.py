@@ -21,7 +21,15 @@ CONTRACTS_DIR = ROOT_DIR / "spec" / "contracts"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from warlockcode_wartools_ai import FileTraceSink, JsonFileKvStore, WarTools  # noqa: E402
+from warlockcode_wartools_ai import FileTraceSink, JsonFileKvStore, SqliteKvStore, WarTools  # noqa: E402
+
+
+def _make_store(kind, store_file):
+    if not kind:
+        return None
+    if kind == "sqlite":
+        return SqliteKvStore(str(store_file) + ".db")
+    return JsonFileKvStore(str(store_file))
 
 
 class _ContractHandler(BaseHTTPRequestHandler):
@@ -156,7 +164,7 @@ class PythonContractsTest(unittest.TestCase):
                                 runtime=_contract_runtime(cfg.get("runtime")),
                                 enable=cfg.get("enable", []),
                                 security=sec,
-                                store=JsonFileKvStore(str(store_file)) if case.get("persistentStore") else None,
+                                store=_make_store(case.get("persistentStore"), store_file),
                                 trace_sink=FileTraceSink(str(trace_file)) if case.get("useTraceSink") else None,
                             )
 
