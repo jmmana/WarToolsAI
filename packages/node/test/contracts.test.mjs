@@ -283,6 +283,14 @@ for (const file of contractFiles) {
           assert.equal(fs.existsSync(traceFile), true, `${c.id}: trace sink file was not written`);
           const exported = kit.exportTraces(c.input?.sessionId ?? 'default');
           assert.equal(exported.length, 1, `${c.id}: trace export count mismatch`);
+          // Secrets must never reach the sink: check both the file written and the exported events.
+          const traceText = fs.readFileSync(traceFile, 'utf-8') + JSON.stringify(exported);
+          if (c.expect.traceContainsText !== undefined) {
+            assert.ok(traceText.includes(c.expect.traceContainsText), `${c.id}: trace did not contain "${c.expect.traceContainsText}"`);
+          }
+          for (const leak of [].concat(c.expect.traceNotContainsText ?? [])) {
+            assert.ok(!traceText.includes(leak), `${c.id}: trace leaked "${leak}"`);
+          }
         }
       } finally {
         fs.rmSync(tmpDir, { recursive: true, force: true });

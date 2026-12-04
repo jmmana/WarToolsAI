@@ -36,7 +36,7 @@ namespace WarlockCode.WarToolsAI
             Presets = manifest.Presets;
             Security = opts.Security ?? new WarToolsSecurityConfig();
             Store = opts.Store ?? new MemoryKvStore();
-            TraceSink = opts.TraceSink ?? new MemoryTraceSink();
+            TraceSink = new RedactingTraceSink(opts.TraceSink ?? new MemoryTraceSink());
             _activeTools = ResolveSelectors(Catalog, Presets, opts.Preset, opts.Enable);
             _gate = new ApprovalGate(opts.Runtime);
             _budget = new BudgetGuard(opts.Runtime);

@@ -265,6 +265,22 @@ namespace WarlockCode.WarToolsAI.Tests
                             Assert.True(JsonSerializer.Serialize(res.Data, RawJson).Contains(dct.GetString()!), $"{id}: data did not contain \"{dct.GetString()}\"");
                         if (expect.TryGetProperty("dataNotContainsText", out var dnct))
                             Assert.False(JsonSerializer.Serialize(res.Data, RawJson).Contains(dnct.GetString()!), $"{id}: data leaked \"{dnct.GetString()}\"");
+                        if (c.TryGetProperty("useTraceSink", out var uts) && uts.GetBoolean() && res.Ok)
+                        {
+                            Assert.True(File.Exists(traceFile), $"{id}: trace sink file was not written");
+                            var sessionId = c.GetProperty("input").TryGetProperty("sessionId", out var sidEl) ? sidEl.GetString()! : "default";
+                            var exported = kit.ExportTraces(sessionId);
+                            Assert.Single(exported);
+                            // Secrets must never reach the sink: check both the file written and the exported events.
+                            var traceText = File.ReadAllText(traceFile) + JsonSerializer.Serialize(exported, RawJson);
+                            if (expect.TryGetProperty("traceContainsText", out var tct))
+                                Assert.True(traceText.Contains(tct.GetString()!), $"{id}: trace did not contain \"{tct.GetString()}\"");
+                            if (expect.TryGetProperty("traceNotContainsText", out var tnct))
+                            {
+                                var leaks = tnct.ValueKind == JsonValueKind.Array ? tnct.EnumerateArray().Select(x => x.GetString()!).ToList() : new List<string> { tnct.GetString()! };
+                                foreach (var leak in leaks) Assert.False(traceText.Contains(leak), $"{id}: trace leaked \"{leak}\"");
+                            }
+                        }
                     }
                     finally
                     {

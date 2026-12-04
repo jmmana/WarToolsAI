@@ -57,7 +57,7 @@ La misma versión en los tres registros:
 <!-- catalog:start -->
 ## Catálogo de herramientas y estado
 
-**59 herramientas entregadas**, idénticas en TypeScript, Python y .NET. 2 más planeada(s).
+**60 herramientas entregadas**, idénticas en TypeScript, Python y .NET. 1 más planeada(s).
 
 | | Significado |
 | :-: | :--- |
@@ -123,6 +123,7 @@ La misma versión en los tres registros:
 | ✅ | `encoding.jwt_inspect` | encoding | P3 |
 | ✅ | `security.scan_prompt_injection` | security | P3 |
 | ✅ | `security.url_inspect` | security | P3 |
+| ✅ | `security.redact_secrets` | security | P1 |
 | ✅ | `validate.batch_rules` | validate | P3 |
 | ✅ | `state.checkpoint` | state | P3 |
 | ✅ | `catalog.search` | catalog | P4 |
@@ -134,7 +135,6 @@ La misma versión en los tres registros:
 
 | | Herramienta | Dominio | Seguimiento |
 | :-: | :--- | :--- | :--- |
-| ⏳ | `security.redact_secrets` | security | [#60](https://github.com/jmmana/WarToolsAI/issues/60) |
 | ⏳ | `kv.search` | kv | [#64](https://github.com/jmmana/WarToolsAI/issues/64) |
 
 ### Runtime y almacenamiento

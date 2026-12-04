@@ -5,7 +5,7 @@
     "sideEffects": "Optional per-tool boolean. When true the tool changes state (filesystem, KV, scratchpad, checkpoints, traces). The runtime never retries or caches it unless the host opts in with runtime.retry.allowSideEffects / runtime.idempotency.allowSideEffects."
   },
   "defaultState": "off",
-  "totalTools": 59,
+  "totalTools": 60,
   "presets": [
     {
       "name": "none",
@@ -1405,6 +1405,30 @@
       },
       "sampleInput": { "url": "https://xn--exmple-cua.com/docs?ref=agent" },
       "approxSchemaTokens": 80,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 60,
+      "name": "security.redact_secrets",
+      "domain": "security",
+      "priority": "P1",
+      "dependencies": "deterministic heuristics",
+      "summary": "Detect and mask secrets (private keys, cloud/API tokens, JWT, bearer/basic auth, URL passwords, credential assignments) in text; output contains only [REDACTED_TYPE] masks.",
+      "inputSignature": "{ text: string }",
+      "outputSignature": "{ redactedText, count, findings: [{ type, count }] }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string", "maxLength": 200000 }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["redactedText", "count", "findings"]
+      },
+      "sampleInput": { "text": "aws key AKIAIOSFODNN7EXAMPLE" },
+      "approxSchemaTokens": 90,
       "executionScope": "server"
     },
     {

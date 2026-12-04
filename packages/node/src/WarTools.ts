@@ -2,6 +2,7 @@ import { DEFAULT_WARTOOLS_CONFIG, getManifestTools, resolveSelectors } from './m
 import { ToolExecutionError } from './runtime/errors.js';
 import { APPROVAL_HINT, ApprovalGate, BudgetGuard, withApprovalIdSchema, type RuntimeOptions } from './runtime/pipeline.js';
 import { IdempotencyCache, RetryPolicy, isTransient } from './runtime/retry.js';
+import { RedactingTraceSink } from './runtime/redacting-trace-sink.js';
 import { MemoryKvStore, MemoryTraceSink, type KvStore, type TraceSink } from './stores.js';
 import type { ToolContext } from './tools/context.js';
 import { TOOL_HANDLERS } from './tools/index.js';
@@ -47,7 +48,7 @@ export class WarTools {
       },
     };
     this.store = options.store ?? new MemoryKvStore();
-    this.traceSink = options.traceSink ?? new MemoryTraceSink();
+    this.traceSink = new RedactingTraceSink(options.traceSink ?? new MemoryTraceSink());
     this.activeTools = resolveSelectors(this.catalog, this.config.preset, this.config.enable);
     this.gate = new ApprovalGate(options.runtime);
     this.budget = new BudgetGuard(options.runtime);
