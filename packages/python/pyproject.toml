@@ -14,6 +14,12 @@ dependencies = [
   "pydantic>=2.0",
 ]
 
+[project.urls]
+Homepage = "https://jmmana.github.io/WarToolsAI/"
+Documentation = "https://jmmana.github.io/WarToolsAI/"
+Source = "https://github.com/jmmana/WarToolsAI"
+Issues = "https://github.com/jmmana/WarToolsAI/issues"
+
 [project.scripts]
 wartools-ai = "warlockcode_wartools_ai.mcp:main"
 

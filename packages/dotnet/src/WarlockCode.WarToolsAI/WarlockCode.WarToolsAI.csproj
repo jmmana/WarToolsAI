@@ -10,6 +10,9 @@
     <Description>Modular, Default-Off tool runtime and MCP server for AI agents.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://jmmana.github.io/WarToolsAI/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/jmmana/WarToolsAI</RepositoryUrl>
+    <PackageTags>mcp;model-context-protocol;ai-agents;tools;llm;default-off</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

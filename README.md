@@ -14,7 +14,7 @@ A tool runtime and [MCP](https://modelcontextprotocol.io) server for AI agents, 
 [![CI .NET](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-dotnet.yml/badge.svg)](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-dotnet.yml)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
-[English](./README.md) · [Español](./README.es.md)
+**[Docs](https://jmmana.github.io/WarToolsAI/)** · [English](./README.md) · [Español](./README.es.md)
 </div>
 
 ---

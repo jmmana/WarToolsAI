@@ -38,7 +38,7 @@
     "url": "git+https://github.com/jmmana/WarToolsAI.git",
     "directory": "packages/node"
   },
-  "homepage": "https://github.com/jmmana/WarToolsAI#readme",
+  "homepage": "https://jmmana.github.io/WarToolsAI/",
   "bugs": {
     "url": "https://github.com/jmmana/WarToolsAI/issues"
   }
