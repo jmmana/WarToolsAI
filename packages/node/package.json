@@ -1,6 +1,6 @@
 {
   "name": "@warlockcode/wartools-ai",
-  "version": "0.1.4",
+  "version": "1.0.0",
   "description": "Modular, Default-Off tool runtime and MCP server for AI agents.",
   "license": "MIT",
   "type": "module",

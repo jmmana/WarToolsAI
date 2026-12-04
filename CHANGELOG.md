@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.0 - 2026-12-05
+
+First stable release. The tool contract (names, inputs, outputs, error codes and the envelope) is now covered by the shared contract tests and changes only with a major version.
+
+- 62 tools across 19 domains, identical in TypeScript, Python and .NET.
+- Runtime: approval gate, budget guard, retry with backoff and idempotency cache, secret vault.
+- Stores: JSON file, in-memory and SQLite (`WarlockCode.WarToolsAI.Sqlite`, `node:sqlite`).
+- MCP server over stdio and HTTP SSE; listed in the official MCP Registry as `io.github.jmmana/wartoolsai`.
+- Docker image: `ghcr.io/jmmana/wartools-ai`.
+- Documentation site: https://jmmana.github.io/WarToolsAI/
+
+
 All notable changes. Versions are identical across npm, PyPI and NuGet.
 
 ## 0.1.4 - 2026-12-04
