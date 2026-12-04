@@ -31,6 +31,7 @@ Nothing to clone. The MCP server runs straight from npm with the `minimal` prese
 | **Claude Desktop** | Add to `claude_desktop_config.json`: `{"mcpServers": {"wartools": {"command": "npx", "args": ["-y", "@warlockcode/wartools-ai", "--preset", "minimal"]}}}` |
 | **Cursor / VS Code** | Use the buttons above |
 | **Python (`uvx`)** | `uvx --from warlockcode-wartools-ai wartools-ai --preset minimal` |
+| **Docker** | `docker run -i --rm ghcr.io/jmmana/wartools-ai --preset minimal` |
 
 Turn on more tools when you need them: `--preset research`, or `--enable "time.*,fs.read_file" --fs-root ./workspace`. Then try these in your client:
 

@@ -23,6 +23,7 @@ plugins:
 nav:
   - Home: index.md
   - Quickstart: quickstart.md
+  - Docker: docker.md
   - Guides:
       - Node / TypeScript: guide-node.md
       - Python: guide-python.md
