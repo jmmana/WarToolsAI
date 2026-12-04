@@ -27,3 +27,6 @@ workspace/*
 
 # OS / editors
 .DS_Store
+site/
+docs/catalog.md
+docs/catalog.es.md
