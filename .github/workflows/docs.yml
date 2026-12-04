@@ -2,9 +2,11 @@ name: docs
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'mkdocs.yml', 'spec/registry-manifest.json', 'scripts/gen-docs-catalog.py', '.github/workflows/docs.yml']
+    paths: ['docs/**', 'mkdocs.yml', 'spec/registry-manifest.json', 'scripts/gen-docs-catalog.py', 'scripts/total-downloads.py', '.github/workflows/docs.yml']
   pull_request:
-    paths: ['docs/**', 'mkdocs.yml', 'spec/registry-manifest.json', 'scripts/gen-docs-catalog.py', '.github/workflows/docs.yml']
+    paths: ['docs/**', 'mkdocs.yml', 'spec/registry-manifest.json', 'scripts/gen-docs-catalog.py', 'scripts/total-downloads.py', '.github/workflows/docs.yml']
+  schedule:
+    - cron: '20 4 * * *'   # refresh the download counters every day
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +25,8 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install mkdocs-material mkdocs-static-i18n
       - run: python scripts/gen-docs-catalog.py
+      - name: Download counters (published as JSON for the README badges)
+        run: python scripts/total-downloads.py
       - run: mkdocs build --strict
       - uses: actions/configure-pages@v5
         if: github.event_name != 'pull_request'

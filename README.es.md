@@ -11,9 +11,12 @@
 
 **[Documentación](https://jmmana.github.io/WarToolsAI/es/)** · [English](./README.md)
 
-[![npm](https://img.shields.io/npm/v/@warlockcode/wartools-ai?style=for-the-badge&logo=npm&logoColor=white&label=npm&color=CB3837)](https://www.npmjs.com/package/@warlockcode/wartools-ai)
-[![PyPI](https://img.shields.io/pypi/v/warlockcode-wartools-ai?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI&color=10B981)](https://pypi.org/project/warlockcode-wartools-ai/)
-[![NuGet](https://img.shields.io/nuget/v/WarlockCode.WarToolsAI?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet&color=004880)](https://www.nuget.org/packages/WarlockCode.WarToolsAI)
+[![Total downloads across npm, PyPI and NuGet](https://img.shields.io/endpoint?url=https://jmmana.github.io/WarToolsAI/assets/downloads/total.json&style=for-the-badge)](https://jmmana.github.io/WarToolsAI/)
+
+[![npm downloads](https://img.shields.io/endpoint?url=https://jmmana.github.io/WarToolsAI/assets/downloads/npm.json&style=for-the-badge&logo=npm&logoColor=white)](https://www.npmjs.com/package/@warlockcode/wartools-ai)
+[![PyPI downloads](https://img.shields.io/endpoint?url=https://jmmana.github.io/WarToolsAI/assets/downloads/pypi.json&style=for-the-badge&logo=pypi&logoColor=white)](https://pypi.org/project/warlockcode-wartools-ai/)
+[![NuGet downloads](https://img.shields.io/endpoint?url=https://jmmana.github.io/WarToolsAI/assets/downloads/nuget.json&style=for-the-badge&logo=nuget&logoColor=white)](https://www.nuget.org/packages/WarlockCode.WarToolsAI)
+
 [![Docker](https://img.shields.io/badge/ghcr.io-wartools--ai-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://github.com/jmmana/WarToolsAI/pkgs/container/wartools-ai)
 [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.jmmana%2Fwartoolsai-6D28D9?style=for-the-badge)](https://registry.modelcontextprotocol.io/v0.1/servers?search=wartoolsai)
 
