@@ -296,8 +296,8 @@ Output is capped by `maxOutputChars`; when it is cut, `meta.truncated` is `true`
 | :-: | :--- | :--- | :--- |
 | ✅ | Approval gate (`requiresApproval`) | Single-use approvals bound to tool, arguments and session | [#68](https://github.com/jmmana/WarToolsAI/issues/68) |
 | ✅ | Budget guard | Per-session limits on calls, per-tool calls and cost | [#66](https://github.com/jmmana/WarToolsAI/issues/66) |
-| 🟡 | Retry with backoff + idempotency cache | Opt-in retries for transient errors, per-session result cache | [#67](https://github.com/jmmana/WarToolsAI/issues/67) · in review |
-| ⏳ | `SqliteKvStore` | Persistent KV with TTL, namespaces and FTS5 | [#65](https://github.com/jmmana/WarToolsAI/issues/65) |
+| ✅ | Retry with backoff + idempotency cache | Safe retries for flaky tools | [#67](https://github.com/jmmana/WarToolsAI/issues/67) |
+| ✅ | `SqliteKvStore` | Persistent KV with TTL, namespaces and FTS5 | [#65](https://github.com/jmmana/WarToolsAI/issues/65) |
 | 💡 | `wartools-ml` (ONNX models) | Optional separate package | [#69](https://github.com/jmmana/WarToolsAI/issues/69) |
 
 Full schemas live in [`spec/registry-manifest.json`](./spec/registry-manifest.json), the single source of truth.
