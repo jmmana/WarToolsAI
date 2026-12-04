@@ -1,6 +1,6 @@
 {
   "name": "@warlockcode/wartools-ai",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "Modular, Default-Off tool runtime and MCP server for AI agents.",
   "license": "MIT",
   "type": "module",
@@ -27,5 +27,14 @@
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jmmana/WarToolsAI.git",
+    "directory": "packages/node"
+  },
+  "homepage": "https://github.com/jmmana/WarToolsAI#readme",
+  "bugs": {
+    "url": "https://github.com/jmmana/WarToolsAI/issues"
   }
 }

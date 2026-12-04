@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <PackageId>WarlockCode.WarToolsAI</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.1.2</Version>
     <Authors>WarlockCode</Authors>
     <Description>Modular, Default-Off tool runtime and MCP server for AI agents.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
