@@ -58,6 +58,10 @@ Turn on more tools when you need them: `--preset research`, or `--enable "time.*
 
 The server is listed on [Glama](https://glama.ai/mcp/servers/jmmana/WarToolsAI). There you can browse its tools and see its quality score, and test it online with the [MCP Inspector](https://glama.ai/mcp/inspector).
 
+[![WarToolsAI on mcprush](https://mcprush.com/badge/wartoolsai-mcp/card.svg)](https://mcprush.com/to/wartoolsai-mcp?ref=badge)
+
+Also listed on [mcprush](https://mcprush.com/jmmana/wartoolsai-mcp), with its security grade.
+
 ## What is this?
 
 WarToolsAI is a catalog of **62 small, deterministic utilities** for agents (clock and timezones, key-value memory, planning scratchpad, safe file access, web fetch, JSON/CSV tooling, hashing, prompt-injection scanning…). You can use it in two ways:
