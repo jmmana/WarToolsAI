@@ -1,0 +1,8 @@
+# Read by the showcase action: https://github.com/jmmana/.github/blob/main/STANDARD.md
+languages = ["en", "es"]
+analytics = ""
+
+[packages]
+pypi = ["warlockcode-wartools-ai"]
+npm = ["@warlockcode/wartools-ai"]
+nuget = ["WarlockCode.WarToolsAI"]
