@@ -3,27 +3,30 @@
     <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/logo-dark.svg">
     <img alt="WarToolsAI" src="./docs/assets/logo-light.svg" width="520">
   </picture>
-</div>
 
-# WarToolsAI
+### Dale herramientas a tu agente de IA, pero solo las que tú actives.
 
-**Dale herramientas a tu agente de IA, pero solo las que tú actives.** Runtime de herramientas y servidor MCP con SDKs idénticos para TypeScript, Python y .NET. 62 herramientas deterministas, todas **apagadas** hasta que las actives.
+Runtime de herramientas y servidor MCP con SDKs idénticos para TypeScript, Python y .NET. 62 herramientas deterministas, todas **apagadas** hasta que las actives.
 
-**[Documentación](https://jmmana.github.io/WarToolsAI/es/)** · [English](./README.md)
+<!-- Botones, tarjetas de descargas y secciones del final: se dibujan cada hora con .github/workflows/showcase.yml, según https://github.com/jmmana/.github/blob/main/STANDARD.md -->
+<a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=wartoolsai"><img alt="MCP Registry" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/button-mcp-registry-es.svg" height="36"></a>
+<a href="https://github.com/jmmana/WarToolsAI/pkgs/container/wartools-ai"><img alt="Imagen Docker" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/button-docker-image-es.svg" height="36"></a>
+<a href="https://jmmana.github.io/WarToolsAI/es/"><img alt="Documentación" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/button-docs-es.svg" height="36"></a>
 
-<!-- Tarjetas de descargas y secciones del final: se dibujan cada hora con .github/workflows/showcase.yml, según https://github.com/jmmana/.github/blob/main/STANDARD.md -->
-<a href="#descargas"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/total-dark-es.svg"><img alt="Descargas totales en PyPI, npm, NuGet" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/total-light-es.svg"></picture></a>
+<a href="#descargas"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/total-dark-es.svg"><img alt="Descargas totales en PyPI, npm y NuGet" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/total-light-es.svg"></picture></a>
 
 <a href="https://pepy.tech/projects/warlockcode-wartools-ai"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/pypi-dark-es.svg"><img alt="Descargas de PyPI" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/pypi-light-es.svg"></picture></a>
 <a href="https://npm-stat.com/charts.html?package=@warlockcode/wartools-ai&amp;from=2026-12-04"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/npm-dark-es.svg"><img alt="Descargas de npm" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/npm-light-es.svg"></picture></a>
 <a href="https://www.nuget.org/packages/WarlockCode.WarToolsAI"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/nuget-dark-es.svg"><img alt="Descargas de NuGet" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/nuget-light-es.svg"></picture></a>
 
-[![Docker](https://img.shields.io/badge/ghcr.io-wartools--ai-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://github.com/jmmana/WarToolsAI/pkgs/container/wartools-ai)
-[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.jmmana%2Fwartoolsai-6D28D9?style=for-the-badge)](https://registry.modelcontextprotocol.io/v0.1/servers?search=wartoolsai)
-
 [![CI Node](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-node.yml/badge.svg)](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-node.yml)
 [![CI Python](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-python.yml/badge.svg)](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-python.yml)
 [![CI .NET](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-dotnet.yml/badge.svg)](https://github.com/jmmana/WarToolsAI/actions/workflows/ci-dotnet.yml)
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-green.svg)](./LICENSE)
+
+[English](./README.md) · **Español**
+
+</div>
 
 **Runtime modular Default-Off, servidor MCP (Model Context Protocol) y SDKs multi-lenguaje para agentes de IA.**
 

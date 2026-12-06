@@ -6,3 +6,21 @@ analytics = ""
 pypi = ["warlockcode-wartools-ai"]
 npm = ["@warlockcode/wartools-ai"]
 nuget = ["WarlockCode.WarToolsAI"]
+
+[[buttons]]
+label = "MCP Registry"
+icon = "mcp"
+url = "https://registry.modelcontextprotocol.io/v0.1/servers?search=wartoolsai"
+
+[[buttons]]
+label = "Docker image"
+label_es = "Imagen Docker"
+icon = "docker"
+url = "https://github.com/jmmana/WarToolsAI/pkgs/container/wartools-ai"
+
+[[buttons]]
+label = "Docs"
+label_es = "Documentación"
+icon = "book"
+url = "https://jmmana.github.io/WarToolsAI/"
+url_es = "https://jmmana.github.io/WarToolsAI/es/"
