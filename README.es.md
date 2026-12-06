@@ -58,6 +58,10 @@ Activa más herramientas cuando las necesites: `--preset research`, o `--enable 
 
 El servidor está listado en [Glama](https://glama.ai/mcp/servers/jmmana/WarToolsAI). Ahí puedes ver sus herramientas y su puntuación de calidad, y probarlo en línea con el [MCP Inspector](https://glama.ai/mcp/inspector).
 
+[![WarToolsAI on mcprush](https://mcprush.com/badge/wartoolsai-mcp/card.svg)](https://mcprush.com/to/wartoolsai-mcp?ref=badge)
+
+También listado en [mcprush](https://mcprush.com/jmmana/wartoolsai-mcp), con su nota de seguridad.
+
 ## Instalación
 
 La misma versión en los tres registros:
