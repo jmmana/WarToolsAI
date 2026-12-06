@@ -8,11 +8,12 @@
 
 A tool runtime and [MCP](https://modelcontextprotocol.io) server for AI agents, with identical SDKs for **TypeScript, Python and .NET**. 62 deterministic tools, all **off** until you enable them.
 
-[![Total downloads across npm, PyPI and NuGet](https://img.shields.io/endpoint?url=https://jmmana.github.io/WarToolsAI/assets/downloads/total.json&style=for-the-badge)](https://jmmana.github.io/WarToolsAI/)
+<!-- Download cards and the last sections: drawn every hour by .github/workflows/showcase.yml, following https://github.com/jmmana/.github/blob/main/STANDARD.md -->
+<a href="#downloads"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/total-dark.svg"><img alt="Total downloads across PyPI, npm, NuGet" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/total-light.svg"></picture></a>
 
-[![npm downloads](https://img.shields.io/endpoint?url=https://jmmana.github.io/WarToolsAI/assets/downloads/npm.json&style=for-the-badge&logo=npm&logoColor=white)](https://www.npmjs.com/package/@warlockcode/wartools-ai)
-[![PyPI downloads](https://img.shields.io/endpoint?url=https://jmmana.github.io/WarToolsAI/assets/downloads/pypi.json&style=for-the-badge&logo=pypi&logoColor=white)](https://pypi.org/project/warlockcode-wartools-ai/)
-[![NuGet downloads](https://img.shields.io/endpoint?url=https://jmmana.github.io/WarToolsAI/assets/downloads/nuget.json&style=for-the-badge&logo=nuget&logoColor=white)](https://www.nuget.org/packages/WarlockCode.WarToolsAI)
+<a href="https://pepy.tech/projects/warlockcode-wartools-ai"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/pypi-dark.svg"><img alt="PyPI downloads" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/pypi-light.svg"></picture></a>
+<a href="https://npm-stat.com/charts.html?package=@warlockcode/wartools-ai&amp;from=2026-12-04"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/npm-dark.svg"><img alt="npm downloads" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/npm-light.svg"></picture></a>
+<a href="https://www.nuget.org/packages/WarlockCode.WarToolsAI"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/nuget-dark.svg"><img alt="NuGet downloads" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/nuget-light.svg"></picture></a>
 
 [![Docker](https://img.shields.io/badge/ghcr.io-wartools--ai-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://github.com/jmmana/WarToolsAI/pkgs/container/wartools-ai)
 [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.jmmana%2Fwartoolsai-6D28D9?style=for-the-badge)](https://registry.modelcontextprotocol.io/v0.1/servers?search=wartoolsai)
@@ -391,3 +392,25 @@ Planned tools and runtime features (approval gates, budget limits, retries, SQLi
 ## License
 
 [MIT](./LICENSE) © WarlockCode
+
+## Downloads
+
+<div align="center">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/chart-dark.svg"><img alt="Downloads per day" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/chart-light.svg"></picture>
+
+</div>
+
+## Built by
+
+<div align="center">
+
+<a href="https://www.linkedin.com/in/jmmana/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/author-dark.svg"><img alt="Built by Juan Manuel Castillo Pinto" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/author-light.svg"></picture></a>
+
+<a href="https://www.linkedin.com/in/jmmana/"><img alt="LinkedIn" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/linkedin.svg" height="36"></a>
+<a href="https://wa.me/573502732433?text=Hi%20Juan%2C%20I%20found%20WarToolsAI%20on%20GitHub"><img alt="WhatsApp" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/whatsapp.svg" height="36"></a>
+<a href="https://t.me/WarlockJuan"><img alt="Telegram" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/telegram.svg" height="36"></a>
+<a href="mailto:jmmana@gmail.com"><img alt="jmmana@gmail.com" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/email.svg" height="36"></a>
+<a href="https://warlockcode.com"><img alt="warlockcode.com" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/website.svg" height="36"></a>
+
+</div>

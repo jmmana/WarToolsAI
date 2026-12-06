@@ -11,11 +11,12 @@
 
 **[Documentación](https://jmmana.github.io/WarToolsAI/es/)** · [English](./README.md)
 
-[![Total downloads across npm, PyPI and NuGet](https://img.shields.io/endpoint?url=https://jmmana.github.io/WarToolsAI/assets/downloads/total.json&style=for-the-badge)](https://jmmana.github.io/WarToolsAI/)
+<!-- Tarjetas de descargas y secciones del final: se dibujan cada hora con .github/workflows/showcase.yml, según https://github.com/jmmana/.github/blob/main/STANDARD.md -->
+<a href="#descargas"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/total-dark-es.svg"><img alt="Descargas totales en PyPI, npm, NuGet" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/total-light-es.svg"></picture></a>
 
-[![npm downloads](https://img.shields.io/endpoint?url=https://jmmana.github.io/WarToolsAI/assets/downloads/npm.json&style=for-the-badge&logo=npm&logoColor=white)](https://www.npmjs.com/package/@warlockcode/wartools-ai)
-[![PyPI downloads](https://img.shields.io/endpoint?url=https://jmmana.github.io/WarToolsAI/assets/downloads/pypi.json&style=for-the-badge&logo=pypi&logoColor=white)](https://pypi.org/project/warlockcode-wartools-ai/)
-[![NuGet downloads](https://img.shields.io/endpoint?url=https://jmmana.github.io/WarToolsAI/assets/downloads/nuget.json&style=for-the-badge&logo=nuget&logoColor=white)](https://www.nuget.org/packages/WarlockCode.WarToolsAI)
+<a href="https://pepy.tech/projects/warlockcode-wartools-ai"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/pypi-dark-es.svg"><img alt="Descargas de PyPI" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/pypi-light-es.svg"></picture></a>
+<a href="https://npm-stat.com/charts.html?package=@warlockcode/wartools-ai&amp;from=2026-12-04"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/npm-dark-es.svg"><img alt="Descargas de npm" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/npm-light-es.svg"></picture></a>
+<a href="https://www.nuget.org/packages/WarlockCode.WarToolsAI"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/nuget-dark-es.svg"><img alt="Descargas de NuGet" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/nuget-light-es.svg"></picture></a>
 
 [![Docker](https://img.shields.io/badge/ghcr.io-wartools--ai-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://github.com/jmmana/WarToolsAI/pkgs/container/wartools-ai)
 [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.jmmana%2Fwartoolsai-6D28D9?style=for-the-badge)](https://registry.modelcontextprotocol.io/v0.1/servers?search=wartoolsai)
@@ -198,3 +199,25 @@ npm run lint          # Ejecuta ESLint + verificación estricta de TypeScript
 > Nota sobre .NET: el SDK `dotnet` no está preinstalado en el contenedor de AI Studio, por lo que la solución C# (`packages/dotnet`) y sus pruebas xUnit están incluidas y cubiertas por `scripts/sync-manifest.py`, listas para compilar y ejecutarse en GitHub Actions mediante `.github/workflows/ci-dotnet.yml`.
 
 Consulta [`IMPLEMENTATION_HANDOFF.md`](./docs/internal/IMPLEMENTATION_HANDOFF.md) para el detalle completo del estado de cada issue (`#1`–`#50`) y el checklist para publicar en GitHub.
+
+## Descargas
+
+<div align="center">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/chart-dark-es.svg"><img alt="Descargas por día" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/chart-light-es.svg"></picture>
+
+</div>
+
+## Autor
+
+<div align="center">
+
+<a href="https://www.linkedin.com/in/jmmana/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/author-dark-es.svg"><img alt="Hecho por Juan Manuel Castillo Pinto" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/author-light-es.svg"></picture></a>
+
+<a href="https://www.linkedin.com/in/jmmana/"><img alt="LinkedIn" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/linkedin-es.svg" height="36"></a>
+<a href="https://wa.me/573502732433?text=Hola%20Juan%2C%20vi%20WarToolsAI%20en%20GitHub"><img alt="WhatsApp" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/whatsapp-es.svg" height="36"></a>
+<a href="https://t.me/WarlockJuan"><img alt="Telegram" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/telegram-es.svg" height="36"></a>
+<a href="mailto:jmmana@gmail.com"><img alt="jmmana@gmail.com" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/email-es.svg" height="36"></a>
+<a href="https://warlockcode.com"><img alt="warlockcode.com" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/website-es.svg" height="36"></a>
+
+</div>
