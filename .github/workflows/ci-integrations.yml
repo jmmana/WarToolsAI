@@ -1,0 +1,23 @@
+name: CI Integrations
+
+on:
+  push:
+    branches: [main]
+    paths: ["packages/langchain/**", "packages/llamaindex/**", "packages/python/**", "spec/**", ".github/workflows/ci-integrations.yml"]
+  pull_request:
+    paths: ["packages/langchain/**", "packages/llamaindex/**", "packages/python/**", "spec/**", ".github/workflows/ci-integrations.yml"]
+
+jobs:
+  integrations:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e packages/python -e packages/langchain -e packages/llamaindex
+      - run: python -m unittest discover -s packages/langchain/tests -v
+      - run: python -m unittest discover -s packages/llamaindex/tests -v

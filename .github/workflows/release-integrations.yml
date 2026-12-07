@@ -1,0 +1,69 @@
+name: Release Integrations
+
+# Tag integrations-vX.Y.Z publishes langchain-wartools and llama-index-tools-wartools to PyPI
+# (Trusted Publishing, environment "pypi"). Both packages share one version.
+on:
+  push:
+    tags: ["integrations-v*"]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - id: v
+        run: |
+          TAG="${GITHUB_REF_NAME#integrations-v}"
+          for p in langchain llamaindex; do
+            got=$(python -c "import tomllib;print(tomllib.load(open('packages/$p/pyproject.toml','rb'))['project']['version'])")
+            [ "$got" = "$TAG" ] || { echo "packages/$p is $got, tag is $TAG"; exit 1; }
+          done
+          echo "version=$TAG" >> "$GITHUB_OUTPUT"
+      - run: pip install -e packages/python -e packages/langchain -e packages/llamaindex
+      - run: python -m unittest discover -s packages/langchain/tests -v
+      - run: python -m unittest discover -s packages/llamaindex/tests -v
+
+  publish-langchain:
+    runs-on: ubuntu-latest
+    needs: verify
+    environment:
+      name: pypi
+      url: https://pypi.org/project/langchain-wartools/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build && python -m build
+        working-directory: packages/langchain
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: packages/langchain/dist
+
+  publish-llamaindex:
+    runs-on: ubuntu-latest
+    needs: verify
+    environment:
+      name: pypi
+      url: https://pypi.org/project/llama-index-tools-wartools/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build && python -m build
+        working-directory: packages/llamaindex
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: packages/llamaindex/dist

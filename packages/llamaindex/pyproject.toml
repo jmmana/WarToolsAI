@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llama-index-tools-wartools"
+version = "0.1.0"
+description = "LlamaIndex tools for WarToolsAI: a Default-Off runtime of deterministic tools (time, KV, files, web, JSON, text, security)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "WarlockCode" }]
+keywords = ["llama-index", "tools", "agents", "mcp", "wartoolsai"]
+dependencies = [
+  "llama-index-core>=0.12",
+  "warlockcode-wartools-ai>=1.1.0",
+]
+
+[project.urls]
+Homepage = "https://jmmana.github.io/WarToolsAI/"
+Source = "https://github.com/jmmana/WarToolsAI/tree/main/packages/llamaindex"
+Issues = "https://github.com/jmmana/WarToolsAI/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["llama_index*"]
+namespaces = true
