@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import time
 from datetime import datetime, timezone
 from typing import Any, Dict
@@ -94,10 +95,54 @@ def kv_incr(ctx: ToolContext) -> Any:
     return {"key": key, "value": next_num}
 
 
+def kv_search(ctx: ToolContext) -> Any:
+    inp, store, session_id = ctx.input, ctx.store, ctx.session_id
+    query = inp.get("query")
+    limit_in = inp.get("limit")
+    if (
+        not isinstance(query, str)
+        or not query.strip()
+        or (inp.get("namespace") is not None and not isinstance(inp["namespace"], str))
+        or (limit_in is not None and (isinstance(limit_in, bool) or not isinstance(limit_in, (int, float))))
+    ):
+        raise ToolExecutionError("INVALID_INPUT", "query is required (non-empty string); namespace must be a string and limit a number.")
+    namespace = str(inp.get("namespace") or "default")
+    limit = max(1, min(int(limit_in if limit_in is not None else 10), 50))
+    terms = list(dict.fromkeys(query.lower().split()))
+    found = []
+    for key in store.list(session_id, namespace, ""):
+        entry = store.get(session_id, namespace, key)
+        if not entry:
+            continue
+        value = entry.get("value")
+        text = value if isinstance(value, str) else json.dumps(value, separators=(",", ":"), ensure_ascii=False)
+        low_key, low_text = key.lower(), text.lower()
+        score, first, ok = 0, -1, True
+        for term in terms:
+            in_key = term in low_key
+            at = low_text.find(term)
+            if not in_key and at < 0:
+                ok = False
+                break
+            score += (2 if in_key else 0) + (1 if at >= 0 else 0)
+            if at >= 0 and (first < 0 or at < first):
+                first = at
+        if not ok:
+            continue
+        start = max(0, 0 if first < 0 else first - 30)
+        end = min(len(text), start + 80)
+        snippet = ("…" if start > 0 else "") + text[start:end] + ("…" if end < len(text) else "")
+        found.append({"key": key, "score": score, "snippet": snippet})
+    found.sort(key=lambda m: (-m["score"], m["key"]))
+    matches = found[:limit]
+    return {"matches": matches, "count": len(matches)}
+
+
 HANDLERS: Dict[str, Handler] = {
     "kv.set": kv_set,
     "kv.get": kv_get,
     "kv.delete": kv_delete,
     "kv.list": kv_list,
     "kv.incr": kv_incr,
+    "kv.search": kv_search,
 }

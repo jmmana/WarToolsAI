@@ -36,7 +36,7 @@ export async function handleMcpMessage(
       id,
       result: {
         protocolVersion: '2024-11-05',
-        serverInfo: { name: 'wartools-ai', version: '1.0.0' },
+        serverInfo: { name: 'wartools-ai', version: '1.1.0' },
         capabilities: { tools: {} },
       },
     };

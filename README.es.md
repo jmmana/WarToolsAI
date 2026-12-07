@@ -6,7 +6,7 @@
 
 ### Dale herramientas a tu agente de IA, pero solo las que tú actives.
 
-Runtime de herramientas y servidor MCP con SDKs idénticos para TypeScript, Python y .NET. 62 herramientas deterministas, todas **apagadas** hasta que las actives.
+Runtime de herramientas y servidor MCP con SDKs idénticos para TypeScript, Python y .NET. 63 herramientas deterministas, todas **apagadas** hasta que las actives.
 
 <!-- Botones, tarjetas de descargas y secciones del final: se dibujan cada hora con .github/workflows/showcase.yml, según https://github.com/jmmana/.github/blob/main/STANDARD.md -->
 <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=wartoolsai"><img alt="MCP Registry" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/button-mcp-registry-es.svg" height="36"></a>
@@ -80,7 +80,7 @@ La misma versión en los tres registros:
 <!-- catalog:start -->
 ## Catálogo de herramientas y estado
 
-**62 herramientas entregadas**, idénticas en TypeScript, Python y .NET. 1 más planeada(s).
+**63 herramientas entregadas**, idénticas en TypeScript, Python y .NET. 0 más planeada(s).
 
 | | Significado |
 | :-: | :--- |
@@ -136,6 +136,7 @@ La misma versión en los tres registros:
 | ✅ | `fs.read_file` | fs | P2 |
 | ✅ | `fs.write_file` | fs | P2 |
 | ✅ | `fs.search_text` | fs | P2 |
+| ✅ | `kv.search` | kv | P2 |
 | ✅ | `kv.incr` | kv | P2 |
 | ✅ | `text.redact_pii` | text | P2 |
 | ✅ | `text.template_render` | text | P2 |
@@ -160,7 +161,7 @@ La misma versión en los tres registros:
 
 | | Herramienta | Dominio | Seguimiento |
 | :-: | :--- | :--- | :--- |
-| ⏳ | `kv.search` | kv | [#64](https://github.com/jmmana/WarToolsAI/issues/64) |
+| | _Nada pendiente_ | | |
 
 ### Runtime y almacenamiento
 
