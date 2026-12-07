@@ -5,7 +5,7 @@
     "sideEffects": "Optional per-tool boolean. When true the tool changes state (filesystem, KV, scratchpad, checkpoints, traces). The runtime never retries or caches it unless the host opts in with runtime.retry.allowSideEffects / runtime.idempotency.allowSideEffects."
   },
   "defaultState": "off",
-  "totalTools": 62,
+  "totalTools": 63,
   "presets": [
     {
       "name": "none",
@@ -1152,6 +1152,33 @@
       },
       "sampleInput": { "query": "WarToolsAI", "relativePath": "." },
       "approxSchemaTokens": 78,
+      "executionScope": "server"
+    },
+    {
+      "issueNumber": 64,
+      "name": "kv.search",
+      "domain": "kv",
+      "priority": "P2",
+      "dependencies": "none",
+      "summary": "Keyword search over stored KV keys and values with ranking and a limit.",
+      "inputSignature": "{ query: string, namespace?: string, limit?: number, sessionId?: string }",
+      "outputSignature": "{ matches: [{ key, score, snippet }], count }",
+      "inputSchema": {
+        "type": "object",
+        "required": ["query"],
+        "properties": {
+          "query": { "type": "string", "description": "Space-separated terms; every term must match the key or the value (case-insensitive)" },
+          "namespace": { "type": "string" },
+          "limit": { "type": "number", "description": "1-50, default 10" },
+          "sessionId": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["matches", "count"]
+      },
+      "sampleInput": { "query": "deploy", "namespace": "ops" },
+      "approxSchemaTokens": 95,
       "executionScope": "server"
     },
     {

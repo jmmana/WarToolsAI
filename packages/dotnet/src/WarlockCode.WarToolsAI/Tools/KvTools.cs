@@ -16,6 +16,7 @@ namespace WarlockCode.WarToolsAI.Tools
             map.Add("kv.delete", ToolRegistry.Sync(Delete));
             map.Add("kv.list", ToolRegistry.Sync(List));
             map.Add("kv.incr", ToolRegistry.Sync(Incr));
+            map.Add("kv.search", ToolRegistry.Sync(Search));
         }
 
         private static string Ns(Dictionary<string, JsonElement> input)
@@ -100,6 +101,42 @@ namespace WarlockCode.WarToolsAI.Tools
                 ExpiresAtMs = existing?.ExpiresAtMs
             });
             return new { key, value = boxed };
+        }
+
+        private static object Search(ToolContext c)
+        {
+            var input = c.Input; var ns = Ns(input);
+            bool BadType(string name, JsonValueKind kind) =>
+                input.TryGetValue(name, out var el) && el.ValueKind != JsonValueKind.Null && el.ValueKind != kind;
+            var query = GetString(input, "query");
+            if (string.IsNullOrWhiteSpace(query) || BadType("query", JsonValueKind.String) || BadType("namespace", JsonValueKind.String) || BadType("limit", JsonValueKind.Number))
+                throw new ToolExecutionException("INVALID_INPUT", "query is required (non-empty string); namespace must be a string and limit a number.");
+            var limit = Math.Max(1, Math.Min((int)(GetDouble(input, "limit") ?? 10), 50));
+            var terms = query.ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Distinct().ToList();
+            var found = new List<(string Key, int Score, string Snippet)>();
+            foreach (var key in c.Store.List(c.SessionId, ns, ""))
+            {
+                var rec = c.Store.Get(c.SessionId, ns, key);
+                if (rec == null) continue;
+                var text = rec.Value is string sv ? sv : JsonSerializer.Serialize(rec.Value, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+                var lowKey = key.ToLowerInvariant(); var lowText = text.ToLowerInvariant();
+                int score = 0, first = -1; bool ok = true;
+                foreach (var term in terms)
+                {
+                    var inKey = lowKey.Contains(term, StringComparison.Ordinal);
+                    var at = lowText.IndexOf(term, StringComparison.Ordinal);
+                    if (!inKey && at < 0) { ok = false; break; }
+                    score += (inKey ? 2 : 0) + (at >= 0 ? 1 : 0);
+                    if (at >= 0 && (first < 0 || at < first)) first = at;
+                }
+                if (!ok) continue;
+                var start = Math.Max(0, first < 0 ? 0 : first - 30);
+                var end = Math.Min(text.Length, start + 80);
+                found.Add((key, score, (start > 0 ? "…" : "") + text.Substring(start, end - start) + (end < text.Length ? "…" : "")));
+            }
+            var matches = found.OrderByDescending(m => m.Score).ThenBy(m => m.Key, StringComparer.Ordinal).Take(limit)
+                .Select(m => new { key = m.Key, score = m.Score, snippet = m.Snippet }).ToList();
+            return new { matches, count = matches.Count };
         }
     }
 }

@@ -6,7 +6,7 @@
 
 ### Give your AI agent tools — but only the ones you turn on.
 
-A tool runtime and [MCP](https://modelcontextprotocol.io) server for AI agents, with identical SDKs for **TypeScript, Python and .NET**. 62 deterministic tools, all **off** until you enable them.
+A tool runtime and [MCP](https://modelcontextprotocol.io) server for AI agents, with identical SDKs for **TypeScript, Python and .NET**. 63 deterministic tools, all **off** until you enable them.
 
 <!-- Header buttons, download cards and the last sections: drawn every hour by .github/workflows/showcase.yml, following https://github.com/jmmana/.github/blob/main/STANDARD.md -->
 <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=wartoolsai"><img alt="MCP Registry" src="https://raw.githubusercontent.com/jmmana/WarToolsAI/badges/button-mcp-registry.svg" height="36"></a>
@@ -66,7 +66,7 @@ Also listed on [mcprush](https://mcprush.com/jmmana/wartoolsai-mcp), with its se
 
 ## What is this?
 
-WarToolsAI is a catalog of **62 small, deterministic utilities** for agents (clock and timezones, key-value memory, planning scratchpad, safe file access, web fetch, JSON/CSV tooling, hashing, prompt-injection scanning…). You can use it in two ways:
+WarToolsAI is a catalog of **63 small, deterministic utilities** for agents (clock and timezones, key-value memory, planning scratchpad, safe file access, web fetch, JSON/CSV tooling, hashing, prompt-injection scanning…). You can use it in two ways:
 
 | | How | Use it when |
 | :--- | :--- | :--- |
@@ -230,7 +230,7 @@ Output is capped by `maxOutputChars`; when it is cut, `meta.truncated` is `true`
 <!-- catalog:start -->
 ## Tool catalog and status
 
-**62 tools shipped**, identical in TypeScript, Python and .NET. 1 more tool(s) planned.
+**63 tools shipped**, identical in TypeScript, Python and .NET. 0 more tool(s) planned.
 
 | | Meaning |
 | :-: | :--- |
@@ -286,6 +286,7 @@ Output is capped by `maxOutputChars`; when it is cut, `meta.truncated` is `true`
 | ✅ | `fs.read_file` | fs | P2 | Read a file inside fsRoot with optional line range and maxChars limit. |
 | ✅ | `fs.write_file` | fs | P2 | Write or update a file safely inside the configured fsRoot sandbox. |
 | ✅ | `fs.search_text` | fs | P2 | Search for matching text lines across files inside fsRoot. |
+| ✅ | `kv.search` | kv | P2 | Keyword search over stored KV keys and values with ranking and a limit. |
 | ✅ | `kv.incr` | kv | P2 | Atomically increment or decrement a numeric counter in a KV namespace. |
 | ✅ | `text.redact_pii` | text | P2 | Detect and redact emails, phones, Luhn payment cards, IPv4 addresses, and API secrets. |
 | ✅ | `text.template_render` | text | P2 | Render mustache-style templates with strict mode detection for missing variables. |
@@ -310,7 +311,7 @@ Output is capped by `maxOutputChars`; when it is cut, `meta.truncated` is `true`
 
 | | Tool | Domain | What it does | Tracking |
 | :-: | :--- | :--- | :--- | :--- |
-| ⏳ | `kv.search` | kv | Search stored values. | [#64](https://github.com/jmmana/WarToolsAI/issues/64) |
+| | _Nothing pending_ | | | |
 
 ### Runtime and store features
 

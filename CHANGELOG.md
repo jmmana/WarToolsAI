@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 - 2026-12-07
+
+- New tool `kv.search`: keyword search over stored keys and values, ranked (key match 2, value match 1 per term, all terms required), with snippets and a limit (default 10, max 50). Read-only, identical in TypeScript, Python and .NET.
+- 63 tools across 19 domains.
+
 ## 1.0.0 - 2026-12-05
 
 First stable release. The tool contract (names, inputs, outputs, error codes and the envelope) is now covered by the shared contract tests and changes only with a major version.
