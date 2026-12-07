@@ -66,6 +66,21 @@ El servidor está listado en [Glama](https://glama.ai/mcp/servers/jmmana/WarTool
 
 También listado en [mcprush](https://mcprush.com/jmmana/wartoolsai-mcp), con su nota de seguridad.
 
+
+## Úsalo con LangChain y LlamaIndex
+
+```bash
+pip install langchain-wartools          # objetos BaseTool de LangChain
+pip install llama-index-tools-wartools  # objetos FunctionTool de LlamaIndex
+```
+
+```python
+from warlockcode_wartools_ai import WarTools
+from langchain_wartools import get_wartools_tools
+
+tools = get_wartools_tools(WarTools.create(preset="minimal"))  # solo las 9 tools que habilitaste
+```
+
 ## Instalación
 
 La misma versión en los tres registros:
