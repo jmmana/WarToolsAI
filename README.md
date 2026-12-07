@@ -213,6 +213,21 @@ const kit = await WarTools.create({ enable: ['kv.*'], store: new SqliteKvStore('
 
 If SQLite was built without FTS5, `ftsAvailable` / `fts_available` / `FtsAvailable` is false and search falls back to scan + BM25.
 
+
+## Use it with LangChain and LlamaIndex
+
+```bash
+pip install langchain-wartools          # LangChain BaseTool objects
+pip install llama-index-tools-wartools  # LlamaIndex FunctionTool objects
+```
+
+```python
+from warlockcode_wartools_ai import WarTools
+from langchain_wartools import get_wartools_tools
+
+tools = get_wartools_tools(WarTools.create(preset="minimal"))  # only the 9 tools you enabled
+```
+
 ## Every call returns the same envelope
 
 ```jsonc
