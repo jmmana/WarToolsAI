@@ -1,7 +1,8 @@
 name: Release Integrations
 
 # Tag integrations-vX.Y.Z publishes langchain-wartools and llama-index-tools-wartools to PyPI
-# (Trusted Publishing, environment "pypi"). Both packages share one version.
+# (Trusted Publishing, environments "pypi" and "pypi-llamaindex": PyPI rejects two pending publishers
+# with the same repository, workflow and environment). Both packages share one version.
 on:
   push:
     tags: ["integrations-v*"]
@@ -52,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: verify
     environment:
-      name: pypi
+      name: pypi-llamaindex
       url: https://pypi.org/project/llama-index-tools-wartools/
     permissions:
       contents: read
